@@ -1,0 +1,712 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Plus, Trash2, UploadCloud, X } from 'lucide-react';
+import { useAdmin } from '@/context/AdminContext';
+import { ADMIN_IMAGES } from '@/data/adminMockData';
+import type { AdminProduct, AdminProductStatus, AdminProductVariation } from '@/types/admin';
+import { AdminPageHeader } from './AdminUi';
+
+interface AdminProductFormProps {
+  existingProduct?: AdminProduct;
+}
+
+const PRESET_GALLERY = Object.entries(ADMIN_IMAGES).map(([key, src]) => ({
+  key,
+  src,
+}));
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
+export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
+  const router = useRouter();
+  const { categories, addProduct, updateProduct, notify } = useAdmin();
+  const isEditing = Boolean(existingProduct);
+
+  const [name, setName] = useState(existingProduct?.name ?? '');
+  const [slug, setSlug] = useState(existingProduct?.slug ?? '');
+  const [slugEditedManually, setSlugEditedManually] = useState(Boolean(existingProduct));
+  const [sku, setSku] = useState(existingProduct?.sku ?? '');
+  const [category, setCategory] = useState(
+    existingProduct?.category ?? categories[0]?.name ?? 'Earrings'
+  );
+
+  const selectedCategoryObj = useMemo(
+    () => categories.find((c) => c.name === category) ?? categories[0],
+    [categories, category]
+  );
+
+  const [subcategory, setSubcategory] = useState(
+    existingProduct?.subcategory ?? selectedCategoryObj?.subcategories[0] ?? ''
+  );
+  const [description, setDescription] = useState(existingProduct?.description ?? '');
+  const [images, setImages] = useState<string[]>(
+    existingProduct?.images?.length ? existingProduct.images : [ADMIN_IMAGES.jhumka]
+  );
+  const [price, setPrice] = useState(existingProduct ? String(existingProduct.price) : '');
+  const [salePrice, setSalePrice] = useState(
+    existingProduct?.salePrice !== null && existingProduct?.salePrice !== undefined
+      ? String(existingProduct.salePrice)
+      : ''
+  );
+  const [stock, setStock] = useState(
+    existingProduct ? String(existingProduct.stock) : '25'
+  );
+  const [variations, setVariations] = useState<AdminProductVariation[]>(
+    existingProduct?.variations?.length
+      ? existingProduct.variations
+      : [{ id: `var-${Date.now()}`, size: 'Standard', color: 'Champagne Gold', material: '22K Gold Plated' }]
+  );
+  const [sizesInput, setSizesInput] = useState(
+    existingProduct?.sizes?.length ? existingProduct.sizes.join(', ') : 'Standard, Adjustable'
+  );
+  const [colorsInput, setColorsInput] = useState(
+    existingProduct?.colors?.length ? existingProduct.colors.join(', ') : 'Champagne Gold, Pearl White'
+  );
+  const [material, setMaterial] = useState(
+    existingProduct?.material ??
+      existingProduct?.variations?.[0]?.material ??
+      '22K Gold-Plated Brass & Freshwater Pearl'
+  );
+  const [tags, setTags] = useState<string[]>(existingProduct?.tags ?? ['Jewelry']);
+  const [tagInput, setTagInput] = useState('');
+  const [showOnHomepage, setShowOnHomepage] = useState(existingProduct?.showOnHomepage ?? true);
+  const [featured, setFeatured] = useState(existingProduct?.featured ?? true);
+  const [bestSeller, setBestSeller] = useState(existingProduct?.bestSeller ?? false);
+  const [newArrival, setNewArrival] = useState(existingProduct?.newArrival ?? true);
+  const [onSale, setOnSale] = useState(
+    existingProduct?.onSale ??
+      Boolean(existingProduct?.salePrice && existingProduct.salePrice < existingProduct.price)
+  );
+  const [status, setStatus] = useState<AdminProductStatus>(
+    existingProduct?.status ?? 'Published'
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  const handleNameChange = (val: string) => {
+    setName(val);
+    if (!slugEditedManually) {
+      setSlug(slugify(val));
+    }
+  };
+
+  const handleCategoryChange = (nextCategory: string) => {
+    setCategory(nextCategory);
+    const cat = categories.find((c) => c.name === nextCategory);
+    setSubcategory(cat?.subcategories[0] ?? '');
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    void (async () => {
+      let uploaded = 0;
+      for (const file of Array.from(files)) {
+        const formData = new FormData();
+        formData.set('file', file);
+        const response = await fetch('/api/upload', { method: 'POST', body: formData });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.error || 'Failed to upload image to Cloudinary.');
+        }
+        if (typeof data.url === 'string') {
+          setImages((prev) => [...prev, data.url]);
+          uploaded++;
+        }
+      }
+      notify(`Uploaded ${uploaded} image(s) to Cloudinary.`);
+    })().catch((error) =>
+      notify(error instanceof Error ? error.message : 'Failed to upload images.', 'warning')
+    );
+    e.target.value = '';
+  };
+
+  const handleTogglePresetImage = (src: string) => {
+    setImages((prev) =>
+      prev.includes(src) ? (prev.length > 1 ? prev.filter((item) => item !== src) : prev) : [...prev, src]
+    );
+  };
+
+  const handleAddVariation = () => {
+    setVariations((prev) => [
+      ...prev,
+      { id: `var-${Date.now()}-${prev.length}`, size: '', color: '', material: '' },
+    ]);
+  };
+
+  const handleUpdateVariation = (
+    id: string,
+    field: 'size' | 'color' | 'material',
+    value: string
+  ) => {
+    setVariations((prev) =>
+      prev.map((v) => (v.id === id ? { ...v, [field]: value } : v))
+    );
+  };
+
+  const handleRemoveVariation = (id: string) => {
+    setVariations((prev) => prev.filter((v) => v.id !== id));
+  };
+
+  const handleAddTag = () => {
+    const clean = tagInput.trim();
+    if (!clean) return;
+    if (!tags.includes(clean)) {
+      setTags((prev) => [...prev, clean]);
+    }
+    setTagInput('');
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const numericPrice = Number(price);
+    const numericSale = salePrice.trim() ? Number(salePrice) : null;
+    const numericStock = Number(stock);
+
+    if (!name.trim()) {
+      setError('Product name is required.');
+      return;
+    }
+    if (!sku.trim()) {
+      setError('Product SKU is required.');
+      return;
+    }
+    if (Number.isNaN(numericPrice) || numericPrice <= 0) {
+      setError('Regular price must be greater than Rs. 0.');
+      return;
+    }
+    if (numericSale !== null && (Number.isNaN(numericSale) || numericSale >= numericPrice)) {
+      setError('Sale price must be lower than regular price.');
+      return;
+    }
+    if (Number.isNaN(numericStock) || numericStock < 0) {
+      setError('Stock quantity cannot be negative.');
+      return;
+    }
+
+    setError(null);
+    const parsedSizes = sizesInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const parsedColors = colorsInput
+      .split(',')
+      .map((c) => c.trim())
+      .filter(Boolean);
+
+    const payload = {
+      name: name.trim(),
+      slug: slug.trim() || slugify(name),
+      sku: sku.trim().toUpperCase(),
+      category,
+      subcategory: subcategory.trim(),
+      description: description.trim(),
+      images: images.length > 0 ? images : [ADMIN_IMAGES.jhumka],
+      price: Math.round(numericPrice),
+      salePrice: numericSale !== null ? Math.round(numericSale) : null,
+      stock: Math.floor(numericStock),
+      sizes: parsedSizes.length > 0 ? parsedSizes : ['Standard'],
+      colors: parsedColors.length > 0 ? parsedColors : ['Champagne Gold'],
+      material: material.trim() || '22K Gold-Plated Alloy',
+      variations: variations.filter((v) => v.size || v.color || v.material),
+      tags,
+      showOnHomepage,
+      featured,
+      bestSeller,
+      newArrival,
+      onSale: onSale || (numericSale !== null && numericSale < numericPrice),
+      status,
+    };
+
+    if (existingProduct) {
+      updateProduct(existingProduct.id, payload);
+    } else {
+      addProduct(payload);
+    }
+    router.push('/admin/products');
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <AdminPageHeader
+        title={isEditing ? 'Edit Product' : 'Add Product'}
+        breadcrumbs={[
+          { label: 'Dashboard', href: '/admin' },
+          { label: 'Products', href: '/admin/products' },
+          { label: isEditing ? existingProduct?.name ?? 'Edit' : 'Add Product' },
+        ]}
+        actions={
+          <>
+            <Link
+              href="/admin/products"
+              className="rounded-xl border border-[#E4D5C7] bg-white px-4 py-2 text-xs font-semibold text-[#5A3E31] hover:bg-[#FAF4ED] transition"
+            >
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              className="rounded-xl bg-[#5A2E1B] px-5 py-2 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214] transition cursor-pointer"
+            >
+              {isEditing ? 'Update Product' : 'Save Product'}
+            </button>
+          </>
+        }
+      />
+
+      {error && (
+        <div className="rounded-xl border border-[#B94A3E]/35 bg-[#B94A3E]/10 px-4 py-3 text-xs font-semibold text-[#8C2E24]">
+          {error}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left Column: Images + Pricing + Variations */}
+        <div className="lg:col-span-5 space-y-5">
+          {/* Product Images */}
+          <div className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-[0_6px_18px_-12px_rgba(59,33,23,0.14)]">
+            <label className="block text-xs font-bold text-[#3B2117] mb-3">
+              Product Images <span className="text-[#B94A3E]">*</span>
+            </label>
+
+            <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#DFCBB7] bg-[#FAF7F3] px-4 py-8 text-center cursor-pointer hover:border-[#5A2E1B] transition">
+              <UploadCloud className="h-8 w-8 text-[#8C6D5E] mb-2" />
+              <p className="text-xs font-medium text-[#5A3E31]">
+                Drag & drop images here or click to upload
+              </p>
+              <p className="mt-1 text-[11px] text-[#8C6D5E]">PNG, JPG up to 5MB</p>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleFileUpload}
+                className="sr-only"
+              />
+            </label>
+
+            {/* Selected thumbnails */}
+            <div className="mt-4 grid grid-cols-4 gap-2.5">
+              {images.map((src, idx) => (
+                <div
+                  key={`${src}-${idx}`}
+                  className="group relative aspect-square overflow-hidden rounded-xl border border-[#EAE0D5] bg-[#FAF4ED]"
+                >
+                  <img
+                    src={src}
+                    alt={`Product preview ${idx + 1}`}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                  />
+                  {images.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
+                      aria-label="Remove image"
+                      className="absolute right-1 top-1 rounded-full bg-[#3B2117]/80 p-1 text-white opacity-0 group-hover:opacity-100 transition"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-[#F2E8DE]">
+              <p className="text-[11px] font-semibold text-[#7A5B4C] mb-2">
+                Or select from Zarza Studio Library:
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {PRESET_GALLERY.slice(0, 8).map((item) => {
+                  const selected = images.includes(item.src);
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => handleTogglePresetImage(item.src)}
+                      className={`h-10 w-10 overflow-hidden rounded-lg border-2 transition cursor-pointer ${
+                        selected ? 'border-[#5A2E1B] ring-2 ring-[#D8B878]/50' : 'border-[#EAE0D5] opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <img
+                        src={item.src}
+                        alt={item.key}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Pricing & Inventory */}
+          <div className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-[0_6px_18px_-12px_rgba(59,33,23,0.14)] space-y-4">
+            <h2 className="text-sm font-bold text-[#3B2117]">Pricing & Inventory</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  Regular Price (PKR) <span className="text-[#B94A3E]">*</span>
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="3199"
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-sm text-[#3B2117] tabular-nums focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  Sale Price (PKR)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={salePrice}
+                  onChange={(e) => setSalePrice(e.target.value)}
+                  placeholder="2499"
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-sm text-[#3B2117] tabular-nums focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                Stock Quantity <span className="text-[#B94A3E]">*</span>
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={stock}
+                onChange={(e) => setStock(e.target.value)}
+                className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-sm text-[#3B2117] tabular-nums focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Merchandising Toggles & Status */}
+          <div className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-[0_6px_18px_-12px_rgba(59,33,23,0.14)] space-y-4">
+            <h2 className="text-sm font-bold text-[#3B2117]">Visibility & Flags</h2>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#3B2117] mb-1.5">
+                Product Status
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {(['Published', 'Draft'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStatus(st)}
+                    className={`rounded-xl border py-2 text-xs font-semibold transition cursor-pointer ${
+                      status === st
+                        ? 'border-[#5A2E1B] bg-[#5A2E1B] text-[#FFF8F1]'
+                        : 'border-[#E4D5C7] bg-[#FAF7F3] text-[#5A3E31] hover:bg-[#F1DFD0]'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              {[
+                { label: 'Show on Homepage', checked: showOnHomepage, onChange: setShowOnHomepage },
+                { label: 'Featured Product', checked: featured, onChange: setFeatured },
+                { label: 'Best Seller', checked: bestSeller, onChange: setBestSeller },
+                { label: 'New Arrival', checked: newArrival, onChange: setNewArrival },
+                { label: 'Sale Product', checked: onSale, onChange: setOnSale },
+              ].map((toggle) => (
+                <div
+                  key={toggle.label}
+                  className="flex items-center justify-between rounded-xl border border-[#F0E5D9] bg-[#FAF7F3] px-3.5 py-2.5"
+                >
+                  <span className="text-xs font-semibold text-[#3B2117]">{toggle.label}</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={toggle.checked}
+                    aria-label={toggle.label}
+                    onClick={() => toggle.onChange(!toggle.checked)}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors cursor-pointer ${
+                      toggle.checked ? 'bg-[#5A2E1B]' : 'bg-[#DCCABB]'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-5 w-5 rounded-full bg-white shadow-xs transition-transform ${
+                        toggle.checked ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Basic Info + Variations + Tags */}
+        <div className="lg:col-span-7 space-y-5">
+          <div className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-[0_6px_18px_-12px_rgba(59,33,23,0.14)] space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                Product Name <span className="text-[#B94A3E]">*</span>
+              </label>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => handleNameChange(e.target.value)}
+                placeholder="Elegant Pearl Jhumka"
+                className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  Slug <span className="text-[#B94A3E]">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={slug}
+                  onChange={(e) => {
+                    setSlugEditedManually(true);
+                    setSlug(e.target.value);
+                  }}
+                  placeholder="elegant-pearl-jhumka"
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  SKU <span className="text-[#B94A3E]">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={sku}
+                  onChange={(e) => setSku(e.target.value)}
+                  placeholder="EJ-001"
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#3B2117] uppercase focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  Category <span className="text-[#B94A3E]">*</span>
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) => handleCategoryChange(e.target.value)}
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.name}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  Subcategory
+                </label>
+                {selectedCategoryObj && selectedCategoryObj.subcategories.length > 0 ? (
+                  <select
+                    value={subcategory}
+                    onChange={(e) => setSubcategory(e.target.value)}
+                    className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                  >
+                    {selectedCategoryObj.subcategories.map((sub) => (
+                      <option key={sub} value={sub}>
+                        {sub}
+                      </option>
+                    ))}
+                    <option value="Custom">Other / General</option>
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={subcategory}
+                    onChange={(e) => setSubcategory(e.target.value)}
+                    placeholder="Pearl Earrings"
+                    className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                  />
+                )}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                Description
+              </label>
+              <textarea
+                rows={4}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe craftsmanship, stone work, plating finish, and ideal occasions..."
+                className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  Sizes (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={sizesInput}
+                  onChange={(e) => setSizesInput(e.target.value)}
+                  placeholder="2.4, 2.6, 2.8"
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  Colors / Finishes
+                </label>
+                <input
+                  type="text"
+                  value={colorsInput}
+                  onChange={(e) => setColorsInput(e.target.value)}
+                  placeholder="Champagne Gold, Pearl White"
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  Primary Material
+                </label>
+                <input
+                  type="text"
+                  value={material}
+                  onChange={(e) => setMaterial(e.target.value)}
+                  placeholder="22K Gold-Plated Brass & Pearl"
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Variations Builder */}
+          <div className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-[0_6px_18px_-12px_rgba(59,33,23,0.14)] space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-bold text-[#3B2117]">Product Variations</h2>
+                <p className="text-[11px] text-[#7A5B4C]">
+                  Specify size, color finish, and material options.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddVariation}
+                className="inline-flex items-center gap-1 rounded-xl border border-[#D8B878] bg-[#FAF4ED] px-3 py-1.5 text-xs font-semibold text-[#5A2E1B] hover:bg-[#F1DFD0] cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Variation
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {variations.map((v) => (
+                <div
+                  key={v.id}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center rounded-xl border border-[#F0E5D9] bg-[#FAF7F3] p-2.5"
+                >
+                  <input
+                    type="text"
+                    value={v.size}
+                    onChange={(e) => handleUpdateVariation(v.id, 'size', e.target.value)}
+                    placeholder="Size (e.g. 2.4 / Medium)"
+                    className="sm:col-span-4 rounded-lg border border-[#E4D5C7] bg-white px-2.5 py-1.5 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={v.color}
+                    onChange={(e) => handleUpdateVariation(v.id, 'color', e.target.value)}
+                    placeholder="Color (e.g. Champagne Gold)"
+                    className="sm:col-span-4 rounded-lg border border-[#E4D5C7] bg-white px-2.5 py-1.5 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    value={v.material}
+                    onChange={(e) => handleUpdateVariation(v.id, 'material', e.target.value)}
+                    placeholder="Material (e.g. Brass & Pearl)"
+                    className="sm:col-span-3 rounded-lg border border-[#E4D5C7] bg-white px-2.5 py-1.5 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveVariation(v.id)}
+                    aria-label="Remove variation"
+                    className="sm:col-span-1 flex items-center justify-center rounded-lg p-1.5 text-[#8C6D5E] hover:bg-[#FDE9E7] hover:text-[#B94A3E]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Product Tags */}
+          <div className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-[0_6px_18px_-12px_rgba(59,33,23,0.14)] space-y-3">
+            <h2 className="text-sm font-bold text-[#3B2117]">Product Tags</h2>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddTag();
+                  }
+                }}
+                placeholder="Type a tag (e.g. Eid, Bridal, Pearl) and press Enter"
+                className="flex-1 rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleAddTag}
+                className="rounded-xl border border-[#E4D5C7] bg-white px-4 py-2 text-xs font-semibold text-[#3B2117] hover:bg-[#FAF4ED]"
+              >
+                Add Tag
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#F1DFD0] px-2.5 py-1 text-[11px] font-semibold text-[#5A2E1B]"
+                >
+                  {tag}
+                  <button
+                    type="button"
+                    onClick={() => setTags((prev) => prev.filter((t) => t !== tag))}
+                    aria-label={`Remove ${tag}`}
+                    className="hover:text-[#B94A3E]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+}

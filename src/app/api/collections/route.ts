@@ -1,0 +1,56 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { handleApiError } from '@/lib/apiResponse';
+import { getAuthSession, requireAdmin } from '@/lib/auth';
+import { isMongoConfigured } from '@/lib/db';
+import {
+  createCollection,
+  listCollections,
+} from '@/services/collectionService';
+import { z } from 'zod';
+import { isSafeImageUrl } from '@/lib/validators';
+
+const collectionSchema = z.object({
+  name: z.string().trim().min(2).max(100),
+  slug: z.string().trim().max(160).optional(),
+  subtitle: z.string().trim().max(220).optional(),
+  description: z.string().trim().max(1000).optional(),
+  image: z.string().trim().min(1).refine(isSafeImageUrl),
+  productIds: z.array(z.string()).optional().default([]),
+  isActive: z.boolean().optional().default(true),
+  featuredOnHome: z.boolean().optional().default(true),
+});
+
+export async function GET(request: NextRequest) {
+  try {
+    if (!isMongoConfigured()) {
+      return NextResponse.json({ collections: [], source: 'static' });
+    }
+    const includeInactive = request.nextUrl.searchParams.get('includeInactive') === 'true';
+    let canIncludeInactive = false;
+    if (includeInactive) {
+      canIncludeInactive = (await getAuthSession(request))?.role === 'admin';
+    }
+    const collections = await listCollections(canIncludeInactive);
+    return NextResponse.json({ collections, source: 'mongodb' });
+  } catch (err) {
+    return handleApiError(err, 'Failed to load collections.');
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const auth = await requireAdmin(request);
+    if ('response' in auth) return auth.response;
+    const parsed = collectionSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Invalid collection data.' },
+        { status: 400 }
+      );
+    }
+    const collection = await createCollection(parsed.data);
+    return NextResponse.json({ collection }, { status: 201 });
+  } catch (err) {
+    return handleApiError(err, 'Failed to create collection.');
+  }
+}

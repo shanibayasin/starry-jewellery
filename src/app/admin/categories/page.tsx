@@ -1,0 +1,458 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Edit2,
+  Eye,
+  EyeOff,
+  Plus,
+  Search,
+  Trash2,
+  UploadCloud,
+  X,
+} from 'lucide-react';
+import { useAdmin } from '@/context/AdminContext';
+import { ADMIN_IMAGES } from '@/data/adminMockData';
+import type { AdminCategory } from '@/types/admin';
+import { AdminPageHeader } from '@/components/admin/AdminUi';
+
+const IMAGE_CHOICES = Object.entries(ADMIN_IMAGES).map(([label, src]) => ({
+  label,
+  src,
+}));
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
+export default function AdminCategoriesPage() {
+  const {
+    categories,
+    addCategory,
+    updateCategory,
+    deleteCategory,
+    reorderCategory,
+    notify,
+    openConfirm,
+  } = useAdmin();
+  const [search, setSearch] = useState('');
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<AdminCategory | null>(null);
+
+  const [name, setName] = useState('');
+  const [slug, setSlug] = useState('');
+  const [parentCategory, setParentCategory] = useState('');
+  const [subcategoriesText, setSubcategoriesText] = useState('');
+  const [description, setDescription] = useState('');
+  const [image, setImage] = useState<string>(ADMIN_IMAGES.jhumka);
+  const [isActive, setIsActive] = useState(true);
+
+  const sortedCategories = useMemo(
+    () => [...categories].sort((a, b) => a.displayOrder - b.displayOrder),
+    [categories]
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return sortedCategories;
+    return sortedCategories.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.slug.toLowerCase().includes(q) ||
+        c.subcategories.some((s) => s.toLowerCase().includes(q))
+    );
+  }, [sortedCategories, search]);
+
+  const openCreateModal = () => {
+    setEditing(null);
+    setName('');
+    setSlug('');
+    setParentCategory('');
+    setSubcategoriesText('');
+    setDescription('');
+    setImage(ADMIN_IMAGES.jhumka);
+    setIsActive(true);
+    setModalOpen(true);
+  };
+
+  const openEditModal = (cat: AdminCategory) => {
+    setEditing(cat);
+    setName(cat.name);
+    setSlug(cat.slug);
+    setParentCategory(cat.parentCategory ?? '');
+    setSubcategoriesText(cat.subcategories.join(', '));
+    setDescription(cat.description);
+    setImage(cat.image);
+    setIsActive(cat.isActive);
+    setModalOpen(true);
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setImage(reader.result);
+        notify('Category image updated in preview.');
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleSave = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    const subs = subcategoriesText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const payload = {
+      name: name.trim(),
+      slug: slug.trim() || slugify(name),
+      parentCategory: parentCategory.trim() || null,
+      subcategories: subs,
+      description: description.trim(),
+      image,
+      isActive,
+    };
+
+    if (editing) {
+      updateCategory(editing.id, payload);
+    } else {
+      addCategory(payload);
+    }
+    setModalOpen(false);
+  };
+
+  return (
+    <div className="space-y-5">
+      <AdminPageHeader
+        title="Categories"
+        breadcrumbs={[{ label: 'Dashboard', href: '/admin' }, { label: 'Categories' }]}
+        actions={
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#5A2E1B] px-4 py-2.5 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214] transition cursor-pointer"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add Category</span>
+          </button>
+        }
+      />
+
+      <div className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-[0_6px_18px_-12px_rgba(59,33,23,0.14)]">
+        {/* Search Bar */}
+        <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="relative w-full sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9B7F71]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search categories or subcategories..."
+              className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] py-2 pl-10 pr-3 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+            />
+          </div>
+          <p className="text-xs text-[#7A5B4C] tabular-nums">
+            Showing {filtered.length} of {categories.length} categories (ordered on storefront)
+          </p>
+        </div>
+
+        {/* Category Image Card Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+          {filtered.map((cat, idx) => (
+            <div
+              key={cat.id}
+              className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#EAE0D5] bg-[#FAF7F3] transition hover:border-[#D8B878] hover:shadow-md"
+            >
+              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F1DFD0]">
+                <img
+                  src={cat.image}
+                  alt={cat.name}
+                  referrerPolicy="no-referrer"
+                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                />
+
+                {/* Status Badge Top Left */}
+                <button
+                  type="button"
+                  onClick={() => updateCategory(cat.id, { isActive: !cat.isActive })}
+                  title="Toggle category visibility on storefront"
+                  className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow cursor-pointer ${
+                    cat.isActive
+                      ? 'bg-[#E5F4EA] text-[#1E6B3A]'
+                      : 'bg-[#FDE9E7] text-[#A83227]'
+                  }`}
+                >
+                  {cat.isActive ? (
+                    <>
+                      <Eye className="h-2.5 w-2.5" /> Active
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="h-2.5 w-2.5" /> Hidden
+                    </>
+                  )}
+                </button>
+
+                {/* Edit / Delete Top Right */}
+                <div className="absolute right-2 top-2 flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(cat)}
+                    aria-label={`Edit ${cat.name}`}
+                    className="rounded-lg bg-white/95 p-1.5 text-[#3B2117] shadow hover:bg-[#5A2E1B] hover:text-white cursor-pointer"
+                  >
+                    <Edit2 className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openConfirm({
+                        title: 'Delete Category',
+                        message: `Remove "${cat.name}" from store categories?`,
+                        confirmLabel: 'Delete Category',
+                        onConfirm: () => deleteCategory(cat.id),
+                      })
+                    }
+                    aria-label={`Delete ${cat.name}`}
+                    className="rounded-lg bg-white/95 p-1.5 text-[#B94A3E] shadow hover:bg-[#B94A3E] hover:text-white cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-1 flex-col justify-between p-3 text-center">
+                <div>
+                  <h2 className="text-xs font-bold text-[#3B2117] truncate">{cat.name}</h2>
+                  {cat.parentCategory && (
+                    <p className="mt-0.5 text-[10px] font-medium text-[#8C6D5E]">
+                      Parent: {cat.parentCategory}
+                    </p>
+                  )}
+                  <p className="mt-1 text-[11px] text-[#7A5B4C] tabular-nums">
+                    {cat.subcategories.length} subcategories
+                  </p>
+                </div>
+
+                {/* Display Order Controls */}
+                <div className="mt-3 flex items-center justify-between border-t border-[#EAE0D5] pt-2">
+                  <span className="text-[10px] font-semibold text-[#8C6D5E] tabular-nums">
+                    Order #{cat.displayOrder}
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => reorderCategory(cat.id, 'up')}
+                      aria-label={`Move ${cat.name} up`}
+                      className="rounded-md border border-[#E4D5C7] bg-white p-1 text-[#3B2117] disabled:opacity-35 hover:bg-[#5A2E1B] hover:text-white cursor-pointer"
+                    >
+                      <ArrowUp className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === filtered.length - 1}
+                      onClick={() => reorderCategory(cat.id, 'down')}
+                      aria-label={`Move ${cat.name} down`}
+                      className="rounded-md border border-[#E4D5C7] bg-white p-1 text-[#3B2117] disabled:opacity-35 hover:bg-[#5A2E1B] hover:text-white cursor-pointer"
+                    >
+                      <ArrowDown className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Add / Edit Category Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2A150D]/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-[#EAE0D5] bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#F2E8DE] pb-3">
+              <h2 className="text-base font-bold text-[#3B2117]">
+                {editing ? `Edit ${editing.name}` : 'Add Category'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                aria-label="Close modal"
+                className="rounded-lg p-1.5 text-[#7A5B4C] hover:bg-[#FAF4ED]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSave} className="mt-4 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                    Category Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (!editing) setSlug(slugify(e.target.value));
+                    }}
+                    placeholder="Bridal Jewelry"
+                    className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                    Slug *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                    placeholder="bridal-jewelry"
+                    className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  Parent Category (Optional)
+                </label>
+                <select
+                  value={parentCategory}
+                  onChange={(e) => setParentCategory(e.target.value)}
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
+                >
+                  <option value="">None (Top-level Category)</option>
+                  {categories
+                    .filter((c) => c.id !== editing?.id)
+                    .map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  Subcategories (comma-separated)
+                </label>
+                <input
+                  type="text"
+                  value={subcategoriesText}
+                  onChange={(e) => setSubcategoriesText(e.target.value)}
+                  placeholder="Pearl Jhumkas, Chandbali, Minimal Studs"
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  Description
+                </label>
+                <textarea
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Category overview..."
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                />
+              </div>
+
+              <label className="flex items-center justify-between rounded-xl border border-[#F0E5D9] bg-[#FAF7F3] px-3.5 py-2.5 cursor-pointer">
+                <span className="text-xs font-semibold text-[#3B2117]">
+                  Display Category on Public Storefront
+                </span>
+                <input
+                  type="checkbox"
+                  checked={isActive}
+                  onChange={(e) => setIsActive(e.target.checked)}
+                  className="h-4 w-4 accent-[#5A2E1B]"
+                />
+              </label>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-semibold text-[#3B2117]">Category Image</label>
+                  <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8B878] bg-[#FAF4ED] px-3 py-1 text-[11px] font-semibold text-[#5A2E1B] hover:bg-[#F1DFD0] cursor-pointer">
+                    <UploadCloud className="h-3.5 w-3.5" />
+                    <span>Upload Photo</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      className="sr-only"
+                    />
+                  </label>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <div className="h-12 w-12 overflow-hidden rounded-xl border-2 border-[#5A2E1B]">
+                    <img
+                      src={image}
+                      alt="Selected preview"
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  {IMAGE_CHOICES.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => setImage(item.src)}
+                      className={`h-12 w-12 overflow-hidden rounded-xl border-2 cursor-pointer ${
+                        image === item.src
+                          ? 'border-[#5A2E1B] ring-2 ring-[#D8B878]'
+                          : 'border-[#EAE0D5] opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <img
+                        src={item.src}
+                        alt={item.label}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="rounded-xl border border-[#E4D5C7] px-4 py-2 text-xs font-semibold text-[#5A3E31] hover:bg-[#FAF4ED]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#5A2E1B] px-5 py-2 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214]"
+                >
+                  {editing ? 'Save Changes' : 'Create Category'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

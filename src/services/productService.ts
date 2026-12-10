@@ -1,0 +1,607 @@
+import mongoose from 'mongoose';
+import { CATEGORIES, PRODUCTS, getDiscountPercent } from '@/data/catalog';
+import { connectDB, isMongoConfigured } from '@/lib/db';
+import { escapeRegex, slugify } from '@/lib/validators';
+import { CategoryModel } from '@/models/Category';
+import { ProductModel, type IProduct } from '@/models/Product';
+import type { GenderFilter, Product, ProductType } from '@/types/store';
+
+export interface ProductQueryParams {
+  q?: string;
+  category?: string;
+  collection?: string;
+  gender?: string;
+  productType?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  availability?: 'all' | 'in-stock' | 'made-to-order';
+  discount?: 'all' | 'discounted' | '10-plus';
+  minRating?: number;
+  featured?: boolean;
+  isNewArrival?: boolean;
+  sort?: 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'best-selling';
+  page?: number;
+  limit?: number;
+  includeInactive?: boolean;
+}
+
+function inferAudienceFromGender(
+  gender: GenderFilter,
+  categorySlug: string
+): Product['audience'] {
+  if (categorySlug === 'couple-jewellery') return 'couple';
+  if (categorySlug === 'gift-collection') return 'gift';
+  if (gender === 'Men') return 'him';
+  if (gender === 'Boys') return 'boys';
+  if (gender === 'Girls') return 'girls';
+  return 'her';
+}
+
+export function normalizeStaticProduct(
+  p: Omit<
+    Product,
+    'price' | 'discountPrice' | 'images' | 'sku' | 'stock' | 'material' | 'weight' | 'featured' | 'isActive'
+  > &
+    Partial<Product>
+): Product {
+  const effectivePrice = p.discountPrice ?? p.pricePkr;
+  const originalPrice =
+    p.oldPricePkr ??
+    (p.discountPrice && p.price !== undefined && p.discountPrice < p.price ? p.price : undefined);
+  const imgs = p.images?.length ? p.images : p.gallery?.length ? p.gallery : [p.image];
+  return {
+    ...p,
+    pricePkr: effectivePrice,
+    oldPricePkr: originalPrice,
+    price: originalPrice ?? effectivePrice,
+    discountPrice: originalPrice ? effectivePrice : null,
+    images: imgs,
+    gallery: p.gallery?.length ? p.gallery : imgs,
+    image: imgs[0],
+    sku: p.sku || p.id.toUpperCase(),
+    stock: p.stock ?? (p.inStock ? 8 : 0),
+    material: p.material || p.productType || '22K Gold',
+    weight: p.weight || p.weightGrams || '10.0 g',
+    weightGrams: p.weightGrams || p.weight || '10.0 g',
+    featured: p.featured ?? Boolean(p.isBestSeller),
+    isActive: p.isActive ?? true,
+  };
+}
+
+export function mapProductDoc(
+  doc: IProduct | (Record<string, unknown> & { _id: unknown })
+): Product {
+  const rawImages = Array.isArray(doc.images) ? doc.images.map(String) : [];
+  const price = Number(doc.price ?? 0);
+  const discountPrice =
+    doc.discountPrice !== null && doc.discountPrice !== undefined
+      ? Number(doc.discountPrice)
+      : null;
+
+  const hasDiscount = discountPrice !== null && discountPrice > 0 && discountPrice < price;
+  const effectivePrice = hasDiscount ? discountPrice : price;
+  const oldPricePkr = hasDiscount ? price : undefined;
+  const stock = Number(doc.stock ?? 0);
+  const gender = (doc.gender as GenderFilter) || 'Women';
+  const categorySlug = String(doc.categorySlug || 'womens-jewellery');
+  const weight = String(doc.weight || '10.0 g');
+
+  return {
+    id: String(doc._id),
+    slug: String(doc.slug),
+    name: String(doc.name),
+    category: categorySlug,
+    categoryId: doc.category ? String(doc.category) : undefined,
+    categoryLabel: String(doc.categoryLabel || categorySlug),
+    secondaryCategories: Array.isArray(doc.secondaryCategories)
+      ? doc.secondaryCategories.map(String)
+      : [],
+    subcategory: String(doc.subcategory || ''),
+    colors: Array.isArray(doc.colors) ? doc.colors.map(String) : [],
+    occasions: Array.isArray(doc.occasions) ? doc.occasions.map(String) : [],
+    cloudinaryPublicIds: Array.isArray(doc.cloudinaryPublicIds)
+      ? doc.cloudinaryPublicIds.map(String)
+      : [],
+    collection: String(doc.collectionSlug || 'everyday-fine-gold'),
+    audience: inferAudienceFromGender(gender, categorySlug),
+    gender,
+    productType: (doc.productType as ProductType) || '22K Gold',
+    pricePkr: effectivePrice,
+    oldPricePkr,
+    price,
+    discountPrice,
+    rating: Number(doc.rating ?? 4.9),
+    reviewCount: Number(doc.reviewCount ?? 0),
+    releaseOrder: doc.createdAt ? new Date(String(doc.createdAt)).getTime() : 0,
+    salesRank: Number(doc.salesRank ?? 50),
+    image: rawImages[0] || '/images/hero_bridal_gold_set_1796227151793.jpg',
+    gallery: rawImages.length > 0 ? rawImages : ['/images/hero_bridal_gold_set_1796227151793.jpg'],
+    images: rawImages.length > 0 ? rawImages : ['/images/hero_bridal_gold_set_1796227151793.jpg'],
+    imagePosition: (doc.imagePosition as string | undefined) || 'center center',
+    sku: String(doc.sku || ''),
+    stock,
+    material: String(doc.material || doc.productType || '22K Gold'),
+    weight,
+    weightGrams: weight,
+    purityOptions:
+      Array.isArray(doc.purityOptions) && doc.purityOptions.length > 0
+        ? doc.purityOptions.map(String)
+        : ['22K Yellow Gold'],
+    sizeOptions:
+      Array.isArray(doc.sizeOptions) && doc.sizeOptions.length > 0
+        ? doc.sizeOptions.map(String)
+        : ['Standard'],
+    shortDescription:
+      String(doc.shortDescription || '').trim() ||
+      String(doc.description || '').slice(0, 150),
+    description: String(doc.description || ''),
+    craftsmanshipNotes: Array.isArray(doc.craftsmanshipNotes)
+      ? doc.craftsmanshipNotes.map(String)
+      : [],
+    featured: Boolean(doc.featured),
+    isBestSeller: Boolean(doc.isBestSeller ?? doc.featured),
+    isNewArrival: Boolean(doc.isNewArrival),
+    inStock: stock > 0,
+    isActive: doc.isActive !== false,
+    tag: (doc.tag as string | undefined) || undefined,
+    createdAt: doc.createdAt ? new Date(String(doc.createdAt)).toISOString() : undefined,
+    updatedAt: doc.updatedAt ? new Date(String(doc.updatedAt)).toISOString() : undefined,
+  };
+}
+
+function queryStaticProducts(params: ProductQueryParams): {
+  products: Product[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  source: 'static';
+} {
+  const normalized = PRODUCTS.map((p) => normalizeStaticProduct(p));
+  const q = params.q?.trim().toLowerCase() ?? '';
+  const minPrice = params.minPrice ?? 0;
+  const maxPrice = params.maxPrice ?? Number.MAX_SAFE_INTEGER;
+  const minRating = params.minRating ?? 0;
+
+  const filtered = normalized.filter((p) => {
+    if (q) {
+      const secondaryNames =
+        p.secondaryCategories
+          ?.map((slug) => CATEGORIES.find((c) => c.slug === slug)?.name ?? '')
+          .join(' ') ?? '';
+      const haystack = `${p.name} ${p.categoryLabel} ${secondaryNames} ${p.shortDescription} ${p.description} ${p.productType} ${p.material} ${p.sku}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+
+    if (params.category && params.category !== 'all') {
+      const catSlug = params.category === 'gifts' ? 'gift-collection' : params.category;
+      const matchesCat =
+        p.category === catSlug || p.secondaryCategories?.includes(catSlug);
+      if (!matchesCat) return false;
+    }
+
+    if (params.collection && params.collection !== 'all' && p.collection !== params.collection) {
+      return false;
+    }
+
+    if (params.gender && params.gender !== 'all' && p.gender !== params.gender) {
+      return false;
+    }
+
+    if (
+      params.productType &&
+      params.productType !== 'all' &&
+      p.productType !== params.productType
+    ) {
+      return false;
+    }
+
+    if (p.pricePkr < minPrice || p.pricePkr > maxPrice) return false;
+
+    if (params.availability === 'in-stock' && !p.inStock) return false;
+    if (params.availability === 'made-to-order' && p.inStock) return false;
+
+    if (params.discount && params.discount !== 'all') {
+      const pct = getDiscountPercent(p.pricePkr, p.oldPricePkr);
+      if (!pct) return false;
+      if (params.discount === '10-plus' && pct < 10) return false;
+    }
+
+    if (minRating > 0 && p.rating < minRating) return false;
+    if (params.featured && !p.featured) return false;
+    if (params.isNewArrival && !p.isNewArrival) return false;
+
+    return true;
+  });
+
+  const sorted = [...filtered].sort((a, b) => {
+    switch (params.sort) {
+      case 'newest':
+        return b.releaseOrder - a.releaseOrder;
+      case 'price-asc':
+        return a.pricePkr - b.pricePkr;
+      case 'price-desc':
+        return b.pricePkr - a.pricePkr;
+      case 'best-selling':
+        return b.salesRank - a.salesRank;
+      case 'featured':
+      default:
+        return Number(b.featured) - Number(a.featured) || b.salesRank - a.salesRank;
+    }
+  });
+
+  const page = Math.max(1, params.page ?? 1);
+  const limit = Math.min(100, Math.max(1, params.limit ?? 24));
+  const total = sorted.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const start = (page - 1) * limit;
+
+  return {
+    products: sorted.slice(start, start + limit),
+    total,
+    page,
+    limit,
+    totalPages,
+    source: 'static',
+  };
+}
+
+export async function listProducts(params: ProductQueryParams = {}): Promise<{
+  products: Product[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  source: 'mongodb' | 'static';
+}> {
+  if (!isMongoConfigured()) {
+    return queryStaticProducts(params);
+  }
+
+  await connectDB();
+
+  const totalExisting = await ProductModel.estimatedDocumentCount();
+  if (totalExisting === 0) {
+    return queryStaticProducts(params);
+  }
+
+  const filter: Record<string, unknown> = {};
+  if (!params.includeInactive) {
+    filter.isActive = true;
+  }
+
+  if (params.q && params.q.trim()) {
+    const regex = new RegExp(escapeRegex(params.q.trim()), 'i');
+    filter.$or = [
+      { name: regex },
+      { description: regex },
+      { shortDescription: regex },
+      { categoryLabel: regex },
+      { material: regex },
+      { sku: regex },
+    ];
+  }
+
+  if (params.category && params.category !== 'all') {
+    const catSlug = params.category === 'gifts' ? 'gift-collection' : params.category;
+    filter.$and = [
+      ...(Array.isArray(filter.$and) ? (filter.$and as Record<string, unknown>[]) : []),
+      {
+        $or: [{ categorySlug: catSlug }, { secondaryCategories: catSlug }],
+      },
+    ];
+  }
+
+  if (params.collection && params.collection !== 'all') {
+    filter.collectionSlug = params.collection;
+  }
+
+  if (params.gender && params.gender !== 'all') {
+    filter.gender = params.gender;
+  }
+
+  if (params.productType && params.productType !== 'all') {
+    filter.productType = params.productType;
+  }
+
+  if (params.availability === 'in-stock') {
+    filter.stock = { $gt: 0 };
+  } else if (params.availability === 'made-to-order') {
+    filter.stock = { $lte: 0 };
+  }
+
+  if (params.minRating && params.minRating > 0) {
+    filter.rating = { $gte: params.minRating };
+  }
+
+  if (params.featured) {
+    filter.featured = true;
+  }
+
+  if (params.isNewArrival) {
+    filter.isNewArrival = true;
+  }
+
+  const sortMap: Record<string, Record<string, 1 | -1>> = {
+    newest: { createdAt: -1 },
+    'price-asc': { price: 1 },
+    'price-desc': { price: -1 },
+    'best-selling': { salesRank: -1, createdAt: -1 },
+    featured: { featured: -1, salesRank: -1, createdAt: -1 },
+  };
+  const sortSpec = sortMap[params.sort || 'featured'] || sortMap.featured;
+
+  const docs = await ProductModel.find(filter).sort(sortSpec).lean();
+  let mapped = docs.map((d) => mapProductDoc(d));
+
+  // Filter effective PKR price range and discount accurately
+  if (params.minPrice !== undefined && params.minPrice > 0) {
+    mapped = mapped.filter((p) => p.pricePkr >= params.minPrice!);
+  }
+  if (params.maxPrice !== undefined && params.maxPrice < 50000000) {
+    mapped = mapped.filter((p) => p.pricePkr <= params.maxPrice!);
+  }
+  if (params.discount === 'discounted') {
+    mapped = mapped.filter((p) => Boolean(getDiscountPercent(p.pricePkr, p.oldPricePkr)));
+  } else if (params.discount === '10-plus') {
+    mapped = mapped.filter((p) => {
+      const pct = getDiscountPercent(p.pricePkr, p.oldPricePkr);
+      return pct !== null && pct >= 10;
+    });
+  }
+
+  if (params.sort === 'price-asc') {
+    mapped.sort((a, b) => a.pricePkr - b.pricePkr);
+  } else if (params.sort === 'price-desc') {
+    mapped.sort((a, b) => b.pricePkr - a.pricePkr);
+  }
+
+  const page = Math.max(1, params.page ?? 1);
+  const limit = Math.min(100, Math.max(1, params.limit ?? 24));
+  const total = mapped.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const start = (page - 1) * limit;
+
+  return {
+    products: mapped.slice(start, start + limit),
+    total,
+    page,
+    limit,
+    totalPages,
+    source: 'mongodb',
+  };
+}
+
+export async function getProductByIdOrSlug(
+  idOrSlug: string,
+  includeInactive = false
+): Promise<Product | null> {
+  if (!isMongoConfigured()) {
+    const found = PRODUCTS.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
+    return found ? normalizeStaticProduct(found) : null;
+  }
+
+  await connectDB();
+  const totalExisting = await ProductModel.estimatedDocumentCount();
+  if (totalExisting === 0) {
+    const found = PRODUCTS.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
+    return found ? normalizeStaticProduct(found) : null;
+  }
+
+  const query: Record<string, unknown> = mongoose.Types.ObjectId.isValid(idOrSlug)
+    ? { _id: idOrSlug }
+    : { slug: idOrSlug.toLowerCase().trim() };
+
+  if (!includeInactive) {
+    query.isActive = true;
+  }
+
+  const doc = await ProductModel.findOne(query).lean();
+  return doc ? mapProductDoc(doc) : null;
+}
+
+export async function createProduct(input: {
+  name: string;
+  slug?: string;
+  description: string;
+  shortDescription?: string;
+  category: string;
+  gender: GenderFilter;
+  productType?: ProductType;
+  price: number;
+  discountPrice?: number | null;
+  images: string[];
+  sku: string;
+  stock: number;
+  material: string;
+  weight: string;
+  purityOptions?: string[];
+  sizeOptions?: string[];
+  craftsmanshipNotes?: string[];
+  featured?: boolean;
+  isNewArrival?: boolean;
+  isActive?: boolean;
+  tag?: string;
+  subcategory?: string;
+  colors?: string[];
+  occasions?: string[];
+  collectionSlug?: string;
+  cloudinaryPublicIds?: string[];
+  showOnHomepage?: boolean;
+  isBestSeller?: boolean;
+}): Promise<Product> {
+  await connectDB();
+
+  let categoryDoc = null;
+  if (mongoose.Types.ObjectId.isValid(input.category)) {
+    categoryDoc = await CategoryModel.findById(input.category).lean();
+  }
+  if (!categoryDoc) {
+    categoryDoc = await CategoryModel.findOne({ slug: input.category.toLowerCase().trim() }).lean();
+  }
+
+  if (!categoryDoc) {
+    const staticCat = CATEGORIES.find(
+      (c) => c.slug === input.category || c.name.toLowerCase() === input.category.toLowerCase()
+    );
+    if (staticCat) {
+      categoryDoc = await CategoryModel.create({
+        name: staticCat.name,
+        slug: staticCat.slug,
+        tagline: staticCat.tagline,
+        audience: staticCat.audience,
+        image: staticCat.image,
+        imagePosition: staticCat.imagePosition || 'center center',
+        parentCategorySlug: staticCat.parentCategory?.slug || null,
+        subcategories: [],
+        isActive: true,
+      });
+    } else {
+      throw new Error('Selected category was not found.');
+    }
+  }
+
+  const baseSlug = slugify(input.slug?.trim() || input.name);
+  let uniqueSlug = baseSlug;
+  const slugConflict = await ProductModel.findOne({ slug: uniqueSlug }).lean();
+  if (slugConflict) {
+    uniqueSlug = `${baseSlug}-${Date.now().toString().slice(-4)}`;
+  }
+
+  const skuConflict = await ProductModel.findOne({ sku: input.sku }).lean();
+  if (skuConflict) {
+    throw new Error(`SKU "${input.sku}" is already assigned to another product.`);
+  }
+
+  const doc = await ProductModel.create({
+    name: input.name,
+    slug: uniqueSlug,
+    description: input.description,
+    shortDescription:
+      input.shortDescription?.trim() || input.description.slice(0, 150),
+    category: categoryDoc._id,
+    categorySlug: categoryDoc.slug,
+    categoryLabel: categoryDoc.name,
+    secondaryCategories: categoryDoc.parentCategorySlug
+      ? [categoryDoc.parentCategorySlug]
+      : [],
+    subcategory: input.subcategory || '',
+    colors: input.colors?.length ? input.colors : [],
+    occasions: input.occasions?.length ? input.occasions : [],
+    cloudinaryPublicIds: input.cloudinaryPublicIds?.length ? input.cloudinaryPublicIds : [],
+    collectionSlug:
+      input.collectionSlug ||
+      (input.productType === 'Polki & Kundan'
+        ? 'royal-heritage-kundan'
+        : input.gender === 'Men'
+        ? 'gentlemen-edit'
+        : 'everyday-fine-gold'),
+    gender: input.gender,
+    productType: input.productType || '22K Gold',
+    price: input.price,
+    discountPrice:
+      input.discountPrice && input.discountPrice > 0 && input.discountPrice < input.price
+        ? input.discountPrice
+        : null,
+    images: input.images,
+    sku: input.sku,
+    stock: input.stock,
+    material: input.material,
+    weight: input.weight,
+    purityOptions: input.purityOptions?.length ? input.purityOptions : [input.material],
+    sizeOptions: input.sizeOptions?.length ? input.sizeOptions : ['Standard'],
+    craftsmanshipNotes: input.craftsmanshipNotes?.length
+      ? input.craftsmanshipNotes
+      : [
+          'Hallmarked Luxeora purity verification enclosed',
+          'Dispatched in velvet-lined presentation packaging',
+        ],
+    featured: input.featured ?? false,
+    isBestSeller: input.isBestSeller ?? input.featured ?? false,
+    showOnHomepage: input.showOnHomepage ?? true,
+    isNewArrival: input.isNewArrival ?? true,
+    isActive: input.isActive ?? true,
+    tag: input.tag ?? '',
+  });
+
+  return mapProductDoc(doc);
+}
+
+export async function updateProduct(
+  idOrSlug: string,
+  input: Record<string, unknown>
+): Promise<Product | null> {
+  await connectDB();
+  const query = mongoose.Types.ObjectId.isValid(idOrSlug)
+    ? { _id: idOrSlug }
+    : { slug: idOrSlug.toLowerCase().trim() };
+
+  const updates: Record<string, unknown> = {};
+  const allowedFields = [
+    'name',
+    'description',
+    'shortDescription',
+    'gender',
+    'productType',
+    'price',
+    'discountPrice',
+    'images',
+    'sku',
+    'stock',
+    'material',
+    'weight',
+    'purityOptions',
+    'sizeOptions',
+    'craftsmanshipNotes',
+    'featured',
+    'isNewArrival',
+    'isActive',
+    'tag',
+    'subcategory',
+    'colors',
+    'occasions',
+    'collectionSlug',
+    'cloudinaryPublicIds',
+    'isBestSeller',
+    'showOnHomepage',
+  ];
+
+  for (const key of allowedFields) {
+    if (input[key] !== undefined) {
+      updates[key] = input[key];
+    }
+  }
+
+  if (typeof input.slug === 'string' && input.slug.trim()) {
+    updates.slug = slugify(input.slug);
+  }
+
+  if (typeof input.category === 'string' && input.category.trim()) {
+    const catDoc = mongoose.Types.ObjectId.isValid(input.category)
+      ? await CategoryModel.findById(input.category).lean()
+      : await CategoryModel.findOne({ slug: input.category.toLowerCase().trim() }).lean();
+    if (!catDoc) {
+      throw new Error('Selected category was not found.');
+    }
+    updates.category = catDoc._id;
+    updates.categorySlug = catDoc.slug;
+    updates.categoryLabel = catDoc.name;
+  }
+
+  const updated = await ProductModel.findOneAndUpdate(query, updates, {
+    new: true,
+    runValidators: true,
+  }).lean();
+
+  return updated ? mapProductDoc(updated) : null;
+}
+
+export async function deleteProduct(idOrSlug: string): Promise<boolean> {
+  await connectDB();
+  const query = mongoose.Types.ObjectId.isValid(idOrSlug)
+    ? { _id: idOrSlug }
+    : { slug: idOrSlug.toLowerCase().trim() };
+
+  const deleted = await ProductModel.findOneAndDelete(query);
+  return Boolean(deleted);
+}

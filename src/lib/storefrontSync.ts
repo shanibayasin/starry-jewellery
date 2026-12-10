@@ -1,0 +1,358 @@
+import {
+  CATEGORIES as STATIC_CATEGORIES,
+  COLLECTIONS as STATIC_COLLECTIONS,
+  PRODUCTS as STATIC_PRODUCTS,
+  CUSTOMER_REVIEWS as STATIC_REVIEWS,
+} from '@/data/catalog';
+import {
+  INITIAL_ADMIN_CATEGORIES,
+  INITIAL_ADMIN_COLLECTIONS,
+  INITIAL_ADMIN_COUPONS,
+  INITIAL_ADMIN_PRODUCTS,
+  INITIAL_ADMIN_REVIEWS,
+  INITIAL_ADMIN_SETTINGS,
+  INITIAL_CONTENT_PAGES,
+  INITIAL_HOMEPAGE_CONFIG,
+} from '@/data/adminMockData';
+import type {
+  AdminCategory,
+  AdminCollection,
+  AdminHomepageConfig,
+  AdminProduct,
+  AdminReview,
+  StorefrontCmsSnapshot,
+} from '@/types/admin';
+import type { CategoryInfo, CollectionInfo, Product, ReviewItem } from '@/types/store';
+
+export const CMS_STORAGE_KEY = 'zarza_cms_snapshot_v1';
+export const CMS_SYNC_EVENT = 'zarza-cms-updated';
+
+export function slugifyValue(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
+export function getDefaultCmsSnapshot(): StorefrontCmsSnapshot {
+  return {
+    products: INITIAL_ADMIN_PRODUCTS,
+    categories: INITIAL_ADMIN_CATEGORIES,
+    collections: INITIAL_ADMIN_COLLECTIONS,
+    reviews: INITIAL_ADMIN_REVIEWS,
+    coupons: INITIAL_ADMIN_COUPONS,
+    homepageConfig: INITIAL_HOMEPAGE_CONFIG,
+    contentPages: INITIAL_CONTENT_PAGES,
+    settings: INITIAL_ADMIN_SETTINGS,
+    updatedAt: '2025-12-09T00:00:00.000Z',
+  };
+}
+
+export function loadCmsSnapshot(): StorefrontCmsSnapshot {
+  const defaults = getDefaultCmsSnapshot();
+  if (typeof window === 'undefined') {
+    return defaults;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(CMS_STORAGE_KEY);
+    if (!raw) return defaults;
+
+    const parsed = JSON.parse(raw) as Partial<StorefrontCmsSnapshot>;
+    const parsedHomepage: Partial<AdminHomepageConfig> = parsed.homepageConfig ?? {};
+
+    return {
+      products:
+        Array.isArray(parsed.products) && parsed.products.length > 0
+          ? parsed.products.map((p) => ({
+              ...p,
+              sizes: Array.isArray(p.sizes) ? p.sizes : p.variations?.map((v) => v.size).filter(Boolean) ?? ['Standard'],
+              colors: Array.isArray(p.colors) ? p.colors : p.variations?.map((v) => v.color).filter(Boolean) ?? ['Champagne Gold'],
+              material: p.material ?? p.variations?.[0]?.material ?? '22K Gold-Plated Alloy',
+              showOnHomepage: p.showOnHomepage ?? true,
+              onSale: p.onSale ?? Boolean(p.salePrice && p.salePrice < p.price),
+            }))
+          : defaults.products,
+      categories:
+        Array.isArray(parsed.categories) && parsed.categories.length > 0
+          ? parsed.categories.map((c, idx) => ({
+              ...c,
+              displayOrder: typeof c.displayOrder === 'number' ? c.displayOrder : idx + 1,
+              isActive: typeof c.isActive === 'boolean' ? c.isActive : true,
+            }))
+          : defaults.categories,
+      collections:
+        Array.isArray(parsed.collections) && parsed.collections.length > 0
+          ? parsed.collections
+          : defaults.collections,
+      reviews:
+        Array.isArray(parsed.reviews) && parsed.reviews.length > 0
+          ? parsed.reviews
+          : defaults.reviews,
+      coupons:
+        Array.isArray(parsed.coupons) && parsed.coupons.length > 0
+          ? parsed.coupons
+          : defaults.coupons,
+      homepageConfig: {
+        ...defaults.homepageConfig,
+        ...parsedHomepage,
+        heroBanners:
+          Array.isArray(parsedHomepage.heroBanners) && parsedHomepage.heroBanners.length > 0
+            ? parsedHomepage.heroBanners
+            : defaults.homepageConfig.heroBanners,
+        promoBanners:
+          Array.isArray(parsedHomepage.promoBanners) && parsedHomepage.promoBanners.length > 0
+            ? parsedHomepage.promoBanners
+            : defaults.homepageConfig.promoBanners,
+        featuredCategoryIds:
+          Array.isArray(parsedHomepage.featuredCategoryIds)
+            ? parsedHomepage.featuredCategoryIds
+            : defaults.homepageConfig.featuredCategoryIds,
+        sectionOrder:
+          Array.isArray(parsedHomepage.sectionOrder) && parsedHomepage.sectionOrder.length > 0
+            ? parsedHomepage.sectionOrder
+            : defaults.homepageConfig.sectionOrder,
+      },
+      contentPages:
+        Array.isArray(parsed.contentPages) && parsed.contentPages.length > 0
+          ? parsed.contentPages
+          : defaults.contentPages,
+      settings: parsed.settings
+        ? {
+            ...defaults.settings,
+            ...parsed.settings,
+            general: { ...defaults.settings.general, ...parsed.settings.general },
+            store: { ...defaults.settings.store, ...parsed.settings.store },
+            shipping: { ...defaults.settings.shipping, ...parsed.settings.shipping },
+            payment: { ...defaults.settings.payment, ...parsed.settings.payment },
+            tax: { ...defaults.settings.tax, ...parsed.settings.tax },
+            notifications: {
+              ...defaults.settings.notifications,
+              ...parsed.settings.notifications,
+            },
+            security: { ...defaults.settings.security, ...parsed.settings.security },
+          }
+        : defaults.settings,
+      updatedAt: parsed.updatedAt ?? defaults.updatedAt,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export function saveCmsSnapshot(snapshot: StorefrontCmsSnapshot): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(snapshot));
+    window.dispatchEvent(new CustomEvent(CMS_SYNC_EVENT, { detail: snapshot }));
+  } catch {
+    // Ignore storage quota issues gracefully
+  }
+}
+
+export function resetCmsSnapshot(): StorefrontCmsSnapshot {
+  const defaults = getDefaultCmsSnapshot();
+  saveCmsSnapshot(defaults);
+  return defaults;
+}
+
+const JEWELRY_CATEGORY_SLUGS = new Set([
+  'earrings',
+  'necklaces',
+  'rings',
+  'bracelets',
+  'bangles',
+  'anklets',
+  'bridal-jewelry',
+  'jewelry-sets',
+]);
+
+const FASHION_ACC_SLUGS = new Set(['watches', 'bags-purses', 'hair-accessories']);
+
+export function adminCategoryToCategoryInfo(
+  cat: AdminCategory,
+  products: AdminProduct[]
+): CategoryInfo {
+  const publishedMatching = products.filter(
+    (p) =>
+      p.status === 'Published' &&
+      (p.category.toLowerCase() === cat.name.toLowerCase() ||
+        slugifyValue(p.category) === cat.slug)
+  );
+
+  const staticFallback = STATIC_CATEGORIES.find((s) => s.slug === cat.slug);
+
+  return {
+    id: cat.id,
+    slug: cat.slug,
+    name: cat.name,
+    tagline: cat.description || staticFallback?.tagline || 'Curated luxury pieces',
+    audience: cat.slug === 'gift-collections' ? 'Curated' : 'Women',
+    parentCategory: cat.parentCategory
+      ? {
+          slug: slugifyValue(cat.parentCategory),
+          name: cat.parentCategory,
+        }
+      : undefined,
+    parentCategorySlug: cat.parentCategory ? slugifyValue(cat.parentCategory) : null,
+    image: cat.image,
+    isActive: cat.isActive,
+    productCount: publishedMatching.length > 0 ? publishedMatching.length : cat.productCount,
+  };
+}
+
+export function adminProductToStoreProduct(
+  p: AdminProduct,
+  categories: AdminCategory[],
+  collections: AdminCollection[]
+): Product {
+  const matchedCat = categories.find(
+    (c) =>
+      c.name.toLowerCase() === p.category.toLowerCase() ||
+      c.slug === slugifyValue(p.category)
+  );
+  const categorySlug = matchedCat?.slug ?? slugifyValue(p.category);
+
+  const secondaryCategories: string[] = [];
+  if (JEWELRY_CATEGORY_SLUGS.has(categorySlug)) {
+    secondaryCategories.push('jewelry', 'womens-jewellery');
+  }
+  if (FASHION_ACC_SLUGS.has(categorySlug)) {
+    secondaryCategories.push('fashion-accessories');
+  }
+  if (categorySlug === 'gift-collections') {
+    secondaryCategories.push('gift-collection');
+  }
+
+  const matchedCol = collections.find((c) => c.productIds.includes(p.id));
+  const staticMatch = STATIC_PRODUCTS.find((s) => s.slug === p.slug);
+
+  const activePrice =
+    p.salePrice !== null && p.salePrice > 0 && p.salePrice < p.price
+      ? p.salePrice
+      : p.price;
+  const oldPrice =
+    p.salePrice !== null && p.salePrice > 0 && p.salePrice < p.price ? p.price : undefined;
+
+  const badge: Product['badge'] = p.newArrival
+    ? 'New'
+    : p.onSale && oldPrice
+    ? 'Sale'
+    : p.bestSeller
+    ? 'Hot'
+    : undefined;
+
+  const sizeOptions =
+    p.sizes.length > 0
+      ? p.sizes
+      : p.variations.map((v) => v.size).filter(Boolean);
+  const purityOptions =
+    p.colors.length > 0
+      ? p.colors
+      : p.variations.map((v) => v.color).filter(Boolean);
+
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    category: categorySlug,
+    categoryId: matchedCat?.id,
+    categoryLabel: p.category,
+    secondaryCategories,
+    collection: matchedCol?.slug ?? staticMatch?.collection ?? 'bridal-atelier',
+    audience: 'her',
+    gender: 'Women',
+    productType:
+      p.material.toLowerCase().includes('pearl')
+        ? 'Pearl'
+        : p.material.toLowerCase().includes('kundan')
+        ? 'Polki & Kundan'
+        : p.material.toLowerCase().includes('zircon')
+        ? 'Diamond & Gemstone'
+        : '22K Gold',
+    pricePkr: activePrice,
+    oldPricePkr: oldPrice,
+    price: activePrice,
+    discountPrice: oldPrice ? activePrice : null,
+    rating: staticMatch?.rating ?? 4.9,
+    reviewCount: staticMatch?.reviewCount ?? Math.max(12, Math.round(p.soldCount / 18)),
+    releaseOrder: Date.parse(p.createdAt) || 20,
+    salesRank: p.soldCount,
+    image: p.images[0] ?? staticMatch?.image ?? '/images/gold_jhumka_earrings_1796227151935.jpg',
+    gallery: p.images.length > 0 ? p.images : staticMatch?.gallery ?? [],
+    images: p.images,
+    sku: p.sku,
+    stock: p.stock,
+    material: p.material || p.variations[0]?.material || '22K Gold-Plated Alloy',
+    weight: staticMatch?.weight ?? '20.0 g',
+    weightGrams: staticMatch?.weightGrams ?? '20.0 g',
+    purityOptions: purityOptions.length > 0 ? purityOptions : ['Champagne Gold'],
+    sizeOptions: sizeOptions.length > 0 ? sizeOptions : ['Standard'],
+    shortDescription:
+      p.description.length > 110 ? `${p.description.slice(0, 107)}...` : p.description,
+    description: p.description,
+    craftsmanshipNotes:
+      staticMatch?.craftsmanshipNotes ?? [
+        `Crafted in ${p.material || 'signature champagne gold finish'}`,
+        'Anti-tarnish protective seal for humid Pakistani weather',
+        'Arrives in a ribboned keepsake gift box',
+      ],
+    featured: p.featured,
+    isBestSeller: p.bestSeller,
+    isNewArrival: p.newArrival,
+    inStock: p.stock > 0,
+    isActive: p.status === 'Published',
+    tag: p.tags[0],
+    badge,
+    createdAt: p.createdAt,
+  };
+}
+
+export function adminCollectionToCollectionInfo(col: AdminCollection): CollectionInfo {
+  const staticFallback = STATIC_COLLECTIONS.find((s) => s.slug === col.slug);
+  return {
+    slug: col.slug,
+    title: col.name,
+    subtitle: col.subtitle,
+    description: col.description || staticFallback?.description || col.subtitle,
+    image: col.image,
+    pieceCount: col.productIds.length,
+  };
+}
+
+export function adminReviewToReviewItem(rev: AdminReview): ReviewItem {
+  return {
+    id: rev.id,
+    productId: rev.productId,
+    customerName: rev.customerName,
+    city: rev.city,
+    purchasedItem: rev.productName,
+    rating: rev.rating,
+    quote: rev.comment,
+    date: rev.date,
+    isApproved: rev.status === 'Approved',
+  };
+}
+
+export function getPublishedStoreProducts(snapshot: StorefrontCmsSnapshot): Product[] {
+  const activeCatNames = new Set(
+    snapshot.categories.filter((c) => c.isActive).map((c) => c.name.toLowerCase())
+  );
+
+  return snapshot.products
+    .filter(
+      (p) =>
+        p.status === 'Published' &&
+        (activeCatNames.size === 0 || activeCatNames.has(p.category.toLowerCase()) || !snapshot.categories.some((c) => c.name.toLowerCase() === p.category.toLowerCase()))
+    )
+    .map((p) => adminProductToStoreProduct(p, snapshot.categories, snapshot.collections));
+}
+
+export function getApprovedReviews(snapshot: StorefrontCmsSnapshot): ReviewItem[] {
+  const approvedAdmin = snapshot.reviews
+    .filter((r) => r.status === 'Approved')
+    .map(adminReviewToReviewItem);
+  return approvedAdmin.length > 0 ? approvedAdmin : STATIC_REVIEWS;
+}

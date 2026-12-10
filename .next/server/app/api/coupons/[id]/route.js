@@ -1,0 +1,11 @@
+var R=require("../../../../chunks/[turbopack]_runtime.js")("server/app/api/coupons/[id]/route.js")
+R.c("server/chunks/src_models_Coupon_ts_1n3gweex1od6q._.js")
+R.c("server/chunks/_17p3uo-tqzw9q._.js")
+R.c("server/chunks/[root-of-the-server]__0reonaeixym0i._.js")
+R.c("server/chunks/[root-of-the-server]__1n6nx3fyyn8dr._.js")
+R.c("server/chunks/node_modules_zod_v4_classic_external_0_xnhi7_4vmfh.js")
+R.c("server/chunks/_0_350k3-jb_13._.js")
+R.c("server/chunks/src_lib_validators_ts_1ojzia4hbile2._.js")
+R.c("server/chunks/_next-internal_server_app_api_coupons_[id]_route_actions_mjs_0-h5lbt7oa4-6._.js")
+R.m(22750)
+module.exports=R.m(22750).exports

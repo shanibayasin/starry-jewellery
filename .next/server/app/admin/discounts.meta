@@ -1,0 +1,38 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/admin/layout,_N_T_/admin/discounts/layout,_N_T_/admin/discounts/page,_N_T_/admin/discounts"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/admin/discounts/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 96,
+        "slots": {
+          "children": {
+            "hints": 96,
+            "slots": {
+              "children": {
+                "hints": 160,
+                "slots": null
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/661f1134212ede84d04d4f35061f9bdce6950f2dc6d35b1e041cc33374b9fa8d/$/admin/discounts",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/admin/discounts/page"
+    },
+    "isFallback": false
+  }
+}
