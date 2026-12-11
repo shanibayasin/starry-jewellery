@@ -81,6 +81,7 @@ export const productInputSchema = z.object({
   showOnHomepage: z.boolean().optional().default(true),
   isBestSeller: z.boolean().optional().default(false),
   featured: z.boolean().optional().default(false),
+  isFeatured: z.boolean().optional().default(false),
   isNewArrival: z.boolean().optional().default(false),
   isActive: z.boolean().optional().default(true),
   tag: z.string().trim().max(60).optional(),

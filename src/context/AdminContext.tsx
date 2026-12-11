@@ -2,6 +2,8 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { slugify } from '@/lib/validators';
+import { isWomensJewelryProduct } from '@/lib/catalogRules';
+import { isWomensJewelryCategorySlug } from '@/lib/catalogRules';
 import {
   INITIAL_ADMIN_CATEGORIES,
   INITIAL_ADMIN_COLLECTIONS,
@@ -35,6 +37,7 @@ import type {
   AdminReviewStatus,
   AdminSettings,
 } from '@/types/admin';
+import type { CategoryInfo, Product as StoreProduct } from '@/types/store';
 
 interface AdminToast {
   id: number;
@@ -49,6 +52,106 @@ interface ConfirmDialogState {
   onConfirm: () => void;
 }
 
+interface AdminCategoryListResponse {
+  categories: CategoryInfo[];
+  source: 'mongodb' | 'static';
+}
+
+interface AdminProductListResponse {
+  products: StoreProduct[];
+  totalPages: number;
+  source: 'mongodb' | 'static';
+}
+
+async function readApiResponse<T>(response: Response, fallback: string): Promise<T> {
+  const data = (await response.json()) as T & { error?: string };
+  if (!response.ok) {
+    throw new Error(data.error || fallback);
+  }
+  return data;
+}
+
+function toAdminCategory(
+  category: CategoryInfo,
+  displayOrder: number,
+  knownCategories: Pick<CategoryInfo, 'slug' | 'name'>[] = []
+): AdminCategory {
+  const parentName =
+    category.parentCategory?.name ??
+    knownCategories.find((candidate) => candidate.slug === category.parentCategorySlug)?.name ??
+    null;
+
+  return {
+    id: category.id ?? category.slug,
+    name: category.name,
+    slug: category.slug,
+    parentCategory: parentName,
+    subcategories: category.subcategories ?? [],
+    description: category.tagline,
+    image: category.image,
+    displayOrder,
+    isActive:
+      category.isActive === true &&
+      category.audience === 'Women' &&
+      isWomensJewelryCategorySlug(category.slug),
+    productCount: category.productCount ?? 0,
+  };
+}
+
+function toAdminProduct(product: StoreProduct): AdminProduct {
+  const sizes = product.sizeOptions ?? ['Standard'];
+  const colors = product.colors?.length ? product.colors : product.purityOptions;
+
+  return {
+    id: product.id,
+    name: product.name,
+    slug: product.slug,
+    sku: product.sku,
+    category: product.categoryLabel || product.category,
+    categorySlug: product.category,
+    gender: product.gender,
+    subcategory: product.subcategory ?? '',
+    description: product.description,
+    images: product.images.length > 0 ? product.images : [product.image],
+    price: product.price,
+    salePrice: product.discountPrice ?? null,
+    stock: product.stock,
+    sizes,
+    colors,
+    material: product.material,
+    variations: sizes.map((size, index) => ({
+      id: `${product.id}-variation-${index}`,
+      size,
+      color: colors[index] ?? colors[0] ?? '',
+      material: product.material,
+    })),
+    tags: [
+      ...new Set([
+        ...(product.occasions ?? []),
+        ...(product.tag ? [product.tag] : []),
+      ]),
+    ],
+    showOnHomepage: product.showOnHomepage ?? product.featured,
+    featured: product.featured,
+    isFeatured: product.isFeatured ?? false,
+    bestSeller: product.isBestSeller ?? false,
+    newArrival: product.isNewArrival ?? false,
+    onSale: Boolean(
+      product.discountPrice !== null &&
+        product.discountPrice !== undefined &&
+        product.discountPrice > 0 &&
+        product.discountPrice < product.price
+    ),
+    status:
+      product.isActive &&
+      isWomensJewelryProduct(product.gender, product.category)
+        ? 'Published'
+        : 'Draft',
+    soldCount: product.salesRank,
+    createdAt: product.createdAt ?? new Date().toISOString().slice(0, 10),
+  };
+}
+
 interface AdminContextValue {
   isAuthenticated: boolean;
   authReady: boolean;
@@ -56,14 +159,14 @@ interface AdminContextValue {
   logout: () => Promise<void>;
 
   products: AdminProduct[];
-  addProduct: (product: Omit<AdminProduct, 'id' | 'createdAt' | 'soldCount'>) => AdminProduct;
-  updateProduct: (id: string, updates: Partial<AdminProduct>) => void;
+  addProduct: (product: Omit<AdminProduct, 'id' | 'createdAt' | 'soldCount'>) => Promise<AdminProduct>;
+  updateProduct: (id: string, updates: Partial<AdminProduct>) => Promise<void>;
   deleteProduct: (id: string) => void;
   updateProductStock: (id: string, stock: number) => void;
 
   categories: AdminCategory[];
-  addCategory: (category: Omit<AdminCategory, 'id' | 'productCount' | 'displayOrder'>) => void;
-  updateCategory: (id: string, updates: Partial<AdminCategory>) => void;
+  addCategory: (category: Omit<AdminCategory, 'id' | 'productCount' | 'displayOrder'>) => Promise<AdminCategory>;
+  updateCategory: (id: string, updates: Partial<AdminCategory>) => Promise<void>;
   deleteCategory: (id: string) => void;
   reorderCategory: (id: string, direction: 'up' | 'down') => void;
 
@@ -135,6 +238,65 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<AdminToast[]>([]);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
 
+  const notify = useCallback((text: string, tone: 'success' | 'warning' = 'success') => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setToasts((prev) => [...prev.slice(-2), { id, text, tone }]);
+    if (typeof window !== 'undefined') {
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, 3200);
+    }
+  }, []);
+
+  const loadAdminCatalog = useCallback(async () => {
+    const categoryResponse = await fetch('/api/categories?includeInactive=true', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+    const categoryData = await readApiResponse<AdminCategoryListResponse>(
+      categoryResponse,
+      'Could not load categories from MongoDB.'
+    );
+    if (categoryData.source !== 'mongodb') {
+      throw new Error('Admin categories are not connected to MongoDB.');
+    }
+
+    const firstPageResponse = await fetch(
+      '/api/products?includeInactive=true&limit=100&page=1',
+      { cache: 'no-store', credentials: 'same-origin' }
+    );
+    const firstPage = await readApiResponse<AdminProductListResponse>(
+      firstPageResponse,
+      'Could not load products from MongoDB.'
+    );
+    if (firstPage.source !== 'mongodb') {
+      throw new Error('Admin products are not connected to MongoDB.');
+    }
+
+    const mongoProducts = [...firstPage.products];
+    for (let page = 2; page <= firstPage.totalPages; page++) {
+      const response = await fetch(
+        `/api/products?includeInactive=true&limit=100&page=${page}`,
+        { cache: 'no-store', credentials: 'same-origin' }
+      );
+      const result = await readApiResponse<AdminProductListResponse>(
+        response,
+        `Could not load MongoDB product page ${page}.`
+      );
+      if (result.source !== 'mongodb') {
+        throw new Error('Admin products are not connected to MongoDB.');
+      }
+      mongoProducts.push(...result.products);
+    }
+
+    setCategories(
+      categoryData.categories.map((category, index) =>
+        toAdminCategory(category, index + 1, categoryData.categories)
+      )
+    );
+    setProducts(mongoProducts.map(toAdminProduct));
+  }, []);
+
   useEffect(() => {
     try {
       const snap = loadCmsSnapshot();
@@ -151,14 +313,15 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     }
     cmsHydratedRef.current = true;
 
-    void fetch('/api/auth/me', { cache: 'no-store', credentials: 'same-origin' })
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error('Unable to verify administrator session.');
-        }
-        const data = (await response.json()) as {
+    void (async () => {
+      try {
+        const response = await fetch('/api/auth/me', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        const data = await readApiResponse<{
           user?: { email: string; name: string; role: string } | null;
-        };
+        }>(response, 'Unable to verify administrator session.');
         const admin = data.user?.role === 'admin' ? data.user : null;
         setIsAuthenticated(Boolean(admin));
         if (admin) {
@@ -170,11 +333,24 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
               adminEmail: admin.email,
             },
           }));
+          try {
+            await loadAdminCatalog();
+          } catch (error) {
+            setProducts([]);
+            setCategories([]);
+            notify(
+              error instanceof Error ? error.message : 'Could not load MongoDB catalog.',
+              'warning'
+            );
+          }
         }
-      })
-      .catch(() => setIsAuthenticated(false))
-      .finally(() => setAuthReady(true));
-  }, []);
+      } catch {
+        setIsAuthenticated(false);
+      } finally {
+        setAuthReady(true);
+      }
+    })();
+  }, [loadAdminCatalog, notify]);
 
   // Sync CMS-managed state to shared Storefront snapshot whenever edited
   useEffect(() => {
@@ -191,16 +367,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       updatedAt: new Date().toISOString(),
     });
   }, [products, categories, collections, reviews, coupons, homepageConfig, contentPages, settings]);
-
-  const notify = useCallback((text: string, tone: 'success' | 'warning' = 'success') => {
-    const id = Date.now() + Math.floor(Math.random() * 1000);
-    setToasts((prev) => [...prev.slice(-2), { id, text, tone }]);
-    if (typeof window !== 'undefined') {
-      window.setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 3200);
-    }
-  }, []);
 
   const login = async (email: string, password: string, rememberMe: boolean) => {
     const response = await fetch('/api/auth/login', {
@@ -229,6 +395,16 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     }
 
     setIsAuthenticated(true);
+    try {
+      await loadAdminCatalog();
+    } catch (error) {
+      setProducts([]);
+      setCategories([]);
+      notify(
+        error instanceof Error ? error.message : 'Could not load MongoDB catalog.',
+        'warning'
+      );
+    }
     setSettings((prev) => ({
       ...prev,
       security: {
@@ -260,8 +436,21 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const addProduct = (input: Omit<AdminProduct, 'id' | 'createdAt' | 'soldCount'>) => {
-    void fetch('/api/products', {
+  const addProduct = async (
+    input: Omit<AdminProduct, 'id' | 'createdAt' | 'soldCount'>
+  ): Promise<AdminProduct> => {
+    const categorySlug =
+      categories.find((category) => category.name === input.category)?.slug ??
+      slugify(input.category);
+    const material = input.material.toLowerCase();
+    const productType = material.includes('pearl')
+      ? 'Pearl'
+      : material.includes('kundan')
+      ? 'Polki & Kundan'
+      : material.includes('zircon') || material.includes('stone')
+      ? 'Diamond & Gemstone'
+      : '18K Gold';
+    const response = await fetch('/api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -269,9 +458,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         slug: input.slug,
         description: input.description,
         shortDescription: input.description.slice(0, 150),
-        category: input.category,
+        category: categorySlug,
         gender: 'Women',
-        productType: '18K Gold',
+        productType,
         price: input.price,
         discountPrice: input.salePrice,
         images: input.images,
@@ -286,77 +475,111 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         occasions: input.tags,
         cloudinaryPublicIds: [],
         featured: input.featured,
+        isFeatured: input.isFeatured ?? false,
         isBestSeller: input.bestSeller,
         isNewArrival: input.newArrival,
         isActive: input.status === 'Published',
+        showOnHomepage: input.showOnHomepage,
         tag: input.tags[0] || '',
       }),
-    }).then(async (response) => {
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'Failed to save product to MongoDB.');
-      }
-    }).catch((error) => notify(error instanceof Error ? error.message : 'Failed to save product.', 'warning'));
-    const created: AdminProduct = {
-      ...input,
-      id: `prod-${Date.now()}`,
-      createdAt: new Date().toISOString().slice(0, 10),
-      soldCount: 0,
-    };
+    });
+    const result = await readApiResponse<{ product: StoreProduct }>(
+      response,
+      'Failed to save product to MongoDB.'
+    );
+    const created = toAdminProduct(result.product);
     setProducts((prev) => [created, ...prev]);
-    notify(`Product "${created.name}" created and synced to storefront.`);
+    notify(`Product "${created.name}" created in MongoDB.`);
     return created;
   };
 
-  const updateProduct = (id: string, updates: Partial<AdminProduct>) => {
-    void fetch(`/api/products/${encodeURIComponent(id)}`, {
+  const updateProduct = async (id: string, updates: Partial<AdminProduct>): Promise<void> => {
+    const categorySlug =
+      typeof updates.category === 'string'
+        ? categories.find((category) => category.name === updates.category)?.slug ??
+          slugify(updates.category)
+        : undefined;
+    const response = await fetch(`/api/products/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...(typeof updates.name === 'string' ? { name: updates.name } : {}),
         ...(typeof updates.slug === 'string' ? { slug: updates.slug } : {}),
         ...(typeof updates.description === 'string' ? { description: updates.description } : {}),
-        ...(typeof updates.category === 'string' ? { category: updates.category } : {}),
+        ...(categorySlug ? { category: categorySlug } : {}),
         ...(typeof updates.price === 'number' ? { price: updates.price } : {}),
         ...(updates.salePrice !== undefined ? { discountPrice: updates.salePrice } : {}),
         ...(Array.isArray(updates.images) ? { images: updates.images } : {}),
         ...(typeof updates.sku === 'string' ? { sku: updates.sku } : {}),
         ...(typeof updates.stock === 'number' ? { stock: updates.stock } : {}),
         ...(typeof updates.material === 'string' ? { material: updates.material } : {}),
+        ...(typeof updates.subcategory === 'string' ? { subcategory: updates.subcategory } : {}),
+        ...(Array.isArray(updates.sizes) ? { sizeOptions: updates.sizes } : {}),
+        ...(Array.isArray(updates.colors) ? { colors: updates.colors, purityOptions: updates.colors } : {}),
+        ...(Array.isArray(updates.tags)
+          ? { occasions: updates.tags, tag: updates.tags[0] ?? '' }
+          : {}),
+        ...(typeof updates.showOnHomepage === 'boolean'
+          ? { showOnHomepage: updates.showOnHomepage }
+          : {}),
         ...(typeof updates.featured === 'boolean' ? { featured: updates.featured } : {}),
+        ...(typeof updates.isFeatured === 'boolean'
+          ? { isFeatured: updates.isFeatured }
+          : {}),
         ...(typeof updates.bestSeller === 'boolean' ? { isBestSeller: updates.bestSeller } : {}),
         ...(typeof updates.newArrival === 'boolean' ? { isNewArrival: updates.newArrival } : {}),
         ...(typeof updates.status === 'string' ? { isActive: updates.status === 'Published' } : {}),
       }),
-    }).catch(() => notify('Could not update MongoDB product.', 'warning'));
-    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...updates } : p)));
-    notify('Product details saved and published.');
+    });
+    const result = await readApiResponse<{ product: StoreProduct }>(
+      response,
+      'Could not update MongoDB product.'
+    );
+    const updated = toAdminProduct(result.product);
+    setProducts((prev) => prev.map((product) => (product.id === id ? updated : product)));
+    notify(`Product "${updated.name}" updated in MongoDB.`);
   };
 
   const deleteProduct = (id: string) => {
-    void fetch(`/api/products/${encodeURIComponent(id)}`, { method: 'DELETE' })
-      .catch(() => notify('Could not delete MongoDB product.', 'warning'));
-    const target = products.find((p) => p.id === id);
-    setProducts((prev) => prev.filter((p) => p.id !== id));
-    setCollections((prev) =>
-      prev.map((col) => ({
-        ...col,
-        productIds: col.productIds.filter((pid) => pid !== id),
-      }))
-    );
-    notify(`Deleted "${target?.name ?? 'product'}".`, 'warning');
+    void (async () => {
+      try {
+        const response = await fetch(`/api/products/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        });
+        await readApiResponse<{ ok: boolean }>(response, 'Could not delete MongoDB product.');
+        const target = products.find((product) => product.id === id);
+        setProducts((prev) => prev.filter((product) => product.id !== id));
+        setCollections((prev) =>
+          prev.map((collection) => ({
+            ...collection,
+            productIds: collection.productIds.filter((productId) => productId !== id),
+          }))
+        );
+        notify(`Deleted "${target?.name ?? 'product'}" from MongoDB.`, 'warning');
+      } catch (error) {
+        notify(
+          error instanceof Error ? error.message : 'Could not delete MongoDB product.',
+          'warning'
+        );
+      }
+    })();
   };
 
   const updateProductStock = (id: string, stock: number) => {
     const clean = Math.max(0, Math.floor(stock));
-    setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, stock: clean } : p)));
-    notify(`Inventory updated to ${clean} units.`);
+    void updateProduct(id, { stock: clean }).catch((error: unknown) =>
+      notify(
+        error instanceof Error ? error.message : 'Could not update MongoDB inventory.',
+        'warning'
+      )
+    );
   };
 
-  const addCategory = (
+  const addCategory = async (
     input: Omit<AdminCategory, 'id' | 'productCount' | 'displayOrder'>
-  ) => {
-    void fetch('/api/categories', {
+  ): Promise<AdminCategory> => {
+    const response = await fetch('/api/categories', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -369,19 +592,23 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         subcategories: input.subcategories,
         isActive: input.isActive,
       }),
-    }).catch(() => notify('Could not save category to MongoDB.', 'warning'));
-    const created: AdminCategory = {
-      ...input,
-      id: `cat-${Date.now()}`,
-      productCount: 0,
-      displayOrder: categories.length + 1,
-    };
+    });
+    const result = await readApiResponse<{ category: CategoryInfo }>(
+      response,
+      'Could not save category to MongoDB.'
+    );
+    const created = toAdminCategory(
+      result.category,
+      categories.length + 1,
+      categories.map((category) => ({ slug: category.slug, name: category.name }))
+    );
     setCategories((prev) => [...prev, created]);
-    notify(`Category "${created.name}" added.`);
+    notify(`Category "${created.name}" added to MongoDB.`);
+    return created;
   };
 
-  const updateCategory = (id: string, updates: Partial<AdminCategory>) => {
-    void fetch(`/api/categories/${encodeURIComponent(id)}`, {
+  const updateCategory = async (id: string, updates: Partial<AdminCategory>): Promise<void> => {
+    const response = await fetch(`/api/categories/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -391,22 +618,54 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...(typeof updates.image === 'string' ? { image: updates.image } : {}),
         ...(typeof updates.isActive === 'boolean' ? { isActive: updates.isActive } : {}),
         ...(Array.isArray(updates.subcategories) ? { subcategories: updates.subcategories } : {}),
+        ...(updates.parentCategory !== undefined
+          ? {
+              parentCategorySlug: updates.parentCategory
+                ? categories.find((category) => category.name === updates.parentCategory)?.slug ??
+                  slugify(updates.parentCategory)
+                : null,
+            }
+          : {}),
       }),
-    }).catch(() => notify('Could not update MongoDB category.', 'warning'));
-    setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
-    notify('Category updated on storefront.');
+    });
+    const result = await readApiResponse<{ category: CategoryInfo }>(
+      response,
+      'Could not update MongoDB category.'
+    );
+    const updated = toAdminCategory(
+      result.category,
+      categories.find((category) => category.id === id)?.displayOrder ?? categories.length,
+      categories.map((category) => ({
+        slug: category.slug,
+        name: category.name,
+      }))
+    );
+    setCategories((prev) => prev.map((category) => (category.id === id ? updated : category)));
+    notify(`Category "${updated.name}" updated in MongoDB.`);
   };
 
   const deleteCategory = (id: string) => {
-    void fetch(`/api/categories/${encodeURIComponent(id)}`, { method: 'DELETE' })
-      .catch(() => notify('Could not delete MongoDB category.', 'warning'));
-    const target = categories.find((c) => c.id === id);
-    setCategories((prev) =>
-      prev
-        .filter((c) => c.id !== id)
-        .map((c, idx) => ({ ...c, displayOrder: idx + 1 }))
-    );
-    notify(`Category "${target?.name ?? ''}" deleted.`, 'warning');
+    void (async () => {
+      try {
+        const response = await fetch(`/api/categories/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          credentials: 'same-origin',
+        });
+        await readApiResponse<{ ok: boolean }>(response, 'Could not delete MongoDB category.');
+        const target = categories.find((category) => category.id === id);
+        setCategories((prev) =>
+          prev
+            .filter((category) => category.id !== id)
+            .map((category, index) => ({ ...category, displayOrder: index + 1 }))
+        );
+        notify(`Category "${target?.name ?? ''}" deleted from MongoDB.`, 'warning');
+      } catch (error) {
+        notify(
+          error instanceof Error ? error.message : 'Could not delete MongoDB category.',
+          'warning'
+        );
+      }
+    })();
   };
 
   const reorderCategory = (id: string, direction: 'up' | 'down') => {

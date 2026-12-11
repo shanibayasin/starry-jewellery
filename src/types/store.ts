@@ -97,6 +97,8 @@ export interface Product {
   description: string;
   craftsmanshipNotes: string[];
   featured: boolean;
+  isFeatured: boolean;
+  showOnHomepage?: boolean;
   isBestSeller?: boolean;
   isNewArrival?: boolean;
   inStock: boolean;

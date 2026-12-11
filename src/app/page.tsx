@@ -1,6 +1,9 @@
 import { CUSTOMER_REVIEWS } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
+import { getActiveWomensJewelryCategorySlugs } from '@/lib/catalogRules';
 import { ReviewModel } from '@/models/Review';
+import { ProductModel } from '@/models/Product';
+import { CategoryModel } from '@/models/Category';
 import { listCategories } from '@/services/categoryService';
 import { listProducts } from '@/services/productService';
 import { HomeClient } from '@/components/home/HomeClient';
@@ -9,8 +12,9 @@ import type { ReviewItem } from '@/types/store';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [{ products }, { categories }] = await Promise.all([
+  const [{ products }, { products: featuredProducts }, { categories }] = await Promise.all([
     listProducts({ limit: 50, sort: 'featured' }),
+    listProducts({ isFeatured: true, limit: 8, sort: 'featured' }),
     listCategories(),
   ]);
 
@@ -18,7 +22,16 @@ export default async function HomePage() {
   if (isMongoConfigured()) {
     try {
       await connectDB();
-      const docs = await ReviewModel.find({ isApproved: true })
+      const activeCategorySlugs = await getActiveWomensJewelryCategorySlugs(CategoryModel);
+      const eligibleProductIds = await ProductModel.distinct('_id', {
+        isActive: true,
+        gender: 'Women',
+        categorySlug: { $in: activeCategorySlugs },
+      });
+      const docs = await ReviewModel.find({
+        isApproved: true,
+        product: { $in: eligibleProductIds },
+      })
         .sort({ createdAt: -1 })
         .limit(4)
         .lean();
@@ -42,5 +55,12 @@ export default async function HomePage() {
     }
   }
 
-  return <HomeClient products={products} categories={categories} reviews={reviews} />;
+  return (
+    <HomeClient
+      products={products}
+      featuredProducts={featuredProducts}
+      categories={categories}
+      reviews={reviews}
+    />
+  );
 }

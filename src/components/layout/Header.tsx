@@ -35,34 +35,35 @@ const MEGA_MENU_COLUMNS = [
     ],
   },
   {
-    title: 'Bags & Purses',
-    href: '/category/bags-purses',
+    title: 'Bridal & Sets',
+    href: '/category/bridal-jewelry-sets',
     items: [
-      { label: 'Handbags', href: '/shop?category=bags-purses&q=Handbag' },
-      { label: 'Shoulder Bags', href: '/shop?category=bags-purses&q=Tote' },
-      { label: 'Clutches', href: '/category/bags-purses' },
-      { label: 'Wallets', href: '/category/bags-purses' },
-      { label: 'More...', href: '/shop?category=bags-purses' },
+      { label: 'Bridal Jewelry Sets', href: '/category/bridal-jewelry-sets' },
+      { label: 'Jewelry Sets', href: '/category/jewelry-sets' },
+      { label: 'Nose Pins', href: '/category/nose-pins' },
+      { label: 'Anklets', href: '/category/anklets' },
+      { label: 'More...', href: '/categories' },
     ],
   },
   {
-    title: 'Hair Accessories',
-    href: '/category/hair-accessories',
+    title: 'Hair Jewelry & Brooches',
+    href: '/category/hair-jewelry',
     items: [
-      { label: 'Clips & Bows', href: '/shop?category=hair-accessories&q=Clip' },
-      { label: 'Scrunchies', href: '/category/hair-accessories' },
-      { label: 'Hair Bands', href: '/shop?category=hair-accessories' },
-      { label: 'More...', href: '/shop?category=hair-accessories' },
+      { label: 'Hair Jewelry', href: '/category/hair-jewelry' },
+      { label: 'Brooches', href: '/category/brooches' },
+      { label: 'Statement Necklaces', href: '/category/statement-necklaces' },
+      { label: 'Bridal Necklaces', href: '/category/bridal-necklaces' },
+      { label: 'More...', href: '/categories' },
     ],
   },
   {
-    title: 'Beauty & Fragrance',
-    href: '/category/beauty-fragrance',
+    title: 'Rings & Bracelets',
+    href: '/category/rings',
     items: [
-      { label: 'Perfumes', href: '/shop?category=beauty-fragrance' },
-      { label: 'Watches', href: '/category/watches' },
-      { label: 'Gift Collections', href: '/category/gift-collections' },
-      { label: 'More...', href: '/shop?category=beauty-fragrance' },
+      { label: 'Rings', href: '/category/rings' },
+      { label: 'Bracelets', href: '/category/bracelets' },
+      { label: 'Bangles', href: '/category/bangles' },
+      { label: 'More...', href: '/categories' },
     ],
   },
 ];
@@ -227,7 +228,7 @@ export function Header() {
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
 
-              <Link href="/" aria-label="STARRY Jewels & Accessories Home" className="py-1">
+              <Link href="/" aria-label="STARRY Women’s Jewelry Home" className="py-1">
                 <ZarzaLogo variant="dark" size="sm" />
               </Link>
             </div>
@@ -532,7 +533,7 @@ export function Header() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search jewelry, bags, watches..."
+                  placeholder="Search women’s jewelry..."
                   autoFocus
                   className="w-full h-10 pl-10 pr-4 text-sm bg-[#FFFFFF] border border-[#E2CDB8] rounded-full text-[#3B2117]"
                 />

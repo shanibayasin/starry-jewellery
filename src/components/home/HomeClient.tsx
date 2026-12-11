@@ -14,14 +14,21 @@ import type { CategoryInfo, Product, ReviewItem } from '@/types/store';
 
 interface HomeClientProps {
   products: Product[];
+  featuredProducts: Product[];
   categories: CategoryInfo[];
   reviews: ReviewItem[];
 }
 
-export function HomeClient({ products, categories, reviews }: HomeClientProps) {
+export function HomeClient({
+  products,
+  featuredProducts: initialFeaturedProducts,
+  categories,
+  reviews,
+}: HomeClientProps) {
   const {
     hydrated,
-    snapshot,
+    catalogLoading,
+    catalogError,
     publishedProducts,
     activeStoreCategories,
     approvedReviews,
@@ -30,19 +37,22 @@ export function HomeClient({ products, categories, reviews }: HomeClientProps) {
 
   const sourceProducts = useMemo(() => {
     if (!hydrated || publishedProducts.length === 0) return products;
-    // Respect admin's showOnHomepage toggle when present
-    const homeEnabledIds = new Set(
-      snapshot.products.filter((p) => p.showOnHomepage).map((p) => p.id)
-    );
-    const filtered = publishedProducts.filter((p) => homeEnabledIds.has(p.id));
+    const filtered = publishedProducts.filter((product) => product.showOnHomepage !== false);
     return filtered.length > 0 ? filtered : publishedProducts;
-  }, [hydrated, publishedProducts, products, snapshot.products]);
+  }, [hydrated, publishedProducts, products]);
 
   const sourceCategories =
     hydrated && activeStoreCategories.length > 0 ? activeStoreCategories : categories;
 
-  const sourceReviews =
-    hydrated && approvedReviews.length > 0 ? approvedReviews : reviews;
+  const sourceReviews = (
+    hydrated && approvedReviews.length > 0 ? approvedReviews : reviews
+  ).filter(
+    (review) =>
+      !review.productId ||
+      sourceProducts.some(
+        (product) => product.id === review.productId || product.slug === review.productId
+      )
+  );
 
   const newArrivals = useMemo(() => {
     const arrivals = sourceProducts.filter((p) => p.isNewArrival);
@@ -54,10 +64,12 @@ export function HomeClient({ products, categories, reviews }: HomeClientProps) {
     return (best.length >= 5 ? best : sourceProducts.slice(5)).slice(0, 5);
   }, [sourceProducts]);
 
-  const featuredProducts = useMemo(
-    () => sourceProducts.filter((p) => p.featured).slice(0, 5),
-    [sourceProducts]
-  );
+  const featuredProducts = useMemo(() => {
+    const liveFeatured = publishedProducts.filter((product) => product.isFeatured === true);
+    const source =
+      hydrated && !catalogLoading && !catalogError ? liveFeatured : initialFeaturedProducts;
+    return source.filter((product) => product.isActive && product.isFeatured === true).slice(0, 8);
+  }, [hydrated, catalogLoading, catalogError, publishedProducts, initialFeaturedProducts]);
 
   const sectionOrder: HomepageSectionKey[] =
     homepageConfig.sectionOrder?.length > 0
@@ -166,8 +178,7 @@ export function HomeClient({ products, categories, reviews }: HomeClientProps) {
       {/* Dynamic Admin-Ordered Homepage Sections */}
       {sectionOrder.map((sectionKey) => renderSection(sectionKey))}
 
-      {/* Optional Featured Spotlight if toggled on by Admin */}
-      {hydrated && homepageConfig.showFeaturedProducts && featuredProducts.length > 0 && (
+      {featuredProducts.length > 0 && (
         <section aria-labelledby="featured-spotlight-heading" className="py-8 lg:py-10">
           <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="relative flex items-center justify-center mb-6">
@@ -178,14 +189,14 @@ export function HomeClient({ products, categories, reviews }: HomeClientProps) {
                 {homepageConfig.featuredProductsTitle || 'Featured Treasures'}
               </h2>
               <Link
-                href="/shop"
+                href="/featured-products"
                 className="absolute right-0 inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[#5A2E1B] hover:text-[#3B2117] transition-colors whitespace-nowrap"
               >
-                <span>View All</span>
+                <span>View All Featured Products</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-5">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
               {featuredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} showBadge />
               ))}

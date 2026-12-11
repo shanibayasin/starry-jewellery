@@ -1,6 +1,10 @@
 import mongoose from 'mongoose';
 import { CATEGORIES, PRODUCTS } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
+import {
+  isWomensJewelryCategorySlug,
+  WOMENS_JEWELRY_CATEGORY_SLUGS,
+} from '@/lib/catalogRules';
 import { escapeRegex, slugify } from '@/lib/validators';
 import { CategoryModel, type ICategory } from '@/models/Category';
 import { ProductModel } from '@/models/Product';
@@ -51,10 +55,17 @@ export async function listCategories(options?: {
   }
 
   await connectDB();
-  const filter = options?.includeInactive ? {} : { isActive: true };
-  const docs = await CategoryModel.find(filter).sort({ createdAt: 1 }).lean();
+  const docs = options?.includeInactive
+    ? await CategoryModel.find({}).sort({ createdAt: 1 }).lean()
+    : await CategoryModel.find({
+        isActive: true,
+        audience: 'Women',
+        slug: { $in: [...WOMENS_JEWELRY_CATEGORY_SLUGS] },
+      })
+        .sort({ createdAt: 1 })
+        .lean();
 
-  if (docs.length === 0) {
+  if ((await CategoryModel.estimatedDocumentCount()) === 0) {
     return {
       categories: CATEGORIES.map((cat) => ({
         ...cat,
@@ -69,8 +80,22 @@ export async function listCategories(options?: {
   }
 
   const productCounts = await ProductModel.aggregate<{ _id: string; count: number }>([
-    { $match: { isActive: true } },
-    { $group: { _id: '$categorySlug', count: { $sum: 1 } } },
+    {
+      $match: {
+        isActive: true,
+        gender: 'Women',
+        categorySlug: { $in: docs.map((category) => category.slug) },
+      },
+    },
+    {
+      $project: {
+        categorySlugs: {
+          $setUnion: [['$categorySlug'], { $ifNull: ['$secondaryCategories', []] }],
+        },
+      },
+    },
+    { $unwind: '$categorySlugs' },
+    { $group: { _id: '$categorySlugs', count: { $sum: 1 } } },
   ]);
 
   const countMap = new Map(productCounts.map((c) => [c._id, c.count]));
@@ -83,6 +108,7 @@ export async function listCategories(options?: {
 
 export async function getCategoryBySlug(slug: string): Promise<CategoryInfo | null> {
   const normalized = slug === 'gifts' ? 'gift-collection' : slug.toLowerCase().trim();
+  if (!isWomensJewelryCategorySlug(normalized)) return null;
 
   if (!isMongoConfigured()) {
     const cat = CATEGORIES.find((c) => c.slug === normalized);
@@ -90,12 +116,18 @@ export async function getCategoryBySlug(slug: string): Promise<CategoryInfo | nu
   }
 
   await connectDB();
-  const doc = await CategoryModel.findOne({ slug: normalized }).lean();
+  const doc = await CategoryModel.findOne({
+    slug: normalized,
+    isActive: true,
+    audience: 'Women',
+  }).lean();
   if (doc) {
     return mapCategoryDoc(doc);
   }
   const fallback = CATEGORIES.find((c) => c.slug === normalized);
-  return fallback ? { ...fallback, id: fallback.slug, isActive: true } : null;
+  return (await CategoryModel.estimatedDocumentCount()) === 0 && fallback
+    ? { ...fallback, id: fallback.slug, isActive: true }
+    : null;
 }
 
 export async function createCategory(input: {

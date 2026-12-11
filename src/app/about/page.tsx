@@ -32,7 +32,7 @@ export default function AboutPage() {
             <p className="text-base text-[#7A5B4C] leading-relaxed">
               {aboutPage?.status === 'Published' && aboutPage.body
                 ? aboutPage.body
-                : 'Founded in Lahore, STARRY Jewels & Accessories brings together delicate heritage craftsmanship and modern feminine silhouettes—curating pearl jhumkas, bridal stone necklaces, structured handbags, silk hair accessories, and signature fragrances.'}
+                : 'Founded in Lahore, STARRY brings together delicate heritage craftsmanship and modern feminine silhouettes through pearl jhumkas, bridal stone necklaces, and hand-finished jewelry for everyday and special occasions.'}
             </p>
           </div>
           <div className="lg:col-span-6 aspect-[16/10] rounded-2xl overflow-hidden border border-[#EAD8C6] bg-[#F1DFD0]">
@@ -60,11 +60,11 @@ export default function AboutPage() {
           <div className="bg-[#FFFFFF] border border-[#EAD8C6] rounded-xl p-8 space-y-3">
             <p className="text-xs font-semibold text-[#5A2E1B] uppercase tracking-widest">02. Lifestyle</p>
             <h2 className="font-serif text-2xl font-semibold text-[#3B2117]">
-              Jewelry, Bags &amp; Scents
+              Women’s Jewelry
             </h2>
             <p className="text-sm text-[#7A5B4C] leading-relaxed">
-              From structured mocha handbags and satin hair bows to warm amber fragrances and
-              ribboned gift boxes, STARRY completes your wardrobe for weddings and everyday poise.
+              From delicate earrings and refined necklaces to bridal sets and statement pieces,
+              STARRY brings heritage detail to weddings and everyday wear.
             </p>
           </div>
 

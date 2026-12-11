@@ -68,7 +68,7 @@ export function CartDrawer() {
                   Your shopping bag is empty
                 </p>
                 <p className="text-sm text-[#7A5B4C] max-w-xs">
-                  Explore our pearl jhumkas, handbags, hair accessories, and bridal sets.
+                  Explore our pearl jhumkas, necklaces, bangles, and bridal sets.
                 </p>
               </div>
               <Link

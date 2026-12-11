@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { connectDB } from '@/lib/db';
+import { getActiveWomensJewelryCategorySlugs } from '@/lib/catalogRules';
 import { slugify } from '@/lib/validators';
+import { CategoryModel } from '@/models/Category';
 import { CollectionModel, type ICollection } from '@/models/Collection';
 import { ProductModel } from '@/models/Product';
 
@@ -37,7 +39,35 @@ export async function listCollections(includeInactive = false): Promise<StoreCol
   await connectDB();
   const filter = includeInactive ? {} : { isActive: true };
   const docs = await CollectionModel.find(filter).sort({ displayOrder: 1, createdAt: 1 }).lean();
-  return docs.map((doc) => mapCollection(doc));
+  if (includeInactive || docs.length === 0) {
+    return docs.map((doc) => mapCollection(doc));
+  }
+
+  const activeCategorySlugs = await getActiveWomensJewelryCategorySlugs(CategoryModel);
+  const products = await ProductModel.find(
+    {
+      isActive: true,
+      gender: 'Women',
+      categorySlug: { $in: activeCategorySlugs },
+    },
+    { collectionSlug: 1, images: 1 }
+  ).lean();
+
+  return docs.flatMap((doc) => {
+    const savedProductIds = new Set((doc.productIds ?? []).map(String));
+    const matchingProducts = products.filter(
+      (product) =>
+        product.collectionSlug === doc.slug || savedProductIds.has(String(product._id))
+    );
+    if (matchingProducts.length === 0) return [];
+
+    const collection = mapCollection(doc);
+    return [{
+      ...collection,
+      productIds: matchingProducts.map((product) => String(product._id)),
+      image: matchingProducts[0].images[0] || collection.image,
+    }];
+  });
 }
 
 export async function createCollection(input: {

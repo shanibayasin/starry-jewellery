@@ -17,7 +17,7 @@ import {
   Star,
   Truck,
 } from 'lucide-react';
-import { IMAGES, PAKISTAN_CITIES, formatPkr, getDiscountPercent } from '@/data/catalog';
+import { PAKISTAN_CITIES, formatPkr, getDiscountPercent } from '@/data/catalog';
 import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { ProductCard } from '@/components/product/ProductCard';
@@ -156,13 +156,7 @@ export default function ProductDetailsPage() {
   const gallery = useMemo(() => {
     if (!product) return [];
     const base = product.gallery?.length ? product.gallery : product.images;
-    const extras = [IMAGES.jhumkaEarrings, IMAGES.heroBridal, IMAGES.banglesStack, IMAGES.zarzaGiftBox];
-    const combined = [...base];
-    for (const img of extras) {
-      if (combined.length >= 4) break;
-      if (!combined.includes(img)) combined.push(img);
-    }
-    return combined.slice(0, 4);
+    return base.slice(0, 4);
   }, [product]);
 
   const onSubmitReview = async (values: ReviewFormValues) => {

@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { Plus, Trash2, UploadCloud, X } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import { ADMIN_IMAGES } from '@/data/adminMockData';
+import { isWomensJewelryCategorySlug } from '@/lib/catalogRules';
+import { isSafeImageUrl } from '@/lib/validators';
 import type { AdminProduct, AdminProductStatus, AdminProductVariation } from '@/types/admin';
 import { AdminPageHeader } from './AdminUi';
 
@@ -31,18 +33,30 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
   const router = useRouter();
   const { categories, addProduct, updateProduct, notify } = useAdmin();
   const isEditing = Boolean(existingProduct);
+  const productCategories = useMemo(
+    () =>
+      categories.filter(
+        (item) =>
+          (item.isActive && isWomensJewelryCategorySlug(item.slug)) ||
+          item.name === existingProduct?.category
+      ),
+    [categories, existingProduct]
+  );
 
   const [name, setName] = useState(existingProduct?.name ?? '');
   const [slug, setSlug] = useState(existingProduct?.slug ?? '');
   const [slugEditedManually, setSlugEditedManually] = useState(Boolean(existingProduct));
   const [sku, setSku] = useState(existingProduct?.sku ?? '');
   const [category, setCategory] = useState(
-    existingProduct?.category ?? categories[0]?.name ?? 'Earrings'
+    existingProduct?.category ??
+      productCategories.find((item) => item.slug === 'earrings')?.name ??
+      productCategories[0]?.name ??
+      'Earrings'
   );
 
   const selectedCategoryObj = useMemo(
-    () => categories.find((c) => c.name === category) ?? categories[0],
-    [categories, category]
+    () => productCategories.find((c) => c.name === category) ?? productCategories[0],
+    [productCategories, category]
   );
 
   const [subcategory, setSubcategory] = useState(
@@ -52,6 +66,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
   const [images, setImages] = useState<string[]>(
     existingProduct?.images?.length ? existingProduct.images : [ADMIN_IMAGES.jhumka]
   );
+  const [imageUrlInput, setImageUrlInput] = useState('');
   const [price, setPrice] = useState(existingProduct ? String(existingProduct.price) : '');
   const [salePrice, setSalePrice] = useState(
     existingProduct?.salePrice !== null && existingProduct?.salePrice !== undefined
@@ -91,6 +106,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
     existingProduct?.status ?? 'Published'
   );
   const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleNameChange = (val: string) => {
     setName(val);
@@ -136,6 +152,17 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
     );
   };
 
+  const handleAddImageUrl = () => {
+    const url = imageUrlInput.trim();
+    if (!isSafeImageUrl(url)) {
+      setError('Image URL must be an HTTPS, HTTP, or /images/ URL.');
+      return;
+    }
+    setImages((prev) => (prev.includes(url) ? prev : [...prev, url]));
+    setImageUrlInput('');
+    setError(null);
+  };
+
   const handleAddVariation = () => {
     setVariations((prev) => [
       ...prev,
@@ -166,7 +193,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
     setTagInput('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const numericPrice = Number(price);
     const numericSale = salePrice.trim() ? Number(salePrice) : null;
@@ -227,12 +254,23 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
       status,
     };
 
-    if (existingProduct) {
-      updateProduct(existingProduct.id, payload);
-    } else {
-      addProduct(payload);
+    setIsSaving(true);
+    try {
+      if (existingProduct) {
+        await updateProduct(existingProduct.id, payload);
+      } else {
+        await addProduct(payload);
+      }
+      router.push('/admin/products');
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : 'Could not save product. Please try again.'
+      );
+    } finally {
+      setIsSaving(false);
     }
-    router.push('/admin/products');
   };
 
   return (
@@ -254,9 +292,14 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
             </Link>
             <button
               type="submit"
-              className="rounded-xl bg-[#5A2E1B] px-5 py-2 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214] transition cursor-pointer"
+              disabled={isSaving}
+              className="rounded-xl bg-[#5A2E1B] px-5 py-2 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214] transition cursor-pointer disabled:cursor-wait disabled:opacity-70"
             >
-              {isEditing ? 'Update Product' : 'Save Product'}
+              {isSaving
+                ? 'Saving…'
+                : isEditing
+                ? 'Update Product'
+                : 'Save Product'}
             </button>
           </>
         }
@@ -345,6 +388,24 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
                   );
                 })}
               </div>
+            </div>
+
+            <div className="mt-4 flex gap-2 border-t border-[#F2E8DE] pt-3">
+              <input
+                type="url"
+                value={imageUrlInput}
+                onChange={(e) => setImageUrlInput(e.target.value)}
+                placeholder="https://... or /images/..."
+                aria-label="Product image URL"
+                className="min-w-0 flex-1 rounded-lg border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={handleAddImageUrl}
+                className="rounded-lg border border-[#D8B878] bg-[#FAF4ED] px-3 py-2 text-xs font-semibold text-[#5A2E1B] hover:bg-[#F1DFD0]"
+              >
+                Add URL
+              </button>
             </div>
           </div>
 
@@ -512,7 +573,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
                   onChange={(e) => handleCategoryChange(e.target.value)}
                   className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
                 >
-                  {categories.map((cat) => (
+                  {productCategories.map((cat) => (
                     <option key={cat.id} value={cat.name}>
                       {cat.name}
                     </option>

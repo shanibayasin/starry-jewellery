@@ -32,6 +32,7 @@ export interface IProduct extends Document {
   reviewCount: number;
   salesRank: number;
   featured: boolean;
+  isFeatured: boolean;
   isBestSeller: boolean;
   isNewArrival: boolean;
   isActive: boolean;
@@ -81,6 +82,7 @@ const ProductSchema = new Schema<IProduct>(
     reviewCount: { type: Number, default: 0, min: 0 },
     salesRank: { type: Number, default: 50 },
     featured: { type: Boolean, default: false, index: true },
+    isFeatured: { type: Boolean, default: false, index: true },
     isBestSeller: { type: Boolean, default: false, index: true },
     isNewArrival: { type: Boolean, default: false, index: true },
     isActive: { type: Boolean, default: true, index: true },

@@ -5,6 +5,7 @@ import type {
   Product,
   ReviewItem,
 } from '../types/store';
+import { isWomensJewelryCategorySlug, isWomensJewelryProduct } from '../lib/catalogRules';
 
 export const IMAGES = {
   zarzaHeroBridal: '/images/zarza_hero_bridal_1796748249334.jpg',
@@ -21,7 +22,7 @@ export const IMAGES = {
   coupleGift: '/images/couple_rings_gift_box_1796227154377.jpg',
 } as const;
 
-export const CATEGORIES: CategoryInfo[] = [
+const ALL_CATEGORIES: CategoryInfo[] = [
   {
     slug: 'jewelry',
     name: 'Jewelry',
@@ -112,13 +113,17 @@ export const CATEGORIES: CategoryInfo[] = [
   },
 ];
 
+export const CATEGORIES: CategoryInfo[] = ALL_CATEGORIES.filter((category) =>
+  isWomensJewelryCategorySlug(category.slug)
+);
+
 export const HOME_CATEGORY_SLUGS = [
   'jewelry',
-  'bags-purses',
-  'hair-accessories',
-  'beauty-fragrance',
-  'fashion-accessories',
-  'gift-collections',
+  'womens-jewellery',
+  'rings',
+  'earrings',
+  'necklaces',
+  'bangles',
 ] as const;
 
 export const COLLECTIONS: CollectionInfo[] = [
@@ -142,21 +147,12 @@ export const COLLECTIONS: CollectionInfo[] = [
   },
   {
     slug: 'everyday-fine-gold',
-    title: 'Everyday Chic & Timepieces',
-    subtitle: 'Structured handbags, rose-gold watches, and solitaire rings',
+    title: 'Everyday Fine Gold',
+    subtitle: 'Elegant rings, bracelets, and necklaces for everyday wear',
     description:
       'Effortless daily essentials curated for university, office, and evening dinners across Lahore, Karachi, and Islamabad.',
-    image: IMAGES.zarzaWatchSunglasses,
+    image: IMAGES.diamondRing,
     pieceCount: 32,
-  },
-  {
-    slug: 'gentlemen-edit',
-    title: 'Gifting & Fragrance Edit',
-    subtitle: 'Ribboned gift boxes, amber perfumes, and silk hair bows',
-    description:
-      'Thoughtful luxury gift hampers wrapped in champagne satin and prepared for immediate nationwide delivery.',
-    image: IMAGES.zarzaGiftBox,
-    pieceCount: 14,
   },
 ];
 
@@ -170,6 +166,7 @@ type RawStaticProduct = Omit<
   | 'material'
   | 'weight'
   | 'featured'
+  | 'isFeatured'
   | 'isActive'
 >;
 
@@ -678,8 +675,9 @@ export const PRODUCTS: Product[] = RAW_PRODUCTS.map((p) => ({
   material: p.productType,
   weight: p.weightGrams,
   featured: Boolean(p.isBestSeller),
+  isFeatured: false,
   isActive: true,
-}));
+})).filter((product) => isWomensJewelryProduct(product.gender, product.category));
 
 export const CUSTOMER_REVIEWS: ReviewItem[] = [
   {
@@ -696,20 +694,19 @@ export const CUSTOMER_REVIEWS: ReviewItem[] = [
     id: 'rev-2',
     customerName: 'Zara Siddiqui',
     city: 'Karachi',
-    purchasedItem: 'Stylish Handbag & Luxury Watch',
+    purchasedItem: 'Diamond Style Bangles',
     rating: 5,
-    quote:
-      'The mocha handbag leather finish and rose-gold watch look far more expensive than the price. Arrived neatly boxed in Clifton within two days.',
+    quote: 'Beautifully finished bangles with a comfortable fit. Arrived quickly and safely packaged.',
     date: 'November 2025',
   },
   {
     id: 'rev-3',
     customerName: 'Hira Tariq',
     city: 'Islamabad',
-    purchasedItem: 'Butterfly Hair Clip & Bow Pearl Earrings',
+    purchasedItem: 'Pearl Jhumka Earrings',
     rating: 5,
     quote:
-      'So lightweight and radiant under evening lights! The butterfly clip holds thick hair securely and matches my ivory festive outfit seamlessly.',
+      'So lightweight and radiant under evening lights, with careful finishing and a comfortable fit.',
     date: 'November 2025',
   },
   {
@@ -737,22 +734,22 @@ export const BLOG_POSTS: BlogPost[] = [
     image: IMAGES.heroBridal,
     content: [
       'A thoughtfully curated wedding look balances statement neckwear with luminous ear drops without overpowering embroidered fabrics.',
-      'For sunlit Nikkah and Mehndi mornings, pair our Elegant Pearl Jhumkas with a delicate ring and mocha satin hair bow. For evening receptions, frame velvet or silk necklines with our Royal Stone Necklace.',
+      'For sunlit Nikkah and Mehndi mornings, pair our Elegant Pearl Jhumkas with a delicate ring. For evening receptions, frame velvet or silk necklines with our Royal Stone Necklace.',
     ],
   },
   {
     id: 'blog-2',
-    slug: 'caring-for-plated-jewelry-and-handbags',
-    title: 'Caring for Your Gold-Plated Jewelry, Handbags & Fine Fragrance',
+    slug: 'caring-for-plated-jewelry',
+    title: 'Caring for Your Gold-Plated Jewelry',
     category: 'Care Guide',
     publishedAt: 'November 2025',
     readTime: '3 min read',
     excerpt:
-      'Simple storage habits to preserve champagne gold lustre, pearl sheen, and structured bag silhouettes in humid weather.',
-    image: IMAGES.zarzaGiftBox,
+      'Simple care habits to preserve champagne gold lustre and pearl sheen in humid weather.',
+    image: IMAGES.heroBridal,
     content: [
-      'Apply Ambre Rosé perfume before fastening earrings or necklaces so alcohol mist never settles on delicate pearl finishes.',
-      'Store each piece inside its STARRY soft pouch and keep structured bags upright with tissue stuffing when not in use.',
+      'Put on jewelry after applying perfume so alcohol mist never settles on delicate pearl finishes.',
+      'Store each piece inside its STARRY soft pouch and keep it dry between wears.',
     ],
   },
 ];

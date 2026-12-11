@@ -1,6 +1,12 @@
 import mongoose from 'mongoose';
 import { CATEGORIES, PRODUCTS, getDiscountPercent } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
+import {
+  getActiveWomensJewelryCategorySlugs,
+  isWomensJewelryCategorySlug,
+  isWomensJewelryProduct,
+  WOMENS_JEWELRY_CATEGORY_SLUGS,
+} from '@/lib/catalogRules';
 import { escapeRegex, slugify } from '@/lib/validators';
 import { CategoryModel } from '@/models/Category';
 import { ProductModel, type IProduct } from '@/models/Product';
@@ -18,6 +24,7 @@ export interface ProductQueryParams {
   discount?: 'all' | 'discounted' | '10-plus';
   minRating?: number;
   featured?: boolean;
+  isFeatured?: boolean;
   isNewArrival?: boolean;
   sort?: 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'best-selling';
   page?: number;
@@ -40,7 +47,16 @@ function inferAudienceFromGender(
 export function normalizeStaticProduct(
   p: Omit<
     Product,
-    'price' | 'discountPrice' | 'images' | 'sku' | 'stock' | 'material' | 'weight' | 'featured' | 'isActive'
+    | 'price'
+    | 'discountPrice'
+    | 'images'
+    | 'sku'
+    | 'stock'
+    | 'material'
+    | 'weight'
+    | 'featured'
+    | 'isFeatured'
+    | 'isActive'
   > &
     Partial<Product>
 ): Product {
@@ -64,6 +80,7 @@ export function normalizeStaticProduct(
     weight: p.weight || p.weightGrams || '10.0 g',
     weightGrams: p.weightGrams || p.weight || '10.0 g',
     featured: p.featured ?? Boolean(p.isBestSeller),
+    isFeatured: Boolean(p.isFeatured),
     isActive: p.isActive ?? true,
   };
 }
@@ -139,6 +156,8 @@ export function mapProductDoc(
       ? doc.craftsmanshipNotes.map(String)
       : [],
     featured: Boolean(doc.featured),
+    isFeatured: Boolean(doc.isFeatured),
+    showOnHomepage: Boolean(doc.showOnHomepage ?? doc.featured),
     isBestSeller: Boolean(doc.isBestSeller ?? doc.featured),
     isNewArrival: Boolean(doc.isNewArrival),
     inStock: stock > 0,
@@ -164,6 +183,8 @@ function queryStaticProducts(params: ProductQueryParams): {
   const minRating = params.minRating ?? 0;
 
   const filtered = normalized.filter((p) => {
+    if (!isWomensJewelryProduct(p.gender, p.category)) return false;
+
     if (q) {
       const secondaryNames =
         p.secondaryCategories
@@ -209,6 +230,7 @@ function queryStaticProducts(params: ProductQueryParams): {
 
     if (minRating > 0 && p.rating < minRating) return false;
     if (params.featured && !p.featured) return false;
+    if (params.isFeatured !== undefined && p.isFeatured !== params.isFeatured) return false;
     if (params.isNewArrival && !p.isNewArrival) return false;
 
     return true;
@@ -266,30 +288,45 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
   }
 
   const filter: Record<string, unknown> = {};
-  if (!params.includeInactive) {
-    filter.isActive = true;
-  }
+  const activeCategorySlugs = params.includeInactive
+    ? []
+    : await getActiveWomensJewelryCategorySlugs(CategoryModel);
 
   if (params.q && params.q.trim()) {
-    const regex = new RegExp(escapeRegex(params.q.trim()), 'i');
-    filter.$or = [
-      { name: regex },
-      { description: regex },
-      { shortDescription: regex },
-      { categoryLabel: regex },
-      { material: regex },
+    const query = params.q.trim();
+    const regex = new RegExp(escapeRegex(query), 'i');
+    const textSearch = query.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().replace(/\s+/g, ' ');
+    const textSearchQuery = textSearch.includes(' ') ? `"${textSearch}"` : textSearch;
+    const searchFilters: Record<string, unknown>[] = [
       { sku: regex },
+      { shortDescription: regex },
     ];
+
+    if (textSearchQuery) {
+      searchFilters.push({ $text: { $search: textSearchQuery } });
+    }
+
+    const searchResults = await Promise.all(
+      searchFilters.map((searchFilter) =>
+        ProductModel.distinct('_id', { ...filter, ...searchFilter })
+      )
+    );
+    const matchingIds = new Set(searchResults.flat().map(String));
+    filter._id = {
+      $in: [...matchingIds].map((id) => new mongoose.Types.ObjectId(id)),
+    };
   }
 
   if (params.category && params.category !== 'all') {
     const catSlug = params.category === 'gifts' ? 'gift-collection' : params.category;
-    filter.$and = [
-      ...(Array.isArray(filter.$and) ? (filter.$and as Record<string, unknown>[]) : []),
-      {
-        $or: [{ categorySlug: catSlug }, { secondaryCategories: catSlug }],
-      },
-    ];
+    if (catSlug !== 'jewelry' && catSlug !== 'womens-jewellery') {
+      filter.$and = [
+        ...(Array.isArray(filter.$and) ? (filter.$and as Record<string, unknown>[]) : []),
+        {
+          $or: [{ categorySlug: catSlug }, { secondaryCategories: catSlug }],
+        },
+      ];
+    }
   }
 
   if (params.collection && params.collection !== 'all') {
@@ -298,6 +335,16 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
 
   if (params.gender && params.gender !== 'all') {
     filter.gender = params.gender;
+  }
+
+  if (!params.includeInactive) {
+    filter.isActive = true;
+    filter.gender = 'Women';
+    filter.categorySlug = { $in: activeCategorySlugs };
+  }
+
+  if (params.isFeatured !== undefined) {
+    filter.isFeatured = params.isFeatured;
   }
 
   if (params.productType && params.productType !== 'all') {
@@ -324,46 +371,85 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
 
   const sortMap: Record<string, Record<string, 1 | -1>> = {
     newest: { createdAt: -1 },
-    'price-asc': { price: 1 },
-    'price-desc': { price: -1 },
+    'price-asc': { effectivePrice: 1 },
+    'price-desc': { effectivePrice: -1 },
     'best-selling': { salesRank: -1, createdAt: -1 },
     featured: { featured: -1, salesRank: -1, createdAt: -1 },
   };
   const sortSpec = sortMap[params.sort || 'featured'] || sortMap.featured;
 
-  const docs = await ProductModel.find(filter).sort(sortSpec).lean();
-  let mapped = docs.map((d) => mapProductDoc(d));
-
-  // Filter effective PKR price range and discount accurately
-  if (params.minPrice !== undefined && params.minPrice > 0) {
-    mapped = mapped.filter((p) => p.pricePkr >= params.minPrice!);
-  }
-  if (params.maxPrice !== undefined && params.maxPrice < 50000000) {
-    mapped = mapped.filter((p) => p.pricePkr <= params.maxPrice!);
-  }
-  if (params.discount === 'discounted') {
-    mapped = mapped.filter((p) => Boolean(getDiscountPercent(p.pricePkr, p.oldPricePkr)));
-  } else if (params.discount === '10-plus') {
-    mapped = mapped.filter((p) => {
-      const pct = getDiscountPercent(p.pricePkr, p.oldPricePkr);
-      return pct !== null && pct >= 10;
-    });
-  }
-
-  if (params.sort === 'price-asc') {
-    mapped.sort((a, b) => a.pricePkr - b.pricePkr);
-  } else if (params.sort === 'price-desc') {
-    mapped.sort((a, b) => b.pricePkr - a.pricePkr);
-  }
-
   const page = Math.max(1, params.page ?? 1);
   const limit = Math.min(100, Math.max(1, params.limit ?? 24));
-  const total = mapped.length;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
   const start = (page - 1) * limit;
+  const pipeline: mongoose.PipelineStage[] = [
+    { $match: filter },
+    {
+      $addFields: {
+        effectivePrice: {
+          $cond: [
+            {
+              $and: [
+                { $gt: ['$discountPrice', 0] },
+                { $lt: ['$discountPrice', '$price'] },
+              ],
+            },
+            '$discountPrice',
+            '$price',
+          ],
+        },
+      },
+    },
+  ];
+
+  const effectivePriceRange: { $gte?: number; $lte?: number } = {};
+  if (params.minPrice !== undefined && params.minPrice > 0) {
+    effectivePriceRange.$gte = params.minPrice;
+  }
+  if (params.maxPrice !== undefined && params.maxPrice < 50000000) {
+    effectivePriceRange.$lte = params.maxPrice;
+  }
+  if (Object.keys(effectivePriceRange).length > 0) {
+    pipeline.push({ $match: { effectivePrice: effectivePriceRange } });
+  }
+
+  if (params.discount === 'discounted') {
+    pipeline.push({ $match: { $expr: { $lt: ['$effectivePrice', '$price'] } } });
+  } else if (params.discount === '10-plus') {
+    pipeline.push({
+      $addFields: {
+        discountPercent: {
+          $round: [
+            {
+              $multiply: [
+                { $divide: [{ $subtract: ['$price', '$effectivePrice'] }, '$price'] },
+                100,
+              ],
+            },
+            0,
+          ],
+        },
+      },
+    });
+    pipeline.push({ $match: { discountPercent: { $gte: 10 } } });
+  }
+
+  pipeline.push({
+    $facet: {
+      metadata: [{ $count: 'total' }],
+      products: [{ $sort: sortSpec }, { $skip: start }, { $limit: limit }],
+    },
+  });
+
+  const [result] = await ProductModel.aggregate<{
+    metadata: Array<{ total: number }>;
+    products: Array<Record<string, unknown> & { _id: unknown }>;
+  }>(pipeline);
+  const mapped = (result?.products ?? []).map((product) => mapProductDoc(product));
+  const total = result?.metadata[0]?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
 
   return {
-    products: mapped.slice(start, start + limit),
+    products: mapped,
     total,
     page,
     limit,
@@ -393,7 +479,10 @@ export async function getProductByIdOrSlug(
     : { slug: idOrSlug.toLowerCase().trim() };
 
   if (!includeInactive) {
+    const activeCategorySlugs = await getActiveWomensJewelryCategorySlugs(CategoryModel);
     query.isActive = true;
+    query.gender = 'Women';
+    query.categorySlug = { $in: activeCategorySlugs };
   }
 
   const doc = await ProductModel.findOne(query).lean();
@@ -429,8 +518,13 @@ export async function createProduct(input: {
   cloudinaryPublicIds?: string[];
   showOnHomepage?: boolean;
   isBestSeller?: boolean;
+  isFeatured?: boolean;
 }): Promise<Product> {
   await connectDB();
+
+  if (input.gender !== 'Women') {
+    throw new Error('Only women’s jewelry can be published in the storefront.');
+  }
 
   let categoryDoc = null;
   if (mongoose.Types.ObjectId.isValid(input.category)) {
@@ -441,24 +535,14 @@ export async function createProduct(input: {
   }
 
   if (!categoryDoc) {
-    const staticCat = CATEGORIES.find(
-      (c) => c.slug === input.category || c.name.toLowerCase() === input.category.toLowerCase()
-    );
-    if (staticCat) {
-      categoryDoc = await CategoryModel.create({
-        name: staticCat.name,
-        slug: staticCat.slug,
-        tagline: staticCat.tagline,
-        audience: staticCat.audience,
-        image: staticCat.image,
-        imagePosition: staticCat.imagePosition || 'center center',
-        parentCategorySlug: staticCat.parentCategory?.slug || null,
-        subcategories: [],
-        isActive: true,
-      });
-    } else {
-      throw new Error('Selected category was not found.');
-    }
+    throw new Error('Selected category was not found.');
+  }
+  if (
+    !isWomensJewelryCategorySlug(categoryDoc.slug) ||
+    categoryDoc.isActive !== true ||
+    categoryDoc.audience !== 'Women'
+  ) {
+    throw new Error('Select an active women’s jewelry category.');
   }
 
   const baseSlug = slugify(input.slug?.trim() || input.name);
@@ -493,8 +577,6 @@ export async function createProduct(input: {
       input.collectionSlug ||
       (input.productType === 'Polki & Kundan'
         ? 'royal-heritage-kundan'
-        : input.gender === 'Men'
-        ? 'gentlemen-edit'
         : 'everyday-fine-gold'),
     gender: input.gender,
     productType: input.productType || '22K Gold',
@@ -517,6 +599,7 @@ export async function createProduct(input: {
           'Dispatched in velvet-lined presentation packaging',
         ],
     featured: input.featured ?? false,
+    isFeatured: input.isFeatured ?? false,
     isBestSeller: input.isBestSeller ?? input.featured ?? false,
     showOnHomepage: input.showOnHomepage ?? true,
     isNewArrival: input.isNewArrival ?? true,
@@ -535,6 +618,43 @@ export async function updateProduct(
   const query = mongoose.Types.ObjectId.isValid(idOrSlug)
     ? { _id: idOrSlug }
     : { slug: idOrSlug.toLowerCase().trim() };
+  const existing = await ProductModel.findOne(query).lean();
+  if (!existing) return null;
+
+  let categoryDoc = existing.category
+    ? await CategoryModel.findById(existing.category).lean()
+    : null;
+  if (typeof input.category === 'string' && input.category.trim()) {
+    categoryDoc = mongoose.Types.ObjectId.isValid(input.category)
+      ? await CategoryModel.findById(input.category).lean()
+      : await CategoryModel.findOne({ slug: input.category.toLowerCase().trim() }).lean();
+    if (!categoryDoc) {
+      throw new Error('Selected category was not found.');
+    }
+  }
+
+  const nextGender = typeof input.gender === 'string' ? input.gender : existing.gender;
+  const nextActive =
+    typeof input.isActive === 'boolean' ? input.isActive : existing.isActive !== false;
+  const nextCategorySlug = categoryDoc?.slug ?? existing.categorySlug;
+  if (nextActive && !isWomensJewelryProduct(nextGender, nextCategorySlug)) {
+    throw new Error('Only women’s jewelry can be active in the storefront.');
+  }
+  if (
+    nextActive &&
+    (categoryDoc?.isActive !== true || categoryDoc.audience !== 'Women')
+  ) {
+    throw new Error('Select an active women’s jewelry category.');
+  }
+  if (
+    input.isFeatured === true &&
+    (!nextActive ||
+      !isWomensJewelryProduct(nextGender, nextCategorySlug) ||
+      categoryDoc?.isActive !== true ||
+      categoryDoc.audience !== 'Women')
+  ) {
+    throw new Error('Only active women’s jewelry in an active category can be featured.');
+  }
 
   const updates: Record<string, unknown> = {};
   const allowedFields = [
@@ -554,6 +674,7 @@ export async function updateProduct(
     'sizeOptions',
     'craftsmanshipNotes',
     'featured',
+    'isFeatured',
     'isNewArrival',
     'isActive',
     'tag',
@@ -577,15 +698,12 @@ export async function updateProduct(
   }
 
   if (typeof input.category === 'string' && input.category.trim()) {
-    const catDoc = mongoose.Types.ObjectId.isValid(input.category)
-      ? await CategoryModel.findById(input.category).lean()
-      : await CategoryModel.findOne({ slug: input.category.toLowerCase().trim() }).lean();
-    if (!catDoc) {
+    if (!categoryDoc) {
       throw new Error('Selected category was not found.');
     }
-    updates.category = catDoc._id;
-    updates.categorySlug = catDoc.slug;
-    updates.categoryLabel = catDoc.name;
+    updates.category = categoryDoc._id;
+    updates.categorySlug = categoryDoc.slug;
+    updates.categoryLabel = categoryDoc.name;
   }
 
   const updated = await ProductModel.findOneAndUpdate(query, updates, {

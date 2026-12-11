@@ -13,6 +13,8 @@ export interface AdminProduct {
   slug: string;
   sku: string;
   category: string;
+  categorySlug?: string;
+  gender?: string;
   subcategory: string;
   description: string;
   images: string[];
@@ -26,6 +28,7 @@ export interface AdminProduct {
   tags: string[];
   showOnHomepage: boolean;
   featured: boolean;
+  isFeatured?: boolean;
   bestSeller: boolean;
   newArrival: boolean;
   onSale: boolean;

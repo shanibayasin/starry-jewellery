@@ -47,7 +47,7 @@ export default function WishlistPage() {
             Your Wishlist ({savedProducts.length})
           </h1>
           <p className="text-sm text-[#7A5B4C]">
-            Keep your favorite earrings, handbags, bridal sets, and gift boxes organized in one place.
+            Keep your favorite earrings, necklaces, rings, and bridal sets together in one place.
           </p>
         </div>
       </div>

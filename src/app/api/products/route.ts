@@ -36,6 +36,7 @@ export async function GET(request: NextRequest) {
         (sp.get('discount') as 'all' | 'discounted' | '10-plus') ?? 'all',
       minRating: Number.isFinite(minRating) ? minRating : undefined,
       featured: sp.get('featured') === 'true' ? true : undefined,
+      isFeatured: sp.get('isFeatured') === 'true' ? true : undefined,
       isNewArrival: sp.get('isNewArrival') === 'true' ? true : undefined,
       sort:
         (sp.get('sort') as

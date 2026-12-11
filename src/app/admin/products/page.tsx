@@ -4,16 +4,19 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Edit2, Plus, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
+import { isWomensJewelryProduct } from '@/lib/catalogRules';
+import { slugify } from '@/lib/validators';
 import { formatAdminPkr } from '@/data/adminMockData';
 import { AdminPageHeader, AdminStatusBadge } from '@/components/admin/AdminUi';
 
 const PAGE_SIZE = 6;
 
 export default function AdminProductsPage() {
-  const { products, categories, updateProduct, deleteProduct, openConfirm } = useAdmin();
+  const { products, categories, updateProduct, deleteProduct, notify, openConfirm } = useAdmin();
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All Categories');
-  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [statusFilter, setStatusFilter] = useState('All Records');
+  const [featuredFilter, setFeaturedFilter] = useState('All Products');
   const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
@@ -26,11 +29,19 @@ export default function AdminProductsPage() {
         p.category.toLowerCase().includes(q);
       const matchesCategory =
         categoryFilter === 'All Categories' || p.category === categoryFilter;
+      const isJewelry = isWomensJewelryProduct(p.gender, p.categorySlug ?? slugify(p.category));
       const matchesStatus =
-        statusFilter === 'All Status' || p.status === statusFilter;
-      return matchesSearch && matchesCategory && matchesStatus;
+        statusFilter === 'All Records' ||
+        (statusFilter === 'Active Women’s Jewelry' && isJewelry && p.status === 'Published') ||
+        (statusFilter === 'Inactive Jewelry' && isJewelry && p.status === 'Draft') ||
+        (statusFilter === 'Hidden Unrelated' && !isJewelry);
+      const matchesFeatured =
+        featuredFilter === 'All Products' ||
+        (featuredFilter === 'Featured' && p.isFeatured === true) ||
+        (featuredFilter === 'Not Featured' && p.isFeatured !== true);
+      return matchesSearch && matchesCategory && matchesStatus && matchesFeatured;
     });
-  }, [products, search, categoryFilter, statusFilter]);
+  }, [products, search, categoryFilter, statusFilter, featuredFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -99,18 +110,37 @@ export default function AdminProductsPage() {
               aria-label="Filter by status"
               className="rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs font-medium text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
             >
-              <option value="All Status">All Status</option>
-              <option value="Published">Published</option>
-              <option value="Draft">Draft</option>
+              <option value="All Records">All Records</option>
+              <option value="Active Women’s Jewelry">Active Women’s Jewelry</option>
+              <option value="Inactive Jewelry">Inactive Jewelry</option>
+              <option value="Hidden Unrelated">Hidden Unrelated</option>
             </select>
 
-            {(search || categoryFilter !== 'All Categories' || statusFilter !== 'All Status') && (
+            <select
+              value={featuredFilter}
+              onChange={(e) => {
+                setFeaturedFilter(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by featured status"
+              className="rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs font-medium text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
+            >
+              <option value="All Products">All Products</option>
+              <option value="Featured">Featured</option>
+              <option value="Not Featured">Not Featured</option>
+            </select>
+
+            {(search ||
+              categoryFilter !== 'All Categories' ||
+              statusFilter !== 'All Records' ||
+              featuredFilter !== 'All Products') && (
               <button
                 type="button"
                 onClick={() => {
                   setSearch('');
                   setCategoryFilter('All Categories');
-                  setStatusFilter('All Status');
+                  setStatusFilter('All Records');
+                  setFeaturedFilter('All Products');
                   setPage(1);
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#E4D5C7] bg-white px-3 py-2 text-xs font-semibold text-[#5A2E1B] hover:bg-[#FAF4ED] cursor-pointer"
@@ -134,6 +164,7 @@ export default function AdminProductsPage() {
                 <th className="py-3 pr-3 font-semibold">Price</th>
                 <th className="py-3 pr-3 font-semibold">Sale Price</th>
                 <th className="py-3 pr-3 font-semibold">Stock</th>
+                <th className="py-3 pr-3 font-semibold">Featured</th>
                 <th className="py-3 pr-3 font-semibold">Status</th>
                 <th className="py-3 font-semibold text-right">Actions</th>
               </tr>
@@ -141,7 +172,7 @@ export default function AdminProductsPage() {
             <tbody className="divide-y divide-[#F5ECE2]">
               {paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center text-sm text-[#7A5B4C]">
+                  <td colSpan={10} className="py-10 text-center text-sm text-[#7A5B4C]">
                     No products match the selected filters.
                   </td>
                 </tr>
@@ -165,6 +196,11 @@ export default function AdminProductsPage() {
                       </Link>
                       <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-[#8C6D5E]">
                         <span>{product.subcategory}</span>
+                        {product.isFeatured && (
+                          <span className="rounded bg-[#F7E9C9] px-1.5 py-0.5 font-semibold text-[#7A5115]">
+                            Featured
+                          </span>
+                        )}
                         {product.showOnHomepage && (
                           <span className="rounded bg-[#FAF2E7] px-1.5 py-0.5 font-semibold text-[#5A2E1B]">
                             Home
@@ -201,18 +237,61 @@ export default function AdminProductsPage() {
                       </span>
                     </td>
                     <td className="py-3 pr-3">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateProduct(product.id, {
-                            status: product.status === 'Published' ? 'Draft' : 'Published',
-                          })
-                        }
-                        title="Click to publish or unpublish"
-                        className="cursor-pointer"
-                      >
-                        <AdminStatusBadge status={product.status} />
-                      </button>
+                      <label className="inline-flex items-center gap-2 text-[11px] font-medium text-[#5A3E31]">
+                        <input
+                          type="checkbox"
+                          checked={product.isFeatured === true}
+                          disabled={
+                            !(product.status === 'Published' &&
+                              isWomensJewelryProduct(
+                                product.gender,
+                                product.categorySlug ?? slugify(product.category)
+                              )) &&
+                            product.isFeatured !== true
+                          }
+                          onChange={(event) =>
+                            void updateProduct(product.id, {
+                              isFeatured: event.currentTarget.checked,
+                            }).catch((error: unknown) =>
+                              notify(
+                                error instanceof Error ? error.message : 'Could not update featured status.',
+                                'warning'
+                              )
+                            )
+                          }
+                          aria-label={`${product.isFeatured ? 'Remove' : 'Mark'} ${product.name} ${
+                            product.isFeatured ? 'from' : 'as'
+                          } featured`}
+                          className="h-4 w-4 accent-[#5A2E1B] disabled:cursor-not-allowed"
+                        />
+                        {product.isFeatured ? 'Featured' : 'Set featured'}
+                      </label>
+                    </td>
+                    <td className="py-3 pr-3">
+                      {isWomensJewelryProduct(
+                        product.gender,
+                        product.categorySlug ?? slugify(product.category)
+                      ) ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void updateProduct(product.id, {
+                              status: product.status === 'Published' ? 'Draft' : 'Published',
+                            }).catch((error: unknown) =>
+                              notify(
+                                error instanceof Error ? error.message : 'Could not update product.',
+                                'warning'
+                              )
+                            )
+                          }
+                          title="Click to publish or unpublish"
+                          className="cursor-pointer"
+                        >
+                          <AdminStatusBadge status={product.status} />
+                        </button>
+                      ) : (
+                        <AdminStatusBadge status="Hidden unrelated" />
+                      )}
                     </td>
                     <td className="py-3 text-right">
                       <div className="inline-flex items-center gap-1.5">

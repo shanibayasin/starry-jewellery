@@ -56,7 +56,7 @@ export default function SignUpPage() {
 
       setAuthUser(data.user);
       await refreshAuth();
-      notify(`Welcome to STARRY Jewels & Accessories, ${data.user.name}.`);
+      notify(`Welcome to STARRY Women’s Jewelry, ${data.user.name}.`);
       router.push('/shop');
     } catch {
       setServerError('Network error while creating your account.');

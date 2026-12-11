@@ -15,9 +15,15 @@ export default function CategoryListingPage() {
   const slug = params?.slug ?? '';
   const normalizedSlug = slug === 'gifts' ? 'gift-collections' : slug === 'gift-collection' ? 'gift-collections' : slug;
 
-  const { hydrated, activeStoreCategories, publishedProducts } = useStorefrontCms();
+  const {
+    hydrated,
+    catalogLoading,
+    catalogError,
+    activeStoreCategories,
+    publishedProducts,
+  } = useStorefrontCms();
   const categories = activeStoreCategories;
-  const loading = !hydrated;
+  const loading = !hydrated || catalogLoading;
 
   const [sortBy, setSortBy] = useState<SortKey>('best-selling');
   const [selectedType, setSelectedType] = useState<'all' | ProductType>('all');
@@ -28,17 +34,18 @@ export default function CategoryListingPage() {
     categories.find((c) => c.slug === normalizedSlug || c.slug === slug) ??
     STATIC_CATS.find((c) => c.slug === normalizedSlug || c.slug === slug);
 
-  const categoryProducts = useMemo(
-    () =>
-      publishedProducts.filter(
+  const categoryProducts = useMemo(() => {
+    if (normalizedSlug === 'jewelry' || normalizedSlug === 'womens-jewellery') {
+      return publishedProducts;
+    }
+    return publishedProducts.filter(
         (p) =>
           p.category === normalizedSlug ||
           p.category === slug ||
           p.secondaryCategories?.includes(normalizedSlug) ||
           p.secondaryCategories?.includes(slug)
-      ),
-    [publishedProducts, normalizedSlug, slug]
-  );
+    );
+  }, [publishedProducts, normalizedSlug, slug]);
 
   const products = useMemo(() => {
     const filtered = categoryProducts.filter((p) => {
@@ -165,6 +172,15 @@ export default function CategoryListingPage() {
       </div>
 
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+        {catalogError && (
+          <p
+            role="alert"
+            className="mb-6 rounded-xl border border-[#B94A3E]/35 bg-[#B94A3E]/10 px-4 py-3 text-sm text-[#8C2E24]"
+          >
+            The live product catalog could not be loaded: {catalogError}
+          </p>
+        )}
+
         {/* Toolbar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-7 pb-4 border-b border-[#EAD8C6]">
           <div className="flex flex-wrap items-center gap-3">

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { isWomensJewelryProduct } from '@/lib/catalogRules';
 import type { AuthUser, CartItem, OrderSummary, Product } from '@/types/store';
 
 interface ToastMessage {
@@ -100,7 +101,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const savedCart = window.localStorage.getItem(CART_KEY);
-      if (savedCart) setCart(JSON.parse(savedCart) as CartItem[]);
+      if (savedCart) {
+        const savedItems = JSON.parse(savedCart) as CartItem[];
+        setCart(
+          savedItems.filter(
+            (item) =>
+              item?.product?.isActive !== false &&
+              isWomensJewelryProduct(item?.product?.gender, item?.product?.category)
+          )
+        );
+      }
 
       const savedWishlist = window.localStorage.getItem(WISHLIST_KEY);
       if (savedWishlist) setWishlist(JSON.parse(savedWishlist) as string[]);

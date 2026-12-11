@@ -49,10 +49,10 @@ export function ZarzaHero() {
       {
         id: 'fallback',
         image: IMAGES.zarzaHeroBridal,
-        alt: 'STARRY Jewels & Accessories Bridal Collection',
+        alt: 'STARRY Women’s Jewelry Bridal Collection',
         scriptTitle: 'Timeless Elegance',
         serifTitle: 'in Every Detail',
-        subtitle: 'Jewelry  •  Bags  •  Accessories  •  More',
+        subtitle: 'Women’s Jewelry  •  Bridal Sets  •  Pearl  •  Gold',
         ctaLabel: 'Shop the Collection',
         ctaHref: '/shop',
       },

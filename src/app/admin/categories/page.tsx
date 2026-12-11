@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import { ADMIN_IMAGES } from '@/data/adminMockData';
+import { isWomensJewelryCategorySlug } from '@/lib/catalogRules';
 import type { AdminCategory } from '@/types/admin';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
 
@@ -54,6 +55,9 @@ export default function AdminCategoriesPage() {
   const [description, setDescription] = useState('');
   const [image, setImage] = useState<string>(ADMIN_IMAGES.jhumka);
   const [isActive, setIsActive] = useState(true);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const sortedCategories = useMemo(
     () => [...categories].sort((a, b) => a.displayOrder - b.displayOrder),
@@ -73,6 +77,7 @@ export default function AdminCategoriesPage() {
 
   const openCreateModal = () => {
     setEditing(null);
+    setFormError(null);
     setName('');
     setSlug('');
     setParentCategory('');
@@ -85,6 +90,7 @@ export default function AdminCategoriesPage() {
 
   const openEditModal = (cat: AdminCategory) => {
     setEditing(cat);
+    setFormError(null);
     setName(cat.name);
     setSlug(cat.slug);
     setParentCategory(cat.parentCategory ?? '');
@@ -98,18 +104,30 @@ export default function AdminCategoriesPage() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setImage(reader.result);
-        notify('Category image updated in preview.');
-      }
-    };
-    reader.readAsDataURL(file);
     e.target.value = '';
+    setFormError(null);
+    setIsUploadingImage(true);
+    void (async () => {
+      const formData = new FormData();
+      formData.set('file', file);
+      const response = await fetch('/api/upload', { method: 'POST', body: formData });
+      const data = (await response.json()) as { url?: string; error?: string };
+      if (!response.ok || !data.url) {
+        throw new Error(data.error || 'Failed to upload category image to Cloudinary.');
+      }
+      setImage(data.url);
+      notify('Category image uploaded to Cloudinary.');
+    })()
+      .catch((error: unknown) => {
+        const message =
+          error instanceof Error ? error.message : 'Failed to upload category image.';
+        setFormError(message);
+        notify(message, 'warning');
+      })
+      .finally(() => setIsUploadingImage(false));
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
     const subs = subcategoriesText
@@ -127,12 +145,23 @@ export default function AdminCategoriesPage() {
       isActive,
     };
 
-    if (editing) {
-      updateCategory(editing.id, payload);
-    } else {
-      addCategory(payload);
+    setIsSaving(true);
+    try {
+      if (editing) {
+        await updateCategory(editing.id, payload);
+      } else {
+        await addCategory(payload);
+      }
+      setModalOpen(false);
+    } catch (saveError) {
+      setFormError(
+        saveError instanceof Error
+          ? saveError.message
+          : 'Could not save category. Please try again.'
+      );
+    } finally {
+      setIsSaving(false);
     }
-    setModalOpen(false);
   };
 
   return (
@@ -186,26 +215,39 @@ export default function AdminCategoriesPage() {
                 />
 
                 {/* Status Badge Top Left */}
-                <button
-                  type="button"
-                  onClick={() => updateCategory(cat.id, { isActive: !cat.isActive })}
-                  title="Toggle category visibility on storefront"
-                  className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow cursor-pointer ${
-                    cat.isActive
-                      ? 'bg-[#E5F4EA] text-[#1E6B3A]'
-                      : 'bg-[#FDE9E7] text-[#A83227]'
-                  }`}
-                >
-                  {cat.isActive ? (
-                    <>
-                      <Eye className="h-2.5 w-2.5" /> Active
-                    </>
-                  ) : (
-                    <>
-                      <EyeOff className="h-2.5 w-2.5" /> Hidden
-                    </>
-                  )}
-                </button>
+                {isWomensJewelryCategorySlug(cat.slug) ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void updateCategory(cat.id, { isActive: !cat.isActive }).catch((error: unknown) =>
+                        notify(
+                          error instanceof Error ? error.message : 'Could not update category.',
+                          'warning'
+                        )
+                      )
+                    }
+                    title="Toggle category visibility on storefront"
+                    className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow cursor-pointer ${
+                      cat.isActive
+                        ? 'bg-[#E5F4EA] text-[#1E6B3A]'
+                        : 'bg-[#FDE9E7] text-[#A83227]'
+                    }`}
+                  >
+                    {cat.isActive ? (
+                      <>
+                        <Eye className="h-2.5 w-2.5" /> Active
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff className="h-2.5 w-2.5" /> Hidden
+                      </>
+                    )}
+                  </button>
+                ) : (
+                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#FDE9E7] px-2 py-0.5 text-[10px] font-bold text-[#A83227] shadow">
+                    <EyeOff className="h-2.5 w-2.5" /> Hidden unrelated
+                  </span>
+                )}
 
                 {/* Edit / Delete Top Right */}
                 <div className="absolute right-2 top-2 flex items-center gap-1">
@@ -299,6 +341,11 @@ export default function AdminCategoriesPage() {
             </div>
 
             <form onSubmit={handleSave} className="mt-4 space-y-4">
+              {formError && (
+                <div className="rounded-xl border border-[#B94A3E]/30 bg-[#B94A3E]/10 px-3.5 py-2.5 text-xs font-medium text-[#8C2E24]">
+                  {formError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-[#3B2117] mb-1">
@@ -370,6 +417,8 @@ export default function AdminCategoriesPage() {
                 </label>
                 <textarea
                   rows={3}
+                  required
+                  minLength={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Category overview..."
@@ -394,11 +443,12 @@ export default function AdminCategoriesPage() {
                   <label className="text-xs font-semibold text-[#3B2117]">Category Image</label>
                   <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8B878] bg-[#FAF4ED] px-3 py-1 text-[11px] font-semibold text-[#5A2E1B] hover:bg-[#F1DFD0] cursor-pointer">
                     <UploadCloud className="h-3.5 w-3.5" />
-                    <span>Upload Photo</span>
+                    <span>{isUploadingImage ? 'Uploading…' : 'Upload Photo'}</span>
                     <input
                       type="file"
                       accept="image/*"
                       onChange={handleImageUpload}
+                      disabled={isUploadingImage}
                       className="sr-only"
                     />
                   </label>
@@ -444,9 +494,14 @@ export default function AdminCategoriesPage() {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-[#5A2E1B] px-5 py-2 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214]"
+                  disabled={isSaving}
+                  className="rounded-xl bg-[#5A2E1B] px-5 py-2 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214] disabled:cursor-wait disabled:opacity-70"
                 >
-                  {editing ? 'Save Changes' : 'Create Category'}
+                  {isSaving
+                    ? 'Saving…'
+                    : editing
+                    ? 'Save Changes'
+                    : 'Create Category'}
                 </button>
               </div>
             </form>

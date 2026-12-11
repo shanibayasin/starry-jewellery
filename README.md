@@ -24,3 +24,11 @@ View your app in AI Studio: https://ai.studio/apps/c5951790-81b3-49ad-867d-9422a
 If you cannot sign in to the existing administrator account, run `npm run admin:reset-password`
 in an interactive terminal. The command confirms the existing admin email, prompts for a new
 password without echoing it, stores only a bcrypt hash, and invalidates existing sessions.
+
+## Featured products
+
+Administrators can feature active women’s jewelry from **Admin → Products**. The featured flag is
+stored independently from the legacy product-ranking flag. Public featured listings use
+`GET /api/products?isFeatured=true`; results are restricted to active products in active women’s
+jewelry categories. The homepage shows up to eight products, and the complete collection is
+available at `/featured-products`.

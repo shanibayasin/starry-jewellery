@@ -20,8 +20,8 @@ export default function CategoriesPage() {
             Explore All Categories
           </h1>
           <p className="text-sm sm:text-base text-[#7A5B4C] max-w-2xl">
-            Navigate our {categories.length} curated jewelry, handbag, hair accessory, beauty,
-            and gifting departments.
+            Explore {categories.length} categories of women’s jewelry, from everyday pieces to
+            bridal and statement designs.
           </p>
         </div>
       </div>

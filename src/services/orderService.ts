@@ -1,9 +1,11 @@
 import mongoose from 'mongoose';
 import { PRODUCTS } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
+import { isWomensJewelryProduct } from '@/lib/catalogRules';
 import { CouponModel } from '@/models/Coupon';
 import { OrderModel, type IOrder } from '@/models/Order';
 import { ProductModel } from '@/models/Product';
+import { CategoryModel } from '@/models/Category';
 import { normalizeStaticProduct } from './productService';
 import type { OrderRecord, OrderStatus } from '@/types/store';
 
@@ -161,7 +163,16 @@ export async function createOrderFromInput(
       }
     }
 
-    if (!productDoc || productDoc.isActive === false) {
+    if (
+      !productDoc ||
+      productDoc.isActive !== true ||
+      !isWomensJewelryProduct(productDoc.gender, productDoc.categorySlug) ||
+      !(await CategoryModel.exists({
+        slug: productDoc.categorySlug,
+        isActive: true,
+        audience: 'Women',
+      }))
+    ) {
       throw new Error(`One or more items in your bag are no longer available.`);
     }
 

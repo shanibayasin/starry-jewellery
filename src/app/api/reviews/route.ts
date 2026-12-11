@@ -4,7 +4,12 @@ import { CUSTOMER_REVIEWS } from '@/data/catalog';
 import { handleApiError } from '@/lib/apiResponse';
 import { getAuthSession, verifySameOriginRequest } from '@/lib/auth';
 import { connectDB, DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
+import {
+  getActiveWomensJewelryCategorySlugs,
+  isWomensJewelryProduct,
+} from '@/lib/catalogRules';
 import { reviewCreateSchema } from '@/lib/validators';
+import { CategoryModel } from '@/models/Category';
 import { ProductModel } from '@/models/Product';
 import { ReviewModel } from '@/models/Review';
 
@@ -13,6 +18,8 @@ export async function GET(request: NextRequest) {
     const productId = request.nextUrl.searchParams.get('productId');
     const includeUnapproved =
       request.nextUrl.searchParams.get('includeUnapproved') === 'true';
+    const session = await getAuthSession(request);
+    const canViewAll = includeUnapproved && session?.role === 'admin';
 
     if (!isMongoConfigured()) {
       return NextResponse.json({ reviews: CUSTOMER_REVIEWS, source: 'static' });
@@ -26,21 +33,39 @@ export async function GET(request: NextRequest) {
 
     const filter: Record<string, unknown> = {};
     if (productId) {
+      let product = null;
       if (mongoose.Types.ObjectId.isValid(productId)) {
-        filter.product = productId;
+        product = await ProductModel.findById(productId).lean();
       } else {
-        const prod = await ProductModel.findOne({ slug: productId }).select('_id').lean();
-        if (prod) filter.product = prod._id;
-        else return NextResponse.json({ reviews: [], source: 'mongodb' });
+        product = await ProductModel.findOne({ slug: productId }).lean();
       }
+      if (!product) {
+        return NextResponse.json({ reviews: [], source: 'mongodb' });
+      }
+      if (
+        !canViewAll &&
+        (product.isActive !== true ||
+          !isWomensJewelryProduct(product.gender, product.categorySlug) ||
+          !(await CategoryModel.exists({
+            slug: product.categorySlug,
+            isActive: true,
+            audience: 'Women',
+          })))
+      ) {
+        return NextResponse.json({ reviews: [], source: 'mongodb' });
+      }
+      filter.product = product._id;
+    } else if (!canViewAll) {
+      const activeCategorySlugs = await getActiveWomensJewelryCategorySlugs(CategoryModel);
+      const productIds = await ProductModel.distinct('_id', {
+        isActive: true,
+        gender: 'Women',
+        categorySlug: { $in: activeCategorySlugs },
+      });
+      filter.product = { $in: productIds };
     }
 
-    if (includeUnapproved) {
-      const session = await getAuthSession(request);
-      if (session?.role !== 'admin') {
-        filter.isApproved = true;
-      }
-    } else {
+    if (!canViewAll) {
       filter.isApproved = true;
     }
 
@@ -90,9 +115,18 @@ export async function POST(request: NextRequest) {
       ? await ProductModel.findById(parsed.data.productId)
       : await ProductModel.findOne({ slug: parsed.data.productId });
 
-    if (!productDoc) {
+    if (
+      !productDoc ||
+      productDoc.isActive !== true ||
+      !isWomensJewelryProduct(productDoc.gender, productDoc.categorySlug) ||
+      !(await CategoryModel.exists({
+        slug: productDoc.categorySlug,
+        isActive: true,
+        audience: 'Women',
+      }))
+    ) {
       return NextResponse.json(
-        { error: 'Product not found in MongoDB. Seed catalog before submitting reviews.' },
+        { error: 'This jewelry piece is not currently available for reviews.' },
         { status: 404 }
       );
     }

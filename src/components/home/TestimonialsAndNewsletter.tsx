@@ -138,7 +138,7 @@ export function TestimonialsAndNewsletter({ reviews }: TestimonialsAndNewsletter
               {/* Right-aligned Gift Box Background Accent */}
               <div className="hidden sm:block absolute inset-y-0 right-0 w-2/5 pointer-events-none">
                 <LuxuryImage
-                  src={IMAGES.zarzaGiftBox}
+                  src={IMAGES.banglesStack}
                   alt=""
                   className="w-full h-full object-cover opacity-90"
                 />

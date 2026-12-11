@@ -300,6 +300,7 @@ export function adminProductToStoreProduct(
         'Arrives in a ribboned keepsake gift box',
       ],
     featured: p.featured,
+    isFeatured: p.isFeatured ?? false,
     isBestSeller: p.bestSeller,
     isNewArrival: p.newArrival,
     inStock: p.stock > 0,

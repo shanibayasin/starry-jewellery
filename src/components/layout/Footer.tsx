@@ -29,7 +29,7 @@ export function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-6 items-start">
           {/* Column 1: Brand Emblem & Tagline */}
           <div className="lg:col-span-3 flex flex-col items-start lg:pr-6 lg:border-r lg:border-[#FFF8F1]/12 space-y-2">
-            <Link href="/" aria-label="STARRY Jewels & Accessories">
+            <Link href="/" aria-label="STARRY Women’s Jewelry">
               <ZarzaLogo variant="light" showTagline size="lg" />
             </Link>
             {homepageConfig.footerTagline && (

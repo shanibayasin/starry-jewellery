@@ -8,9 +8,9 @@ import {
   adminCollectionToCollectionInfo,
   getApprovedReviews,
   getDefaultCmsSnapshot,
-  getPublishedStoreProducts,
   loadCmsSnapshot,
 } from '@/lib/storefrontSync';
+import { isWomensJewelryCategorySlug, isWomensJewelryProduct } from '@/lib/catalogRules';
 import type {
   AdminCategory,
   AdminCollection,
@@ -24,6 +24,8 @@ import type { CategoryInfo, CollectionInfo, Product, ReviewItem } from '@/types/
 interface StorefrontCmsContextValue {
   snapshot: StorefrontCmsSnapshot;
   hydrated: boolean;
+  catalogLoading: boolean;
+  catalogError: string | null;
   publishedProducts: Product[];
   activeCategories: AdminCategory[];
   activeStoreCategories: CategoryInfo[];
@@ -35,12 +37,19 @@ interface StorefrontCmsContextValue {
   settings: AdminSettings;
 }
 
+interface CategoryListResponse {
+  categories: CategoryInfo[];
+  source: 'mongodb' | 'static';
+}
+
 const StorefrontCmsContext = createContext<StorefrontCmsContextValue | undefined>(undefined);
 
 export function StorefrontCmsProvider({ children }: { children: React.ReactNode }) {
   const [snapshot, setSnapshot] = useState<StorefrontCmsSnapshot>(getDefaultCmsSnapshot);
   const [hydrated, setHydrated] = useState(false);
   const [mongoProducts, setMongoProducts] = useState<Product[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [mongoCategories, setMongoCategories] = useState<CategoryInfo[]>([]);
   const [mongoCollections, setMongoCollections] = useState<AdminCollection[]>([]);
 
@@ -48,38 +57,88 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
     setSnapshot(loadCmsSnapshot());
     setHydrated(true);
 
+    let active = true;
+    const fetchJson = async <T,>(url: string, label: string): Promise<T> => {
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error(`${label} request failed with HTTP ${response.status}.`);
+      }
+      return (await response.json()) as T;
+    };
+
+    const loadProducts = async (): Promise<Product[]> => {
+      const firstPage = await fetchJson<{
+        products: Product[];
+        totalPages: number;
+        source: 'mongodb' | 'static';
+      }>('/api/products?limit=100&page=1&includeInactive=false', 'Product catalog');
+      if (firstPage.source !== 'mongodb') {
+        throw new Error('The live product catalog is not connected to MongoDB.');
+      }
+
+      const products = [...firstPage.products];
+      for (let page = 2; page <= firstPage.totalPages; page += 1) {
+        const pageData = await fetchJson<{
+          products: Product[];
+          source: 'mongodb' | 'static';
+        }>(`/api/products?limit=100&page=${page}&includeInactive=false`, 'Product catalog');
+        if (pageData.source !== 'mongodb') {
+          throw new Error('The live product catalog is not connected to MongoDB.');
+        }
+        products.push(...pageData.products);
+      }
+      return products;
+    };
+
+    void loadProducts()
+      .then((products) => {
+        if (active) {
+          setMongoProducts(
+            products.filter((product) =>
+              isWomensJewelryProduct(product.gender, product.category)
+            )
+          );
+          setCatalogError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        const message =
+          error instanceof Error ? error.message : 'Could not load the live product catalog.';
+        console.error('Failed to load the MongoDB product catalog.', error);
+        if (active) {
+          setMongoProducts([]);
+          setCatalogError(message);
+        }
+      })
+      .finally(() => {
+        if (active) setCatalogLoading(false);
+      });
+
     void Promise.all([
-      fetch('/api/products?limit=100&includeInactive=false', { cache: 'no-store' }).then((r) =>
-        r.ok ? r.json() : { products: [] }
-      ),
-      fetch('/api/categories', { cache: 'no-store' }).then((r) =>
-        r.ok ? r.json() : { categories: [] }
-      ),
-      fetch('/api/collections', { cache: 'no-store' }).then((r) =>
-        r.ok ? r.json() : { collections: [] }
-      ),
+      fetchJson<CategoryListResponse>('/api/categories', 'Category catalog'),
+      fetchJson<{ collections: Array<{
+        id: string;
+        name: string;
+        slug: string;
+        subtitle: string;
+        description: string;
+        image: string;
+        productIds: string[];
+        displayOrder: number;
+        isActive: boolean;
+        featuredOnHome: boolean;
+      }>; source: 'mongodb' | 'static' }>('/api/collections', 'Collection catalog'),
     ])
-      .then(([productData, categoryData, collectionData]) => {
-        if (Array.isArray(productData.products)) {
-          setMongoProducts(productData.products as Product[]);
+      .then(([categoryData, collectionData]) => {
+        if (!active) return;
+        if (categoryData.source === 'mongodb') {
+          setMongoCategories(categoryData.categories);
+        } else {
+          throw new Error('The live category catalog is not connected to MongoDB.');
         }
-        if (Array.isArray(categoryData.categories)) {
-          setMongoCategories(categoryData.categories as CategoryInfo[]);
-        }
-        if (Array.isArray(collectionData.collections)) {
+        if (collectionData.source === 'mongodb') {
           setMongoCollections(
-            collectionData.collections.map((collection: {
-              id: string;
-              name: string;
-              slug: string;
-              subtitle: string;
-              description: string;
-              image: string;
-              productIds: string[];
-              displayOrder: number;
-              isActive: boolean;
-              featuredOnHome: boolean;
-            }) => ({
+            collectionData.collections.map((collection) => ({
               id: collection.id,
               name: collection.name,
               slug: collection.slug,
@@ -92,10 +151,12 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
               featuredOnHome: collection.featuredOnHome,
             }))
           );
+        } else {
+          throw new Error('The live collection catalog is not connected to MongoDB.');
         }
       })
-      .catch(() => {
-        // Preserve the existing CMS snapshot when database requests fail.
+      .catch((error: unknown) => {
+        console.error('Failed to load MongoDB categories or collections.', error);
       });
 
     const handleSync = (ev: Event) => {
@@ -116,6 +177,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
     window.addEventListener(CMS_SYNC_EVENT, handleSync);
     window.addEventListener('storage', handleStorage);
     return () => {
+      active = false;
       window.removeEventListener(CMS_SYNC_EVENT, handleSync);
       window.removeEventListener('storage', handleStorage);
     };
@@ -128,24 +190,50 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
 
     const activeStoreCategories =
       mongoCategories.length > 0
-        ? mongoCategories.filter((category) => category.isActive !== false)
+        ? mongoCategories.filter(
+            (category) =>
+              category.isActive === true &&
+              category.audience === 'Women' &&
+              isWomensJewelryCategorySlug(category.slug)
+          )
         : activeCategories.map((category) =>
             adminCategoryToCategoryInfo(category, snapshot.products)
+          ).filter(
+            (category) =>
+              category.audience === 'Women' &&
+              isWomensJewelryCategorySlug(category.slug)
           );
 
-    const activeCollections = mongoCollections.length > 0
-      ? mongoCollections.filter((collection) => collection.isActive)
-      : [...snapshot.collections].filter((collection) => collection.isActive).sort((a, b) => a.displayOrder - b.displayOrder);
+    const collectionSource =
+      mongoCollections.length > 0 ? mongoCollections : snapshot.collections;
+    const activeCollections = collectionSource
+      .filter((collection) => collection.isActive)
+      .map((collection) => {
+        const products = mongoProducts.filter(
+          (product) =>
+            collection.productIds.includes(product.id) ||
+            product.collection === collection.slug
+        );
+        if (products.length === 0) return null;
+        return {
+          ...collection,
+          productIds: products.map((product) => product.id),
+          image: products[0].image,
+        };
+      })
+      .filter((collection): collection is AdminCollection => collection !== null)
+      .sort((a, b) => a.displayOrder - b.displayOrder);
 
     const activeStoreCollections = activeCollections.map(adminCollectionToCollectionInfo);
 
-    const publishedProducts =
-      mongoProducts.length > 0 ? mongoProducts : getPublishedStoreProducts(snapshot);
+    const publishedProducts = mongoProducts;
     const approvedReviews = getApprovedReviews(snapshot);
 
     return {
       snapshot,
       hydrated,
+      catalogLoading,
+      catalogError,
       publishedProducts,
       activeCategories,
       activeStoreCategories,
@@ -156,7 +244,15 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       contentPages: snapshot.contentPages,
       settings: snapshot.settings,
     };
-  }, [snapshot, hydrated, mongoProducts, mongoCategories, mongoCollections]);
+  }, [
+    snapshot,
+    hydrated,
+    catalogLoading,
+    catalogError,
+    mongoProducts,
+    mongoCategories,
+    mongoCollections,
+  ]);
 
   return (
     <StorefrontCmsContext.Provider value={value}>

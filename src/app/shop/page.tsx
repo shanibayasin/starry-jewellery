@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
-import { CATEGORIES, PRODUCTS, formatPkr, getDiscountPercent } from '@/data/catalog';
+import { CATEGORIES, formatPkr, getDiscountPercent } from '@/data/catalog';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import type { CategoryInfo, Product } from '@/types/store';
 import { ProductCard } from '@/components/product/ProductCard';
@@ -36,7 +36,13 @@ function ShopContent() {
   const urlFilter = searchParams.get('filter') ?? '';
   const urlDiscount = searchParams.get('discount') ?? '';
 
-  const { hydrated, publishedProducts, activeStoreCategories } = useStorefrontCms();
+  const {
+    hydrated,
+    catalogLoading,
+    catalogError,
+    publishedProducts,
+    activeStoreCategories,
+  } = useStorefrontCms();
 
   const [query, setQuery] = useState(urlQuery);
   const [selectedCategory, setSelectedCategory] = useState<string>(urlCategory || 'all');
@@ -75,8 +81,7 @@ function ShopContent() {
   const categories: CategoryInfo[] =
     hydrated && activeStoreCategories.length > 0 ? activeStoreCategories : CATEGORIES;
 
-  const catalogProducts: Product[] =
-    hydrated && publishedProducts.length > 0 ? publishedProducts : PRODUCTS;
+  const catalogProducts: Product[] = publishedProducts;
 
   const activePreset = useMemo(
     () => PRICE_PRESETS.find((p) => p.id === selectedPricePreset) ?? PRICE_PRESETS[0],
@@ -149,7 +154,7 @@ function ShopContent() {
     () => filteredAll.slice((safePage - 1) * pageSize, safePage * pageSize),
     [filteredAll, safePage]
   );
-  const loading = !hydrated;
+  const loading = !hydrated || catalogLoading;
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { all: catalogProducts.length };
@@ -233,6 +238,15 @@ function ShopContent() {
       </div>
 
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+        {catalogError && (
+          <p
+            role="alert"
+            className="mb-6 rounded-xl border border-[#B94A3E]/35 bg-[#B94A3E]/10 px-4 py-3 text-sm text-[#8C2E24]"
+          >
+            The live product catalog could not be loaded: {catalogError}
+          </p>
+        )}
+
         {/* Mobile Filter Trigger */}
         <div className="lg:hidden mb-5 flex items-center justify-between gap-3">
           <button
@@ -298,7 +312,7 @@ function ShopContent() {
                       </span>
                     </span>
                     <span className="text-xs text-[#8C6D5D] tabular-nums">
-                      ({categoryCounts.all ?? PRODUCTS.length})
+                      ({categoryCounts.all ?? catalogProducts.length})
                     </span>
                   </label>
 

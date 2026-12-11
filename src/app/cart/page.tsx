@@ -135,7 +135,7 @@ export default function CartPage() {
               Your Cart (0 items)
             </h1>
             <p className="text-sm text-[#7A5B4C]">
-              Discover handcrafted pearl jhumkas, luxury handbags, hair bows, and curated keepsakes.
+              Discover handcrafted pearl jhumkas, necklaces, bangles, and bridal jewelry sets.
             </p>
             <Link
               href="/shop"
