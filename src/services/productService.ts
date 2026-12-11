@@ -184,6 +184,7 @@ function queryStaticProducts(params: ProductQueryParams): {
 
   const filtered = normalized.filter((p) => {
     if (!isWomensJewelryProduct(p.gender, p.category)) return false;
+    if (!params.includeInactive && !p.isActive) return false;
 
     if (q) {
       const secondaryNames =

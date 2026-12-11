@@ -50,7 +50,9 @@ export async function GET(request: NextRequest) {
       includeInactive,
     });
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, {
+      headers: { 'Cache-Control': 'no-store, max-age=0' },
+    });
   } catch (err) {
     return handleApiError(err, 'Failed to fetch products.');
   }

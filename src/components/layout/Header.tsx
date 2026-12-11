@@ -403,6 +403,17 @@ export function Header() {
               </Link>
 
               <Link
+                href="/featured-products"
+                className={`px-2 lg:px-2.5 xl:px-3 py-1.5 xl:py-2 rounded-full text-[11.5px] lg:text-[12.5px] xl:text-[13.5px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                  pathname.startsWith('/featured-products')
+                    ? 'bg-[#EED5B7] text-[#3E1F13] font-semibold'
+                    : 'text-[#462417] hover:text-[#5A2E1B] hover:bg-[#EED5B7]/50'
+                }`}
+              >
+                Featured
+              </Link>
+
+              <Link
                 href="/shop?sort=best-selling"
                 className="px-2 lg:px-2.5 xl:px-3 py-1.5 xl:py-2 rounded-full text-[11.5px] lg:text-[12.5px] xl:text-[13.5px] font-medium text-[#462417] hover:text-[#5A2E1B] hover:bg-[#EED5B7]/50 whitespace-nowrap shrink-0 transition-colors"
               >
@@ -594,6 +605,14 @@ export function Header() {
                   className="py-3 flex items-center justify-between hover:text-[#5A2E1B]"
                 >
                   <span>New Arrivals</span>
+                  <ArrowRight className="w-4 h-4 text-[#7A5B4C]" />
+                </Link>
+                <Link
+                  href="/featured-products"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="py-3 flex items-center justify-between hover:text-[#5A2E1B]"
+                >
+                  <span>Featured</span>
                   <ArrowRight className="w-4 h-4 text-[#7A5B4C]" />
                 </Link>
                 <Link

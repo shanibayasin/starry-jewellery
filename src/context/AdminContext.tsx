@@ -161,6 +161,7 @@ interface AdminContextValue {
   products: AdminProduct[];
   addProduct: (product: Omit<AdminProduct, 'id' | 'createdAt' | 'soldCount'>) => Promise<AdminProduct>;
   updateProduct: (id: string, updates: Partial<AdminProduct>) => Promise<void>;
+  setProductFeatured: (id: string, isFeatured: boolean) => Promise<void>;
   deleteProduct: (id: string) => void;
   updateProductStock: (id: string, stock: number) => void;
 
@@ -540,6 +541,21 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     notify(`Product "${updated.name}" updated in MongoDB.`);
   };
 
+  const setProductFeatured = async (id: string, isFeatured: boolean): Promise<void> => {
+    const response = await fetch(`/api/products/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ isFeatured }),
+    });
+    const result = await readApiResponse<{ product: StoreProduct }>(
+      response,
+      'Could not update featured status.'
+    );
+    const updated = toAdminProduct(result.product);
+    setProducts((prev) => prev.map((product) => (product.id === id ? updated : product)));
+    notify(`"${updated.name}" ${isFeatured ? 'added to' : 'removed from'} Featured Products.`);
+  };
+
   const deleteProduct = (id: string) => {
     void (async () => {
       try {
@@ -849,6 +865,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         products,
         addProduct,
         updateProduct,
+        setProductFeatured,
         deleteProduct,
         updateProductStock,
         categories,

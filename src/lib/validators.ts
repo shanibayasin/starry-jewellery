@@ -88,6 +88,9 @@ export const productInputSchema = z.object({
 });
 
 export const productUpdateSchema = productInputSchema.partial();
+export const productFeaturedUpdateSchema = z
+  .object({ isFeatured: z.boolean() })
+  .strict();
 
 export const categoryInputSchema = z.object({
   name: z.string().trim().min(2, 'Category name is required').max(80),

@@ -5,7 +5,7 @@ export default function FeaturedProductsLoading() {
       aria-live="polite"
     >
       <p className="font-serif text-2xl font-semibold text-[#3B2117]">
-        Loading Featured Treasures…
+        Loading Featured Products...
       </p>
       <p className="mt-2 text-sm">Gathering our women’s jewelry collection.</p>
     </main>

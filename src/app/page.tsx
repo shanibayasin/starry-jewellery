@@ -12,9 +12,8 @@ import type { ReviewItem } from '@/types/store';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [{ products }, { products: featuredProducts }, { categories }] = await Promise.all([
+  const [{ products }, { categories }] = await Promise.all([
     listProducts({ limit: 50, sort: 'featured' }),
-    listProducts({ isFeatured: true, limit: 8, sort: 'featured' }),
     listCategories(),
   ]);
 
@@ -58,7 +57,6 @@ export default async function HomePage() {
   return (
     <HomeClient
       products={products}
-      featuredProducts={featuredProducts}
       categories={categories}
       reviews={reviews}
     />

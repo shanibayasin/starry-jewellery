@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { handleApiError } from '@/lib/apiResponse';
 import { getAuthSession, requireAdmin } from '@/lib/auth';
 import { DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
-import { productUpdateSchema } from '@/lib/validators';
+import { productFeaturedUpdateSchema, productUpdateSchema } from '@/lib/validators';
 import {
   deleteProduct,
   getProductByIdOrSlug,
@@ -56,6 +56,38 @@ export async function PUT(
     return NextResponse.json({ product: updated });
   } catch (err) {
     return handleApiError(err, 'Failed to update product.');
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const auth = await requireAdmin(request);
+    if ('response' in auth) return auth.response;
+
+    if (!isMongoConfigured()) {
+      throw new DatabaseNotConfiguredError();
+    }
+
+    const { id } = await context.params;
+    const parsed = productFeaturedUpdateSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Invalid featured status.' },
+        { status: 400 }
+      );
+    }
+
+    const updated = await updateProduct(id, parsed.data);
+    if (!updated) {
+      return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
+    }
+
+    return NextResponse.json({ product: updated });
+  } catch (err) {
+    return handleApiError(err, 'Failed to update featured status.');
   }
 }
 

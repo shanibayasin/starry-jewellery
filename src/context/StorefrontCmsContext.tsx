@@ -90,8 +90,10 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       return products;
     };
 
-    void loadProducts()
-      .then((products) => {
+    const refreshProducts = async () => {
+      setCatalogLoading(true);
+      try {
+        const products = await loadProducts();
         if (active) {
           setMongoProducts(
             products.filter((product) =>
@@ -100,8 +102,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
           );
           setCatalogError(null);
         }
-      })
-      .catch((error: unknown) => {
+      } catch (error: unknown) {
         const message =
           error instanceof Error ? error.message : 'Could not load the live product catalog.';
         console.error('Failed to load the MongoDB product catalog.', error);
@@ -109,10 +110,13 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
           setMongoProducts([]);
           setCatalogError(message);
         }
-      })
-      .finally(() => {
+        throw error;
+      } finally {
         if (active) setCatalogLoading(false);
-      });
+      }
+    };
+
+    void refreshProducts().catch(() => undefined);
 
     void Promise.all([
       fetchJson<CategoryListResponse>('/api/categories', 'Category catalog'),
@@ -166,11 +170,13 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       } else {
         setSnapshot(loadCmsSnapshot());
       }
+      void refreshProducts().catch(() => undefined);
     };
 
     const handleStorage = (ev: StorageEvent) => {
       if (ev.key === CMS_STORAGE_KEY) {
         setSnapshot(loadCmsSnapshot());
+        void refreshProducts().catch(() => undefined);
       }
     };
 

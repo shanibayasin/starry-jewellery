@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
+import { CMS_SYNC_EVENT } from '@/lib/storefrontSync';
 import { ProductCard } from '@/components/product/ProductCard';
 import { ZarzaHero } from '@/components/home/ZarzaHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
@@ -14,26 +15,95 @@ import type { CategoryInfo, Product, ReviewItem } from '@/types/store';
 
 interface HomeClientProps {
   products: Product[];
-  featuredProducts: Product[];
   categories: CategoryInfo[];
   reviews: ReviewItem[];
 }
 
 export function HomeClient({
   products,
-  featuredProducts: initialFeaturedProducts,
   categories,
   reviews,
 }: HomeClientProps) {
   const {
     hydrated,
-    catalogLoading,
-    catalogError,
     publishedProducts,
     activeStoreCategories,
     approvedReviews,
     homepageConfig,
   } = useStorefrontCms();
+  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
+  const [featuredLoading, setFeaturedLoading] = useState(true);
+  const [featuredError, setFeaturedError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let latestRequest = 0;
+
+    const refreshFeaturedProducts = async () => {
+      const requestId = ++latestRequest;
+      setFeaturedLoading(true);
+
+      try {
+        const response = await fetch('/api/products?isFeatured=true&limit=8&page=1', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
+        const result = (await response.json()) as {
+          products?: Product[];
+          source?: 'mongodb' | 'static';
+          error?: string;
+        };
+        if (!response.ok) {
+          throw new Error(result.error || 'Featured products request failed.');
+        }
+        if (result.source !== 'mongodb' || !Array.isArray(result.products)) {
+          throw new Error('Featured products are not available from the live product catalog.');
+        }
+
+        if (active && requestId === latestRequest) {
+          setFeaturedProducts(
+            result.products
+              .filter((product) => product.isFeatured === true && product.isActive === true)
+              .slice(0, 8)
+          );
+          setFeaturedError(null);
+        }
+      } catch (error) {
+        if (active && requestId === latestRequest) {
+          console.error('Failed to load featured products from MongoDB.', error);
+          setFeaturedProducts([]);
+          setFeaturedError(
+            error instanceof Error ? error.message : 'Could not load featured products.'
+          );
+        }
+      } finally {
+        if (active && requestId === latestRequest) {
+          setFeaturedLoading(false);
+        }
+      }
+    };
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshFeaturedProducts();
+      }
+    };
+
+    void refreshFeaturedProducts();
+    window.addEventListener('focus', refreshWhenVisible);
+    window.addEventListener('pageshow', refreshWhenVisible);
+    window.addEventListener(CMS_SYNC_EVENT, refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+
+    return () => {
+      active = false;
+      latestRequest += 1;
+      window.removeEventListener('focus', refreshWhenVisible);
+      window.removeEventListener('pageshow', refreshWhenVisible);
+      window.removeEventListener(CMS_SYNC_EVENT, refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, []);
 
   const sourceProducts = useMemo(() => {
     if (!hydrated || publishedProducts.length === 0) return products;
@@ -56,20 +126,13 @@ export function HomeClient({
 
   const newArrivals = useMemo(() => {
     const arrivals = sourceProducts.filter((p) => p.isNewArrival);
-    return (arrivals.length >= 5 ? arrivals : sourceProducts).slice(0, 5);
+    return arrivals.slice(0, 5);
   }, [sourceProducts]);
 
   const bestSellers = useMemo(() => {
     const best = sourceProducts.filter((p) => p.isBestSeller || p.featured);
     return (best.length >= 5 ? best : sourceProducts.slice(5)).slice(0, 5);
   }, [sourceProducts]);
-
-  const featuredProducts = useMemo(() => {
-    const liveFeatured = publishedProducts.filter((product) => product.isFeatured === true);
-    const source =
-      hydrated && !catalogLoading && !catalogError ? liveFeatured : initialFeaturedProducts;
-    return source.filter((product) => product.isActive && product.isFeatured === true).slice(0, 8);
-  }, [hydrated, catalogLoading, catalogError, publishedProducts, initialFeaturedProducts]);
 
   const sectionOrder: HomepageSectionKey[] =
     homepageConfig.sectionOrder?.length > 0
@@ -178,32 +241,47 @@ export function HomeClient({
       {/* Dynamic Admin-Ordered Homepage Sections */}
       {sectionOrder.map((sectionKey) => renderSection(sectionKey))}
 
-      {featuredProducts.length > 0 && (
-        <section aria-labelledby="featured-spotlight-heading" className="py-8 lg:py-10">
-          <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="relative flex items-center justify-center mb-6">
-              <h2
-                id="featured-spotlight-heading"
-                className="font-serif text-[26px] sm:text-[32px] font-semibold text-[#3B2117] text-center"
-              >
-                {homepageConfig.featuredProductsTitle || 'Featured Treasures'}
-              </h2>
-              <Link
-                href="/featured-products"
-                className="absolute right-0 inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[#5A2E1B] hover:text-[#3B2117] transition-colors whitespace-nowrap"
-              >
-                <span>View All Featured Products</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
+      <section aria-labelledby="featured-spotlight-heading" className="py-8 lg:py-10">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="relative flex items-center justify-center mb-6">
+            <h2
+              id="featured-spotlight-heading"
+              className="font-serif text-[26px] sm:text-[32px] font-semibold text-[#3B2117] text-center"
+            >
+              {homepageConfig.featuredProductsTitle || 'Featured Products'}
+            </h2>
+            <Link
+              href="/featured-products"
+              className="absolute right-0 inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[#5A2E1B] hover:text-[#3B2117] transition-colors whitespace-nowrap"
+            >
+              <span>View All</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          {featuredLoading ? (
+            <p className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#7A5B4C]">
+              Loading featured products…
+            </p>
+          ) : featuredError ? (
+            <p
+              role="alert"
+              className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#8B3027]"
+            >
+              Featured products could not be loaded. {featuredError}
+            </p>
+          ) : featuredProducts.length > 0 ? (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
               {featuredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} showBadge />
               ))}
             </div>
-          </div>
-        </section>
-      )}
+          ) : (
+            <p className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#7A5B4C]">
+              Our featured collection is being curated. Please check back soon.
+            </p>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

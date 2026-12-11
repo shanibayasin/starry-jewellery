@@ -65,7 +65,7 @@ export default async function FeaturedProductsPage({
                   Zarza Jewels & Accessories
                 </p>
                 <h1 className="font-serif text-3xl font-semibold sm:text-4xl">
-                  Featured Treasures
+                  Featured Products
                 </h1>
                 <p className="mt-2 max-w-xl text-sm text-[#7A5B4C]">
                   Discover our handpicked selection of women’s jewelry, chosen for every memorable
