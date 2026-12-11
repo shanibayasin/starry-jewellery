@@ -641,6 +641,7 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$re
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$package$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Package$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/package.js [app-client] (ecmascript) <export default as Package>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$search$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Search$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/search.js [app-client] (ecmascript) <export default as Search>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$settings$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Settings$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/settings.js [app-client] (ecmascript) <export default as Settings>");
+var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$sparkles$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Sparkles$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/sparkles.js [app-client] (ecmascript) <export default as Sparkles>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$shopping$2d$cart$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__ShoppingCart$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/shopping-cart.js [app-client] (ecmascript) <export default as ShoppingCart>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$tag$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Tag$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/tag.js [app-client] (ecmascript) <export default as Tag>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$user$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__User$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/user.js [app-client] (ecmascript) <export default as User>");
@@ -671,6 +672,11 @@ const NAV_ITEMS = [
         label: 'Products',
         href: '/admin/products',
         icon: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$package$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Package$3e$__["Package"]
+    },
+    {
+        label: 'Featured Products',
+        href: '/admin/featured-products',
+        icon: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$sparkles$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Sparkles$3e$__["Sparkles"]
     },
     {
         label: 'Categories',
@@ -798,7 +804,7 @@ function AdminShell({ children }) {
     if (!authReady || !isAuthenticated) {
         return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$admin$2f$AdminLoginScreen$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["AdminLoginScreen"], {}, void 0, false, {
             fileName: "[project]/src/components/admin/AdminShell.tsx",
-            lineNumber: 137,
+            lineNumber: 139,
             columnNumber: 12
         }, this);
     }
@@ -823,12 +829,12 @@ function AdminShell({ children }) {
                                     size: collapsed ? 'sm' : 'md'
                                 }, void 0, false, {
                                     fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                    lineNumber: 155,
+                                    lineNumber: 157,
                                     columnNumber: 13
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                lineNumber: 154,
+                                lineNumber: 156,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -841,24 +847,24 @@ function AdminShell({ children }) {
                                     className: "h-4 w-4"
                                 }, void 0, false, {
                                     fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                    lineNumber: 165,
+                                    lineNumber: 167,
                                     columnNumber: 15
                                 }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$chevron$2d$left$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__ChevronLeft$3e$__["ChevronLeft"], {
                                     className: "h-4 w-4"
                                 }, void 0, false, {
                                     fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                    lineNumber: 167,
+                                    lineNumber: 169,
                                     columnNumber: 15
                                 }, this)
                             }, void 0, false, {
                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                lineNumber: 157,
+                                lineNumber: 159,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                        lineNumber: 153,
+                        lineNumber: 155,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("nav", {
@@ -875,7 +881,7 @@ function AdminShell({ children }) {
                                         className: "h-4 w-4 shrink-0"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 187,
+                                        lineNumber: 189,
                                         columnNumber: 17
                                     }, this),
                                     !collapsed && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -883,19 +889,19 @@ function AdminShell({ children }) {
                                         children: item.label
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 188,
+                                        lineNumber: 190,
                                         columnNumber: 32
                                     }, this)
                                 ]
                             }, item.href, true, {
                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                lineNumber: 177,
+                                lineNumber: 179,
                                 columnNumber: 15
                             }, this);
                         })
                     }, void 0, false, {
                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                        lineNumber: 172,
+                        lineNumber: 174,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -909,20 +915,20 @@ function AdminShell({ children }) {
                                         className: "h-4 w-4 shrink-0"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 201,
+                                        lineNumber: 203,
                                         columnNumber: 13
                                     }, this),
                                     !collapsed && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                         children: "View Storefront"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 202,
+                                        lineNumber: 204,
                                         columnNumber: 28
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                lineNumber: 195,
+                                lineNumber: 197,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -935,32 +941,32 @@ function AdminShell({ children }) {
                                         className: "h-4 w-4 shrink-0"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 212,
+                                        lineNumber: 214,
                                         columnNumber: 13
                                     }, this),
                                     !collapsed && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                         children: "Logout"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 213,
+                                        lineNumber: 215,
                                         columnNumber: 28
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                lineNumber: 204,
+                                lineNumber: 206,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                        lineNumber: 194,
+                        lineNumber: 196,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                lineNumber: 148,
+                lineNumber: 150,
                 columnNumber: 7
             }, this),
             mobileOpen && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -971,7 +977,7 @@ function AdminShell({ children }) {
                         onClick: ()=>setMobileOpen(false)
                     }, void 0, false, {
                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                        lineNumber: 221,
+                        lineNumber: 223,
                         columnNumber: 11
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("aside", {
@@ -985,7 +991,7 @@ function AdminShell({ children }) {
                                         size: "md"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 227,
+                                        lineNumber: 229,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -997,18 +1003,18 @@ function AdminShell({ children }) {
                                             className: "h-5 w-5"
                                         }, void 0, false, {
                                             fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                            lineNumber: 234,
+                                            lineNumber: 236,
                                             columnNumber: 17
                                         }, this)
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 228,
+                                        lineNumber: 230,
                                         columnNumber: 15
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                lineNumber: 226,
+                                lineNumber: 228,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("nav", {
@@ -1025,26 +1031,26 @@ function AdminShell({ children }) {
                                                 className: "h-4 w-4 shrink-0"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 252,
+                                                lineNumber: 254,
                                                 columnNumber: 21
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                 children: item.label
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 253,
+                                                lineNumber: 255,
                                                 columnNumber: 21
                                             }, this)
                                         ]
                                     }, item.href, true, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 242,
+                                        lineNumber: 244,
                                         columnNumber: 19
                                     }, this);
                                 })
                             }, void 0, false, {
                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                lineNumber: 237,
+                                lineNumber: 239,
                                 columnNumber: 13
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1058,20 +1064,20 @@ function AdminShell({ children }) {
                                                 className: "h-4 w-4"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 263,
+                                                lineNumber: 265,
                                                 columnNumber: 17
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                 children: "View Storefront"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 264,
+                                                lineNumber: 266,
                                                 columnNumber: 17
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 259,
+                                        lineNumber: 261,
                                         columnNumber: 15
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1086,38 +1092,38 @@ function AdminShell({ children }) {
                                                 className: "h-4 w-4"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 274,
+                                                lineNumber: 276,
                                                 columnNumber: 17
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                 children: "Sign Out"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 275,
+                                                lineNumber: 277,
                                                 columnNumber: 17
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 266,
+                                        lineNumber: 268,
                                         columnNumber: 15
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                lineNumber: 258,
+                                lineNumber: 260,
                                 columnNumber: 13
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                        lineNumber: 225,
+                        lineNumber: 227,
                         columnNumber: 11
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                lineNumber: 220,
+                lineNumber: 222,
                 columnNumber: 9
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1138,12 +1144,12 @@ function AdminShell({ children }) {
                                             className: "h-5 w-5"
                                         }, void 0, false, {
                                             fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                            lineNumber: 297,
+                                            lineNumber: 299,
                                             columnNumber: 15
                                         }, this)
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 291,
+                                        lineNumber: 293,
                                         columnNumber: 13
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1153,7 +1159,7 @@ function AdminShell({ children }) {
                                                 className: "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9B7F71]"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 302,
+                                                lineNumber: 304,
                                                 columnNumber: 15
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
@@ -1166,7 +1172,7 @@ function AdminShell({ children }) {
                                                 className: "w-full rounded-xl border border-[#EAE0D5] bg-[#F3EAE0]/85 py-2 pl-10 pr-4 text-sm text-[#3B2117] placeholder:text-[#9B7F71] focus:border-[#D8B878] focus:bg-white focus:outline-none transition"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 303,
+                                                lineNumber: 305,
                                                 columnNumber: 15
                                             }, this),
                                             searchFocused && globalSearch.trim().length > 0 && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1176,7 +1182,7 @@ function AdminShell({ children }) {
                                                     children: "No matching products, orders, or customers found."
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                    lineNumber: 316,
+                                                    lineNumber: 318,
                                                     columnNumber: 21
                                                 }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                                                     className: "divide-y divide-[#F2E8DE]",
@@ -1196,7 +1202,7 @@ function AdminShell({ children }) {
                                                                             children: res.title
                                                                         }, void 0, false, {
                                                                             fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                            lineNumber: 332,
+                                                                            lineNumber: 334,
                                                                             columnNumber: 29
                                                                         }, this),
                                                                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -1204,13 +1210,13 @@ function AdminShell({ children }) {
                                                                             children: res.meta
                                                                         }, void 0, false, {
                                                                             fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                            lineNumber: 335,
+                                                                            lineNumber: 337,
                                                                             columnNumber: 29
                                                                         }, this)
                                                                     ]
                                                                 }, void 0, true, {
                                                                     fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                    lineNumber: 331,
+                                                                    lineNumber: 333,
                                                                     columnNumber: 27
                                                                 }, this),
                                                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1218,35 +1224,35 @@ function AdminShell({ children }) {
                                                                     children: res.type
                                                                 }, void 0, false, {
                                                                     fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                    lineNumber: 339,
+                                                                    lineNumber: 341,
                                                                     columnNumber: 27
                                                                 }, this)
                                                             ]
                                                         }, `${res.type}-${res.id}`, true, {
                                                             fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                            lineNumber: 322,
+                                                            lineNumber: 324,
                                                             columnNumber: 25
                                                         }, this))
                                                 }, void 0, false, {
                                                     fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                    lineNumber: 320,
+                                                    lineNumber: 322,
                                                     columnNumber: 21
                                                 }, this)
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 314,
+                                                lineNumber: 316,
                                                 columnNumber: 17
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 301,
+                                        lineNumber: 303,
                                         columnNumber: 13
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                lineNumber: 290,
+                                lineNumber: 292,
                                 columnNumber: 11
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1268,7 +1274,7 @@ function AdminShell({ children }) {
                                                         className: "h-4 w-4"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                        lineNumber: 364,
+                                                        lineNumber: 366,
                                                         columnNumber: 17
                                                     }, this),
                                                     unreadCount > 0 && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1276,13 +1282,13 @@ function AdminShell({ children }) {
                                                         children: unreadCount
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                        lineNumber: 366,
+                                                        lineNumber: 368,
                                                         columnNumber: 19
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 355,
+                                                lineNumber: 357,
                                                 columnNumber: 15
                                             }, this),
                                             notifOpen && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1300,7 +1306,7 @@ function AdminShell({ children }) {
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                lineNumber: 375,
+                                                                lineNumber: 377,
                                                                 columnNumber: 21
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1310,13 +1316,13 @@ function AdminShell({ children }) {
                                                                 children: "Mark all read"
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                lineNumber: 378,
+                                                                lineNumber: 380,
                                                                 columnNumber: 21
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                        lineNumber: 374,
+                                                        lineNumber: 376,
                                                         columnNumber: 19
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1334,20 +1340,20 @@ function AdminShell({ children }) {
                                                                                 children: n.title
                                                                             }, void 0, false, {
                                                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                                lineNumber: 397,
+                                                                                lineNumber: 399,
                                                                                 columnNumber: 27
                                                                             }, this),
                                                                             !n.read && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                                                                 className: "h-2 w-2 shrink-0 rounded-full bg-[#D8B878]"
                                                                             }, void 0, false, {
                                                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                                lineNumber: 401,
+                                                                                lineNumber: 403,
                                                                                 columnNumber: 29
                                                                             }, this)
                                                                         ]
                                                                     }, void 0, true, {
                                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                        lineNumber: 396,
+                                                                        lineNumber: 398,
                                                                         columnNumber: 25
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -1355,7 +1361,7 @@ function AdminShell({ children }) {
                                                                         children: n.detail
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                        lineNumber: 404,
+                                                                        lineNumber: 406,
                                                                         columnNumber: 25
                                                                     }, this),
                                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -1363,30 +1369,30 @@ function AdminShell({ children }) {
                                                                         children: n.time
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                        lineNumber: 407,
+                                                                        lineNumber: 409,
                                                                         columnNumber: 25
                                                                     }, this)
                                                                 ]
                                                             }, n.id, true, {
                                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                lineNumber: 388,
+                                                                lineNumber: 390,
                                                                 columnNumber: 23
                                                             }, this))
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                        lineNumber: 386,
+                                                        lineNumber: 388,
                                                         columnNumber: 19
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 373,
+                                                lineNumber: 375,
                                                 columnNumber: 17
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 354,
+                                        lineNumber: 356,
                                         columnNumber: 13
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1407,7 +1413,7 @@ function AdminShell({ children }) {
                                                         className: "h-7 w-7 rounded-full object-cover border border-[#D8B878]"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                        lineNumber: 425,
+                                                        lineNumber: 427,
                                                         columnNumber: 17
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -1415,20 +1421,20 @@ function AdminShell({ children }) {
                                                         children: "Admin"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                        lineNumber: 431,
+                                                        lineNumber: 433,
                                                         columnNumber: 17
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$chevron$2d$down$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__ChevronDown$3e$__["ChevronDown"], {
                                                         className: "h-3.5 w-3.5 text-[#7A5B4C]"
                                                     }, void 0, false, {
                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                        lineNumber: 434,
+                                                        lineNumber: 436,
                                                         columnNumber: 17
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 417,
+                                                lineNumber: 419,
                                                 columnNumber: 15
                                             }, this),
                                             profileOpen && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1442,7 +1448,7 @@ function AdminShell({ children }) {
                                                                 children: settings.security.adminName
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                lineNumber: 440,
+                                                                lineNumber: 442,
                                                                 columnNumber: 21
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -1450,13 +1456,13 @@ function AdminShell({ children }) {
                                                                 children: settings.security.adminEmail
                                                             }, void 0, false, {
                                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                lineNumber: 443,
+                                                                lineNumber: 445,
                                                                 columnNumber: 21
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                        lineNumber: 439,
+                                                        lineNumber: 441,
                                                         columnNumber: 19
                                                     }, this),
                                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1471,14 +1477,14 @@ function AdminShell({ children }) {
                                                                         className: "h-3.5 w-3.5 text-[#7A5B4C]"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                        lineNumber: 453,
+                                                                        lineNumber: 455,
                                                                         columnNumber: 23
                                                                     }, this),
                                                                     "Account & Security"
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                lineNumber: 448,
+                                                                lineNumber: 450,
                                                                 columnNumber: 21
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$client$2f$app$2d$dir$2f$link$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -1490,14 +1496,14 @@ function AdminShell({ children }) {
                                                                         className: "h-3.5 w-3.5 text-[#7A5B4C]"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                        lineNumber: 461,
+                                                                        lineNumber: 463,
                                                                         columnNumber: 23
                                                                     }, this),
                                                                     "View Storefront"
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                lineNumber: 456,
+                                                                lineNumber: 458,
                                                                 columnNumber: 21
                                                             }, this),
                                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1512,44 +1518,44 @@ function AdminShell({ children }) {
                                                                         className: "h-3.5 w-3.5"
                                                                     }, void 0, false, {
                                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                        lineNumber: 472,
+                                                                        lineNumber: 474,
                                                                         columnNumber: 23
                                                                     }, this),
                                                                     "Sign Out"
                                                                 ]
                                                             }, void 0, true, {
                                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                                lineNumber: 464,
+                                                                lineNumber: 466,
                                                                 columnNumber: 21
                                                             }, this)
                                                         ]
                                                     }, void 0, true, {
                                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                        lineNumber: 447,
+                                                        lineNumber: 449,
                                                         columnNumber: 19
                                                     }, this)
                                                 ]
                                             }, void 0, true, {
                                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                                lineNumber: 438,
+                                                lineNumber: 440,
                                                 columnNumber: 17
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 416,
+                                        lineNumber: 418,
                                         columnNumber: 13
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                lineNumber: 352,
+                                lineNumber: 354,
                                 columnNumber: 11
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                        lineNumber: 289,
+                        lineNumber: 291,
                         columnNumber: 9
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("main", {
@@ -1557,13 +1563,13 @@ function AdminShell({ children }) {
                         children: children
                     }, void 0, false, {
                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                        lineNumber: 483,
+                        lineNumber: 485,
                         columnNumber: 9
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                lineNumber: 283,
+                lineNumber: 285,
                 columnNumber: 7
             }, this),
             confirmDialog && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1580,12 +1586,12 @@ function AdminShell({ children }) {
                                         className: "h-5 w-5"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                        lineNumber: 494,
+                                        lineNumber: 496,
                                         columnNumber: 17
                                     }, this)
                                 }, void 0, false, {
                                     fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                    lineNumber: 493,
+                                    lineNumber: 495,
                                     columnNumber: 15
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1595,7 +1601,7 @@ function AdminShell({ children }) {
                                             children: confirmDialog.title
                                         }, void 0, false, {
                                             fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                            lineNumber: 497,
+                                            lineNumber: 499,
                                             columnNumber: 17
                                         }, this),
                                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
@@ -1603,19 +1609,19 @@ function AdminShell({ children }) {
                                             children: confirmDialog.message
                                         }, void 0, false, {
                                             fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                            lineNumber: 500,
+                                            lineNumber: 502,
                                             columnNumber: 17
                                         }, this)
                                     ]
                                 }, void 0, true, {
                                     fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                    lineNumber: 496,
+                                    lineNumber: 498,
                                     columnNumber: 15
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/src/components/admin/AdminShell.tsx",
-                            lineNumber: 492,
+                            lineNumber: 494,
                             columnNumber: 13
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1628,7 +1634,7 @@ function AdminShell({ children }) {
                                     children: "Cancel"
                                 }, void 0, false, {
                                     fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                    lineNumber: 506,
+                                    lineNumber: 508,
                                     columnNumber: 15
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("button", {
@@ -1641,24 +1647,24 @@ function AdminShell({ children }) {
                                     children: confirmDialog.confirmLabel ?? 'Delete'
                                 }, void 0, false, {
                                     fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                    lineNumber: 513,
+                                    lineNumber: 515,
                                     columnNumber: 15
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/src/components/admin/AdminShell.tsx",
-                            lineNumber: 505,
+                            lineNumber: 507,
                             columnNumber: 13
                         }, this)
                     ]
                 }, void 0, true, {
                     fileName: "[project]/src/components/admin/AdminShell.tsx",
-                    lineNumber: 491,
+                    lineNumber: 493,
                     columnNumber: 11
                 }, this)
             }, void 0, false, {
                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                lineNumber: 490,
+                lineNumber: 492,
                 columnNumber: 9
             }, this),
             toasts.length > 0 && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -1670,31 +1676,31 @@ function AdminShell({ children }) {
                                 className: "h-4 w-4 shrink-0 text-[#D8B878]"
                             }, void 0, false, {
                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                lineNumber: 540,
+                                lineNumber: 542,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                 children: t.text
                             }, void 0, false, {
                                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                                lineNumber: 541,
+                                lineNumber: 543,
                                 columnNumber: 15
                             }, this)
                         ]
                     }, t.id, true, {
                         fileName: "[project]/src/components/admin/AdminShell.tsx",
-                        lineNumber: 532,
+                        lineNumber: 534,
                         columnNumber: 13
                     }, this))
             }, void 0, false, {
                 fileName: "[project]/src/components/admin/AdminShell.tsx",
-                lineNumber: 530,
+                lineNumber: 532,
                 columnNumber: 9
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/src/components/admin/AdminShell.tsx",
-        lineNumber: 146,
+        lineNumber: 148,
         columnNumber: 5
     }, this);
 }
@@ -1723,6 +1729,7 @@ __turbopack_context__.s([
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/compiled/react/jsx-dev-runtime.js [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/compiled/react/index.js [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$validators$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/lib/validators.ts [app-client] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$catalogRules$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/lib/catalogRules.ts [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$data$2f$adminMockData$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/data/adminMockData.ts [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$storefrontSync$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/lib/storefrontSync.ts [app-client] (ecmascript)");
 ;
@@ -1732,6 +1739,79 @@ var _s = __turbopack_context__.k.signature(), _s1 = __turbopack_context__.k.sign
 ;
 ;
 ;
+;
+;
+async function readApiResponse(response, fallback) {
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data.error || fallback);
+    }
+    return data;
+}
+function toAdminCategory(category, displayOrder, knownCategories = []) {
+    const parentName = category.parentCategory?.name ?? knownCategories.find((candidate)=>candidate.slug === category.parentCategorySlug)?.name ?? null;
+    return {
+        id: category.id ?? category.slug,
+        name: category.name,
+        slug: category.slug,
+        parentCategory: parentName,
+        subcategories: category.subcategories ?? [],
+        description: category.tagline,
+        image: category.image,
+        displayOrder,
+        isActive: category.isActive === true && category.audience === 'Women' && (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$catalogRules$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["isWomensJewelryCategorySlug"])(category.slug),
+        productCount: category.productCount ?? 0
+    };
+}
+function toAdminProduct(product) {
+    const sizes = product.sizeOptions ?? [
+        'Standard'
+    ];
+    const colors = product.colors?.length ? product.colors : product.purityOptions;
+    return {
+        id: product.id,
+        name: product.name,
+        slug: product.slug,
+        sku: product.sku,
+        category: product.categoryLabel || product.category,
+        categorySlug: product.category,
+        gender: product.gender,
+        subcategory: product.subcategory ?? '',
+        description: product.description,
+        images: product.images.length > 0 ? product.images : [
+            product.image
+        ],
+        price: product.price,
+        salePrice: product.discountPrice ?? null,
+        stock: product.stock,
+        sizes,
+        colors,
+        material: product.material,
+        variations: sizes.map((size, index)=>({
+                id: `${product.id}-variation-${index}`,
+                size,
+                color: colors[index] ?? colors[0] ?? '',
+                material: product.material
+            })),
+        tags: [
+            ...new Set([
+                ...product.occasions ?? [],
+                ...product.tag ? [
+                    product.tag
+                ] : []
+            ])
+        ],
+        showOnHomepage: product.showOnHomepage ?? product.featured,
+        featured: product.featured,
+        isFeatured: product.isFeatured ?? false,
+        bestSeller: product.isBestSeller ?? false,
+        newArrival: product.isNewArrival ?? false,
+        onSale: Boolean(product.discountPrice !== null && product.discountPrice !== undefined && product.discountPrice > 0 && product.discountPrice < product.price),
+        status: product.isActive && (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$catalogRules$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["isWomensJewelryProduct"])(product.gender, product.category) ? 'Published' : 'Draft',
+        soldCount: product.salesRank,
+        createdAt: product.createdAt ?? new Date().toISOString().slice(0, 10)
+    };
+}
 const AdminContext = /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["createContext"])(undefined);
 function AdminProvider({ children }) {
     _s();
@@ -1751,87 +1831,6 @@ function AdminProvider({ children }) {
     const cmsHydratedRef = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useRef"])(false);
     const [toasts, setToasts] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])([]);
     const [confirmDialog, setConfirmDialog] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(null);
-    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])({
-        "AdminProvider.useEffect": ()=>{
-            try {
-                const snap = (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$storefrontSync$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["loadCmsSnapshot"])();
-                setProducts(snap.products);
-                setCategories([
-                    ...snap.categories
-                ].sort({
-                    "AdminProvider.useEffect": (a, b)=>a.displayOrder - b.displayOrder
-                }["AdminProvider.useEffect"]));
-                setCollections([
-                    ...snap.collections
-                ].sort({
-                    "AdminProvider.useEffect": (a, b)=>a.displayOrder - b.displayOrder
-                }["AdminProvider.useEffect"]));
-                setReviews(snap.reviews);
-                setCoupons(snap.coupons);
-                setHomepageConfig(snap.homepageConfig);
-                setContentPages(snap.contentPages);
-                setSettings(snap.settings);
-            } catch  {
-            // Ignore storage failures
-            }
-            cmsHydratedRef.current = true;
-            void fetch('/api/auth/me', {
-                cache: 'no-store',
-                credentials: 'same-origin'
-            }).then({
-                "AdminProvider.useEffect": async (response)=>{
-                    if (!response.ok) {
-                        throw new Error('Unable to verify administrator session.');
-                    }
-                    const data = await response.json();
-                    const admin = data.user?.role === 'admin' ? data.user : null;
-                    setIsAuthenticated(Boolean(admin));
-                    if (admin) {
-                        setSettings({
-                            "AdminProvider.useEffect": (prev)=>({
-                                    ...prev,
-                                    security: {
-                                        ...prev.security,
-                                        adminName: admin.name,
-                                        adminEmail: admin.email
-                                    }
-                                })
-                        }["AdminProvider.useEffect"]);
-                    }
-                }
-            }["AdminProvider.useEffect"]).catch({
-                "AdminProvider.useEffect": ()=>setIsAuthenticated(false)
-            }["AdminProvider.useEffect"]).finally({
-                "AdminProvider.useEffect": ()=>setAuthReady(true)
-            }["AdminProvider.useEffect"]);
-        }
-    }["AdminProvider.useEffect"], []);
-    // Sync CMS-managed state to shared Storefront snapshot whenever edited
-    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])({
-        "AdminProvider.useEffect": ()=>{
-            if (!cmsHydratedRef.current) return;
-            (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$storefrontSync$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["saveCmsSnapshot"])({
-                products,
-                categories,
-                collections,
-                reviews,
-                coupons,
-                homepageConfig,
-                contentPages,
-                settings,
-                updatedAt: new Date().toISOString()
-            });
-        }
-    }["AdminProvider.useEffect"], [
-        products,
-        categories,
-        collections,
-        reviews,
-        coupons,
-        homepageConfig,
-        contentPages,
-        settings
-    ]);
     const notify = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useCallback"])({
         "AdminProvider.useCallback[notify]": (text, tone = 'success')=>{
             const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -1858,6 +1857,135 @@ function AdminProvider({ children }) {
             }
         }
     }["AdminProvider.useCallback[notify]"], []);
+    const loadAdminCatalog = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useCallback"])({
+        "AdminProvider.useCallback[loadAdminCatalog]": async ()=>{
+            const categoryResponse = await fetch('/api/categories?includeInactive=true', {
+                cache: 'no-store',
+                credentials: 'same-origin'
+            });
+            const categoryData = await readApiResponse(categoryResponse, 'Could not load categories from MongoDB.');
+            if (categoryData.source !== 'mongodb') {
+                throw new Error('Admin categories are not connected to MongoDB.');
+            }
+            const firstPageResponse = await fetch('/api/products?includeInactive=true&limit=100&page=1', {
+                cache: 'no-store',
+                credentials: 'same-origin'
+            });
+            const firstPage = await readApiResponse(firstPageResponse, 'Could not load products from MongoDB.');
+            if (firstPage.source !== 'mongodb') {
+                throw new Error('Admin products are not connected to MongoDB.');
+            }
+            const mongoProducts = [
+                ...firstPage.products
+            ];
+            for(let page = 2; page <= firstPage.totalPages; page++){
+                const response = await fetch(`/api/products?includeInactive=true&limit=100&page=${page}`, {
+                    cache: 'no-store',
+                    credentials: 'same-origin'
+                });
+                const result = await readApiResponse(response, `Could not load MongoDB product page ${page}.`);
+                if (result.source !== 'mongodb') {
+                    throw new Error('Admin products are not connected to MongoDB.');
+                }
+                mongoProducts.push(...result.products);
+            }
+            setCategories(categoryData.categories.map({
+                "AdminProvider.useCallback[loadAdminCatalog]": (category, index)=>toAdminCategory(category, index + 1, categoryData.categories)
+            }["AdminProvider.useCallback[loadAdminCatalog]"]));
+            setProducts(mongoProducts.map(toAdminProduct));
+        }
+    }["AdminProvider.useCallback[loadAdminCatalog]"], []);
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])({
+        "AdminProvider.useEffect": ()=>{
+            try {
+                const snap = (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$storefrontSync$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["loadCmsSnapshot"])();
+                setProducts(snap.products);
+                setCategories([
+                    ...snap.categories
+                ].sort({
+                    "AdminProvider.useEffect": (a, b)=>a.displayOrder - b.displayOrder
+                }["AdminProvider.useEffect"]));
+                setCollections([
+                    ...snap.collections
+                ].sort({
+                    "AdminProvider.useEffect": (a, b)=>a.displayOrder - b.displayOrder
+                }["AdminProvider.useEffect"]));
+                setReviews(snap.reviews);
+                setCoupons(snap.coupons);
+                setHomepageConfig(snap.homepageConfig);
+                setContentPages(snap.contentPages);
+                setSettings(snap.settings);
+            } catch  {
+            // Ignore storage failures
+            }
+            cmsHydratedRef.current = true;
+            void ({
+                "AdminProvider.useEffect": async ()=>{
+                    try {
+                        const response = await fetch('/api/auth/me', {
+                            cache: 'no-store',
+                            credentials: 'same-origin'
+                        });
+                        const data = await readApiResponse(response, 'Unable to verify administrator session.');
+                        const admin = data.user?.role === 'admin' ? data.user : null;
+                        setIsAuthenticated(Boolean(admin));
+                        if (admin) {
+                            setSettings({
+                                "AdminProvider.useEffect": (prev)=>({
+                                        ...prev,
+                                        security: {
+                                            ...prev.security,
+                                            adminName: admin.name,
+                                            adminEmail: admin.email
+                                        }
+                                    })
+                            }["AdminProvider.useEffect"]);
+                            try {
+                                await loadAdminCatalog();
+                            } catch (error) {
+                                setProducts([]);
+                                setCategories([]);
+                                notify(error instanceof Error ? error.message : 'Could not load MongoDB catalog.', 'warning');
+                            }
+                        }
+                    } catch  {
+                        setIsAuthenticated(false);
+                    } finally{
+                        setAuthReady(true);
+                    }
+                }
+            })["AdminProvider.useEffect"]();
+        }
+    }["AdminProvider.useEffect"], [
+        loadAdminCatalog,
+        notify
+    ]);
+    // Sync CMS-managed state to shared Storefront snapshot whenever edited
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])({
+        "AdminProvider.useEffect": ()=>{
+            if (!cmsHydratedRef.current) return;
+            (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$storefrontSync$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["saveCmsSnapshot"])({
+                products,
+                categories,
+                collections,
+                reviews,
+                coupons,
+                homepageConfig,
+                contentPages,
+                settings,
+                updatedAt: new Date().toISOString()
+            });
+        }
+    }["AdminProvider.useEffect"], [
+        products,
+        categories,
+        collections,
+        reviews,
+        coupons,
+        homepageConfig,
+        contentPages,
+        settings
+    ]);
     const login = async (email, password, rememberMe)=>{
         const response = await fetch('/api/auth/login', {
             method: 'POST',
@@ -1885,6 +2013,13 @@ function AdminProvider({ children }) {
             throw new Error('Login succeeded, but the administrator session cookie could not be verified.');
         }
         setIsAuthenticated(true);
+        try {
+            await loadAdminCatalog();
+        } catch (error) {
+            setProducts([]);
+            setCategories([]);
+            notify(error instanceof Error ? error.message : 'Could not load MongoDB catalog.', 'warning');
+        }
         setSettings((prev)=>({
                 ...prev,
                 security: {
@@ -1911,8 +2046,11 @@ function AdminProvider({ children }) {
             notify(error instanceof Error ? error.message : 'Could not clear the login session.', 'warning');
         }
     };
-    const addProduct = (input)=>{
-        void fetch('/api/products', {
+    const addProduct = async (input)=>{
+        const categorySlug = categories.find((category)=>category.name === input.category)?.slug ?? (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$validators$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["slugify"])(input.category);
+        const material = input.material.toLowerCase();
+        const productType = material.includes('pearl') ? 'Pearl' : material.includes('kundan') ? 'Polki & Kundan' : material.includes('zircon') || material.includes('stone') ? 'Diamond & Gemstone' : '18K Gold';
+        const response = await fetch('/api/products', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -1922,9 +2060,9 @@ function AdminProvider({ children }) {
                 slug: input.slug,
                 description: input.description,
                 shortDescription: input.description.slice(0, 150),
-                category: input.category,
+                category: categorySlug,
                 gender: 'Women',
-                productType: '18K Gold',
+                productType,
                 price: input.price,
                 discountPrice: input.salePrice,
                 images: input.images,
@@ -1939,32 +2077,26 @@ function AdminProvider({ children }) {
                 occasions: input.tags,
                 cloudinaryPublicIds: [],
                 featured: input.featured,
+                isFeatured: input.isFeatured ?? false,
                 isBestSeller: input.bestSeller,
                 isNewArrival: input.newArrival,
                 isActive: input.status === 'Published',
+                showOnHomepage: input.showOnHomepage,
                 tag: input.tags[0] || ''
             })
-        }).then(async (response)=>{
-            if (!response.ok) {
-                const data = await response.json().catch(()=>({}));
-                throw new Error(data.error || 'Failed to save product to MongoDB.');
-            }
-        }).catch((error)=>notify(error instanceof Error ? error.message : 'Failed to save product.', 'warning'));
-        const created = {
-            ...input,
-            id: `prod-${Date.now()}`,
-            createdAt: new Date().toISOString().slice(0, 10),
-            soldCount: 0
-        };
+        });
+        const result = await readApiResponse(response, 'Failed to save product to MongoDB.');
+        const created = toAdminProduct(result.product);
         setProducts((prev)=>[
                 created,
                 ...prev
             ]);
-        notify(`Product "${created.name}" created and synced to storefront.`);
+        notify(`Product "${created.name}" created in MongoDB.`);
         return created;
     };
-    const updateProduct = (id, updates)=>{
-        void fetch(`/api/products/${encodeURIComponent(id)}`, {
+    const updateProduct = async (id, updates)=>{
+        const categorySlug = typeof updates.category === 'string' ? categories.find((category)=>category.name === updates.category)?.slug ?? (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$validators$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["slugify"])(updates.category) : undefined;
+        const response = await fetch(`/api/products/${encodeURIComponent(id)}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
@@ -1979,8 +2111,8 @@ function AdminProvider({ children }) {
                 ...typeof updates.description === 'string' ? {
                     description: updates.description
                 } : {},
-                ...typeof updates.category === 'string' ? {
-                    category: updates.category
+                ...categorySlug ? {
+                    category: categorySlug
                 } : {},
                 ...typeof updates.price === 'number' ? {
                     price: updates.price
@@ -2000,8 +2132,28 @@ function AdminProvider({ children }) {
                 ...typeof updates.material === 'string' ? {
                     material: updates.material
                 } : {},
+                ...typeof updates.subcategory === 'string' ? {
+                    subcategory: updates.subcategory
+                } : {},
+                ...Array.isArray(updates.sizes) ? {
+                    sizeOptions: updates.sizes
+                } : {},
+                ...Array.isArray(updates.colors) ? {
+                    colors: updates.colors,
+                    purityOptions: updates.colors
+                } : {},
+                ...Array.isArray(updates.tags) ? {
+                    occasions: updates.tags,
+                    tag: updates.tags[0] ?? ''
+                } : {},
+                ...typeof updates.showOnHomepage === 'boolean' ? {
+                    showOnHomepage: updates.showOnHomepage
+                } : {},
                 ...typeof updates.featured === 'boolean' ? {
                     featured: updates.featured
+                } : {},
+                ...typeof updates.isFeatured === 'boolean' ? {
+                    isFeatured: updates.isFeatured
                 } : {},
                 ...typeof updates.bestSeller === 'boolean' ? {
                     isBestSeller: updates.bestSeller
@@ -2013,35 +2165,55 @@ function AdminProvider({ children }) {
                     isActive: updates.status === 'Published'
                 } : {}
             })
-        }).catch(()=>notify('Could not update MongoDB product.', 'warning'));
-        setProducts((prev)=>prev.map((p)=>p.id === id ? {
-                    ...p,
-                    ...updates
-                } : p));
-        notify('Product details saved and published.');
+        });
+        const result = await readApiResponse(response, 'Could not update MongoDB product.');
+        const updated = toAdminProduct(result.product);
+        setProducts((prev)=>prev.map((product)=>product.id === id ? updated : product));
+        notify(`Product "${updated.name}" updated in MongoDB.`);
+    };
+    const setProductFeatured = async (id, isFeatured)=>{
+        const response = await fetch(`/api/products/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                isFeatured
+            })
+        });
+        const result = await readApiResponse(response, 'Could not update featured status.');
+        const updated = toAdminProduct(result.product);
+        setProducts((prev)=>prev.map((product)=>product.id === id ? updated : product));
+        notify(`"${updated.name}" ${isFeatured ? 'added to' : 'removed from'} Featured Products.`);
     };
     const deleteProduct = (id)=>{
-        void fetch(`/api/products/${encodeURIComponent(id)}`, {
-            method: 'DELETE'
-        }).catch(()=>notify('Could not delete MongoDB product.', 'warning'));
-        const target = products.find((p)=>p.id === id);
-        setProducts((prev)=>prev.filter((p)=>p.id !== id));
-        setCollections((prev)=>prev.map((col)=>({
-                    ...col,
-                    productIds: col.productIds.filter((pid)=>pid !== id)
-                })));
-        notify(`Deleted "${target?.name ?? 'product'}".`, 'warning');
+        void (async ()=>{
+            try {
+                const response = await fetch(`/api/products/${encodeURIComponent(id)}`, {
+                    method: 'DELETE',
+                    credentials: 'same-origin'
+                });
+                await readApiResponse(response, 'Could not delete MongoDB product.');
+                const target = products.find((product)=>product.id === id);
+                setProducts((prev)=>prev.filter((product)=>product.id !== id));
+                setCollections((prev)=>prev.map((collection)=>({
+                            ...collection,
+                            productIds: collection.productIds.filter((productId)=>productId !== id)
+                        })));
+                notify(`Deleted "${target?.name ?? 'product'}" from MongoDB.`, 'warning');
+            } catch (error) {
+                notify(error instanceof Error ? error.message : 'Could not delete MongoDB product.', 'warning');
+            }
+        })();
     };
     const updateProductStock = (id, stock)=>{
         const clean = Math.max(0, Math.floor(stock));
-        setProducts((prev)=>prev.map((p)=>p.id === id ? {
-                    ...p,
-                    stock: clean
-                } : p));
-        notify(`Inventory updated to ${clean} units.`);
+        void updateProduct(id, {
+            stock: clean
+        }).catch((error)=>notify(error instanceof Error ? error.message : 'Could not update MongoDB inventory.', 'warning'));
     };
-    const addCategory = (input)=>{
-        void fetch('/api/categories', {
+    const addCategory = async (input)=>{
+        const response = await fetch('/api/categories', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -2056,21 +2228,21 @@ function AdminProvider({ children }) {
                 subcategories: input.subcategories,
                 isActive: input.isActive
             })
-        }).catch(()=>notify('Could not save category to MongoDB.', 'warning'));
-        const created = {
-            ...input,
-            id: `cat-${Date.now()}`,
-            productCount: 0,
-            displayOrder: categories.length + 1
-        };
+        });
+        const result = await readApiResponse(response, 'Could not save category to MongoDB.');
+        const created = toAdminCategory(result.category, categories.length + 1, categories.map((category)=>({
+                slug: category.slug,
+                name: category.name
+            })));
         setCategories((prev)=>[
                 ...prev,
                 created
             ]);
-        notify(`Category "${created.name}" added.`);
+        notify(`Category "${created.name}" added to MongoDB.`);
+        return created;
     };
-    const updateCategory = (id, updates)=>{
-        void fetch(`/api/categories/${encodeURIComponent(id)}`, {
+    const updateCategory = async (id, updates)=>{
+        const response = await fetch(`/api/categories/${encodeURIComponent(id)}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json'
@@ -2093,25 +2265,38 @@ function AdminProvider({ children }) {
                 } : {},
                 ...Array.isArray(updates.subcategories) ? {
                     subcategories: updates.subcategories
+                } : {},
+                ...updates.parentCategory !== undefined ? {
+                    parentCategorySlug: updates.parentCategory ? categories.find((category)=>category.name === updates.parentCategory)?.slug ?? (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$validators$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["slugify"])(updates.parentCategory) : null
                 } : {}
             })
-        }).catch(()=>notify('Could not update MongoDB category.', 'warning'));
-        setCategories((prev)=>prev.map((c)=>c.id === id ? {
-                    ...c,
-                    ...updates
-                } : c));
-        notify('Category updated on storefront.');
+        });
+        const result = await readApiResponse(response, 'Could not update MongoDB category.');
+        const updated = toAdminCategory(result.category, categories.find((category)=>category.id === id)?.displayOrder ?? categories.length, categories.map((category)=>({
+                slug: category.slug,
+                name: category.name
+            })));
+        setCategories((prev)=>prev.map((category)=>category.id === id ? updated : category));
+        notify(`Category "${updated.name}" updated in MongoDB.`);
     };
     const deleteCategory = (id)=>{
-        void fetch(`/api/categories/${encodeURIComponent(id)}`, {
-            method: 'DELETE'
-        }).catch(()=>notify('Could not delete MongoDB category.', 'warning'));
-        const target = categories.find((c)=>c.id === id);
-        setCategories((prev)=>prev.filter((c)=>c.id !== id).map((c, idx)=>({
-                    ...c,
-                    displayOrder: idx + 1
-                })));
-        notify(`Category "${target?.name ?? ''}" deleted.`, 'warning');
+        void (async ()=>{
+            try {
+                const response = await fetch(`/api/categories/${encodeURIComponent(id)}`, {
+                    method: 'DELETE',
+                    credentials: 'same-origin'
+                });
+                await readApiResponse(response, 'Could not delete MongoDB category.');
+                const target = categories.find((category)=>category.id === id);
+                setCategories((prev)=>prev.filter((category)=>category.id !== id).map((category, index)=>({
+                            ...category,
+                            displayOrder: index + 1
+                        })));
+                notify(`Category "${target?.name ?? ''}" deleted from MongoDB.`, 'warning');
+            } catch (error) {
+                notify(error instanceof Error ? error.message : 'Could not delete MongoDB category.', 'warning');
+            }
+        })();
     };
     const reorderCategory = (id, direction)=>{
         setCategories((prev)=>{
@@ -2298,6 +2483,7 @@ function AdminProvider({ children }) {
             products,
             addProduct,
             updateProduct,
+            setProductFeatured,
             deleteProduct,
             updateProductStock,
             categories,
@@ -2338,11 +2524,11 @@ function AdminProvider({ children }) {
         children: children
     }, void 0, false, {
         fileName: "[project]/src/context/AdminContext.tsx",
-        lineNumber: 584,
+        lineNumber: 859,
         columnNumber: 5
     }, this);
 }
-_s(AdminProvider, "VRot7UwJQC0PmG2H/q21q++T4yI=");
+_s(AdminProvider, "Pm7Ai+cHMQYazTFU9O+Pkrsdwzk=");
 _c = AdminProvider;
 function useAdmin() {
     _s1();
@@ -2382,6 +2568,8 @@ __turbopack_context__.s([
     ()=>orderCreateSchema,
     "orderStatusSchema",
     ()=>orderStatusSchema,
+    "productFeaturedUpdateSchema",
+    ()=>productFeaturedUpdateSchema,
     "productInputSchema",
     ()=>productInputSchema,
     "productUpdateSchema",
@@ -2470,11 +2658,15 @@ const productInputSchema = __TURBOPACK__imported__module__$5b$project$5d2f$node_
     showOnHomepage: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$zod$2f$v4$2f$classic$2f$external$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__$2a$__as__z__$2e$boolean$3e$__["z"].boolean().optional().default(true),
     isBestSeller: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$zod$2f$v4$2f$classic$2f$external$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__$2a$__as__z__$2e$boolean$3e$__["z"].boolean().optional().default(false),
     featured: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$zod$2f$v4$2f$classic$2f$external$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__$2a$__as__z__$2e$boolean$3e$__["z"].boolean().optional().default(false),
+    isFeatured: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$zod$2f$v4$2f$classic$2f$external$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__$2a$__as__z__$2e$boolean$3e$__["z"].boolean().optional().default(false),
     isNewArrival: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$zod$2f$v4$2f$classic$2f$external$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__$2a$__as__z__$2e$boolean$3e$__["z"].boolean().optional().default(false),
     isActive: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$zod$2f$v4$2f$classic$2f$external$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__$2a$__as__z__$2e$boolean$3e$__["z"].boolean().optional().default(true),
     tag: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$zod$2f$v4$2f$classic$2f$external$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__$2a$__as__z__$2e$string$3e$__["z"].string().trim().max(60).optional()
 });
 const productUpdateSchema = productInputSchema.partial();
+const productFeaturedUpdateSchema = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$zod$2f$v4$2f$classic$2f$external$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__$2a$__as__z__$2e$object$3e$__["z"].object({
+    isFeatured: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$zod$2f$v4$2f$classic$2f$external$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__$2a$__as__z__$2e$boolean$3e$__["z"].boolean()
+}).strict();
 const categoryInputSchema = __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$zod$2f$v4$2f$classic$2f$external$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__$2a$__as__z__$2e$object$3e$__["z"].object({
     name: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$zod$2f$v4$2f$classic$2f$external$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__$2a$__as__z__$2e$string$3e$__["z"].string().trim().min(2, 'Category name is required').max(80),
     slug: __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$zod$2f$v4$2f$classic$2f$external$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__$2a$__as__z__$2e$string$3e$__["z"].string().trim().max(100).optional(),

@@ -161,6 +161,7 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$client$2f$app$2d$dir$2f$link$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/node_modules/next/dist/client/app-dir/link.js [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$arrow$2d$right$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__ArrowRight$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/arrow-right.js [app-client] (ecmascript) <export default as ArrowRight>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$StorefrontCmsContext$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/context/StorefrontCmsContext.tsx [app-client] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$storefrontSync$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/lib/storefrontSync.ts [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$product$2f$ProductCard$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/components/product/ProductCard.tsx [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$home$2f$ZarzaHero$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/components/home/ZarzaHero.tsx [app-client] (ecmascript)");
 var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$home$2f$CategoryShowcase$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/src/components/home/CategoryShowcase.tsx [app-client] (ecmascript)");
@@ -178,37 +179,97 @@ var _s = __turbopack_context__.k.signature();
 ;
 ;
 ;
+;
 function HomeClient({ products, categories, reviews }) {
     _s();
-    const { hydrated, snapshot, publishedProducts, activeStoreCategories, approvedReviews, homepageConfig } = (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$StorefrontCmsContext$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useStorefrontCms"])();
+    const { hydrated, publishedProducts, activeStoreCategories, approvedReviews, homepageConfig } = (0, __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$StorefrontCmsContext$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useStorefrontCms"])();
+    const [featuredProducts, setFeaturedProducts] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])([]);
+    const [featuredLoading, setFeaturedLoading] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(true);
+    const [featuredError, setFeaturedError] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(null);
+    (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])({
+        "HomeClient.useEffect": ()=>{
+            let active = true;
+            let latestRequest = 0;
+            const refreshFeaturedProducts = {
+                "HomeClient.useEffect.refreshFeaturedProducts": async ()=>{
+                    const requestId = ++latestRequest;
+                    setFeaturedLoading(true);
+                    try {
+                        const response = await fetch('/api/products?isFeatured=true&limit=8&page=1', {
+                            cache: 'no-store',
+                            credentials: 'same-origin'
+                        });
+                        const result = await response.json();
+                        if (!response.ok) {
+                            throw new Error(result.error || 'Featured products request failed.');
+                        }
+                        if (result.source !== 'mongodb' || !Array.isArray(result.products)) {
+                            throw new Error('Featured products are not available from the live product catalog.');
+                        }
+                        if (active && requestId === latestRequest) {
+                            setFeaturedProducts(result.products.filter({
+                                "HomeClient.useEffect.refreshFeaturedProducts": (product)=>product.isFeatured === true && product.isActive === true
+                            }["HomeClient.useEffect.refreshFeaturedProducts"]).slice(0, 8));
+                            setFeaturedError(null);
+                        }
+                    } catch (error) {
+                        if (active && requestId === latestRequest) {
+                            console.error('Failed to load featured products from MongoDB.', error);
+                            setFeaturedProducts([]);
+                            setFeaturedError(error instanceof Error ? error.message : 'Could not load featured products.');
+                        }
+                    } finally{
+                        if (active && requestId === latestRequest) {
+                            setFeaturedLoading(false);
+                        }
+                    }
+                }
+            }["HomeClient.useEffect.refreshFeaturedProducts"];
+            const refreshWhenVisible = {
+                "HomeClient.useEffect.refreshWhenVisible": ()=>{
+                    if (document.visibilityState === 'visible') {
+                        void refreshFeaturedProducts();
+                    }
+                }
+            }["HomeClient.useEffect.refreshWhenVisible"];
+            void refreshFeaturedProducts();
+            window.addEventListener('focus', refreshWhenVisible);
+            window.addEventListener('pageshow', refreshWhenVisible);
+            window.addEventListener(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$storefrontSync$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["CMS_SYNC_EVENT"], refreshWhenVisible);
+            document.addEventListener('visibilitychange', refreshWhenVisible);
+            return ({
+                "HomeClient.useEffect": ()=>{
+                    active = false;
+                    latestRequest += 1;
+                    window.removeEventListener('focus', refreshWhenVisible);
+                    window.removeEventListener('pageshow', refreshWhenVisible);
+                    window.removeEventListener(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$lib$2f$storefrontSync$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["CMS_SYNC_EVENT"], refreshWhenVisible);
+                    document.removeEventListener('visibilitychange', refreshWhenVisible);
+                }
+            })["HomeClient.useEffect"];
+        }
+    }["HomeClient.useEffect"], []);
     const sourceProducts = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useMemo"])({
         "HomeClient.useMemo[sourceProducts]": ()=>{
             if (!hydrated || publishedProducts.length === 0) return products;
-            // Respect admin's showOnHomepage toggle when present
-            const homeEnabledIds = new Set(snapshot.products.filter({
-                "HomeClient.useMemo[sourceProducts]": (p)=>p.showOnHomepage
-            }["HomeClient.useMemo[sourceProducts]"]).map({
-                "HomeClient.useMemo[sourceProducts]": (p)=>p.id
-            }["HomeClient.useMemo[sourceProducts]"]));
             const filtered = publishedProducts.filter({
-                "HomeClient.useMemo[sourceProducts].filtered": (p)=>homeEnabledIds.has(p.id)
+                "HomeClient.useMemo[sourceProducts].filtered": (product)=>product.showOnHomepage !== false
             }["HomeClient.useMemo[sourceProducts].filtered"]);
             return filtered.length > 0 ? filtered : publishedProducts;
         }
     }["HomeClient.useMemo[sourceProducts]"], [
         hydrated,
         publishedProducts,
-        products,
-        snapshot.products
+        products
     ]);
     const sourceCategories = hydrated && activeStoreCategories.length > 0 ? activeStoreCategories : categories;
-    const sourceReviews = hydrated && approvedReviews.length > 0 ? approvedReviews : reviews;
+    const sourceReviews = (hydrated && approvedReviews.length > 0 ? approvedReviews : reviews).filter((review)=>!review.productId || sourceProducts.some((product)=>product.id === review.productId || product.slug === review.productId));
     const newArrivals = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useMemo"])({
         "HomeClient.useMemo[newArrivals]": ()=>{
             const arrivals = sourceProducts.filter({
                 "HomeClient.useMemo[newArrivals].arrivals": (p)=>p.isNewArrival
             }["HomeClient.useMemo[newArrivals].arrivals"]);
-            return (arrivals.length >= 5 ? arrivals : sourceProducts).slice(0, 5);
+            return arrivals.slice(0, 5);
         }
     }["HomeClient.useMemo[newArrivals]"], [
         sourceProducts
@@ -221,13 +282,6 @@ function HomeClient({ products, categories, reviews }) {
             return (best.length >= 5 ? best : sourceProducts.slice(5)).slice(0, 5);
         }
     }["HomeClient.useMemo[bestSellers]"], [
-        sourceProducts
-    ]);
-    const featuredProducts = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useMemo"])({
-        "HomeClient.useMemo[featuredProducts]": ()=>sourceProducts.filter({
-                "HomeClient.useMemo[featuredProducts]": (p)=>p.featured
-            }["HomeClient.useMemo[featuredProducts]"]).slice(0, 5)
-    }["HomeClient.useMemo[featuredProducts]"], [
         sourceProducts
     ]);
     const sectionOrder = homepageConfig.sectionOrder?.length > 0 ? homepageConfig.sectionOrder : [
@@ -244,7 +298,7 @@ function HomeClient({ products, categories, reviews }) {
                     categories: sourceCategories
                 }, "categories", false, {
                     fileName: "[project]/src/components/home/HomeClient.tsx",
-                    lineNumber: 70,
+                    lineNumber: 145,
                     columnNumber: 16
                 }, this);
             case 'newArrivals':
@@ -265,7 +319,7 @@ function HomeClient({ products, categories, reviews }) {
                                         children: homepageConfig.newArrivalsTitle || 'New Arrivals'
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/home/HomeClient.tsx",
-                                        lineNumber: 83,
+                                        lineNumber: 158,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$client$2f$app$2d$dir$2f$link$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -276,26 +330,26 @@ function HomeClient({ products, categories, reviews }) {
                                                 children: "View All"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/home/HomeClient.tsx",
-                                                lineNumber: 93,
+                                                lineNumber: 168,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$arrow$2d$right$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__ArrowRight$3e$__["ArrowRight"], {
                                                 className: "w-3.5 h-3.5"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/home/HomeClient.tsx",
-                                                lineNumber: 94,
+                                                lineNumber: 169,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/home/HomeClient.tsx",
-                                        lineNumber: 89,
+                                        lineNumber: 164,
                                         columnNumber: 17
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/home/HomeClient.tsx",
-                                lineNumber: 82,
+                                lineNumber: 157,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -305,29 +359,29 @@ function HomeClient({ products, categories, reviews }) {
                                         showBadge: true
                                     }, product.id, false, {
                                         fileName: "[project]/src/components/home/HomeClient.tsx",
-                                        lineNumber: 100,
+                                        lineNumber: 175,
                                         columnNumber: 19
                                     }, this))
                             }, void 0, false, {
                                 fileName: "[project]/src/components/home/HomeClient.tsx",
-                                lineNumber: 98,
+                                lineNumber: 173,
                                 columnNumber: 15
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/home/HomeClient.tsx",
-                        lineNumber: 81,
+                        lineNumber: 156,
                         columnNumber: 13
                     }, this)
                 }, "newArrivals", false, {
                     fileName: "[project]/src/components/home/HomeClient.tsx",
-                    lineNumber: 75,
+                    lineNumber: 150,
                     columnNumber: 11
                 }, this);
             case 'promoBanners':
                 return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$home$2f$PromoBanners$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["PromoBanners"], {}, "promoBanners", false, {
                     fileName: "[project]/src/components/home/HomeClient.tsx",
-                    lineNumber: 108,
+                    lineNumber: 183,
                     columnNumber: 16
                 }, this);
             case 'bestSellers':
@@ -347,7 +401,7 @@ function HomeClient({ products, categories, reviews }) {
                                         "aria-hidden": "true"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/home/HomeClient.tsx",
-                                        lineNumber: 121,
+                                        lineNumber: 196,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
@@ -356,7 +410,7 @@ function HomeClient({ products, categories, reviews }) {
                                         children: homepageConfig.bestSellersTitle || 'Best Sellers'
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/home/HomeClient.tsx",
-                                        lineNumber: 125,
+                                        lineNumber: 200,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
@@ -364,7 +418,7 @@ function HomeClient({ products, categories, reviews }) {
                                         "aria-hidden": "true"
                                     }, void 0, false, {
                                         fileName: "[project]/src/components/home/HomeClient.tsx",
-                                        lineNumber: 131,
+                                        lineNumber: 206,
                                         columnNumber: 17
                                     }, this),
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$client$2f$app$2d$dir$2f$link$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
@@ -375,26 +429,26 @@ function HomeClient({ products, categories, reviews }) {
                                                 children: "View All"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/home/HomeClient.tsx",
-                                                lineNumber: 139,
+                                                lineNumber: 214,
                                                 columnNumber: 19
                                             }, this),
                                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$arrow$2d$right$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__ArrowRight$3e$__["ArrowRight"], {
                                                 className: "w-3.5 h-3.5"
                                             }, void 0, false, {
                                                 fileName: "[project]/src/components/home/HomeClient.tsx",
-                                                lineNumber: 140,
+                                                lineNumber: 215,
                                                 columnNumber: 19
                                             }, this)
                                         ]
                                     }, void 0, true, {
                                         fileName: "[project]/src/components/home/HomeClient.tsx",
-                                        lineNumber: 135,
+                                        lineNumber: 210,
                                         columnNumber: 17
                                     }, this)
                                 ]
                             }, void 0, true, {
                                 fileName: "[project]/src/components/home/HomeClient.tsx",
-                                lineNumber: 120,
+                                lineNumber: 195,
                                 columnNumber: 15
                             }, this),
                             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -404,23 +458,23 @@ function HomeClient({ products, categories, reviews }) {
                                         showBadge: false
                                     }, product.id, false, {
                                         fileName: "[project]/src/components/home/HomeClient.tsx",
-                                        lineNumber: 146,
+                                        lineNumber: 221,
                                         columnNumber: 19
                                     }, this))
                             }, void 0, false, {
                                 fileName: "[project]/src/components/home/HomeClient.tsx",
-                                lineNumber: 144,
+                                lineNumber: 219,
                                 columnNumber: 15
                             }, this)
                         ]
                     }, void 0, true, {
                         fileName: "[project]/src/components/home/HomeClient.tsx",
-                        lineNumber: 119,
+                        lineNumber: 194,
                         columnNumber: 13
                     }, this)
                 }, "bestSellers", false, {
                     fileName: "[project]/src/components/home/HomeClient.tsx",
-                    lineNumber: 113,
+                    lineNumber: 188,
                     columnNumber: 11
                 }, this);
             case 'testimonials':
@@ -428,7 +482,7 @@ function HomeClient({ products, categories, reviews }) {
                     reviews: sourceReviews
                 }, "testimonials", false, {
                     fileName: "[project]/src/components/home/HomeClient.tsx",
-                    lineNumber: 154,
+                    lineNumber: 229,
                     columnNumber: 16
                 }, this);
             default:
@@ -440,11 +494,11 @@ function HomeClient({ products, categories, reviews }) {
         children: [
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$home$2f$ZarzaHero$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ZarzaHero"], {}, void 0, false, {
                 fileName: "[project]/src/components/home/HomeClient.tsx",
-                lineNumber: 164,
+                lineNumber: 239,
                 columnNumber: 7
             }, this),
             sectionOrder.map((sectionKey)=>renderSection(sectionKey)),
-            hydrated && homepageConfig.showFeaturedProducts && featuredProducts.length > 0 && /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("section", {
+            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("section", {
                 "aria-labelledby": "featured-spotlight-heading",
                 className: "py-8 lg:py-10",
                 children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
@@ -456,76 +510,101 @@ function HomeClient({ products, categories, reviews }) {
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("h2", {
                                     id: "featured-spotlight-heading",
                                     className: "font-serif text-[26px] sm:text-[32px] font-semibold text-[#3B2117] text-center",
-                                    children: homepageConfig.featuredProductsTitle || 'Featured Treasures'
+                                    children: homepageConfig.featuredProductsTitle || 'Featured Products'
                                 }, void 0, false, {
                                     fileName: "[project]/src/components/home/HomeClient.tsx",
-                                    lineNumber: 174,
-                                    columnNumber: 15
+                                    lineNumber: 247,
+                                    columnNumber: 13
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$client$2f$app$2d$dir$2f$link$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["default"], {
-                                    href: "/shop",
+                                    href: "/featured-products",
                                     className: "absolute right-0 inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[#5A2E1B] hover:text-[#3B2117] transition-colors whitespace-nowrap",
                                     children: [
                                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                                             children: "View All"
                                         }, void 0, false, {
                                             fileName: "[project]/src/components/home/HomeClient.tsx",
-                                            lineNumber: 184,
-                                            columnNumber: 17
+                                            lineNumber: 257,
+                                            columnNumber: 15
                                         }, this),
                                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$arrow$2d$right$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__ArrowRight$3e$__["ArrowRight"], {
                                             className: "w-3.5 h-3.5"
                                         }, void 0, false, {
                                             fileName: "[project]/src/components/home/HomeClient.tsx",
-                                            lineNumber: 185,
-                                            columnNumber: 17
+                                            lineNumber: 258,
+                                            columnNumber: 15
                                         }, this)
                                     ]
                                 }, void 0, true, {
                                     fileName: "[project]/src/components/home/HomeClient.tsx",
-                                    lineNumber: 180,
-                                    columnNumber: 15
+                                    lineNumber: 253,
+                                    columnNumber: 13
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/src/components/home/HomeClient.tsx",
-                            lineNumber: 173,
-                            columnNumber: 13
+                            lineNumber: 246,
+                            columnNumber: 11
                         }, this),
-                        /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
-                            className: "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-5",
+                        featuredLoading ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
+                            className: "rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#7A5B4C]",
+                            children: "Loading featured products…"
+                        }, void 0, false, {
+                            fileName: "[project]/src/components/home/HomeClient.tsx",
+                            lineNumber: 262,
+                            columnNumber: 13
+                        }, this) : featuredError ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
+                            role: "alert",
+                            className: "rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#8B3027]",
+                            children: [
+                                "Featured products could not be loaded. ",
+                                featuredError
+                            ]
+                        }, void 0, true, {
+                            fileName: "[project]/src/components/home/HomeClient.tsx",
+                            lineNumber: 266,
+                            columnNumber: 13
+                        }, this) : featuredProducts.length > 0 ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+                            className: "grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5",
                             children: featuredProducts.map((product)=>/*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$product$2f$ProductCard$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["ProductCard"], {
                                     product: product,
                                     showBadge: true
                                 }, product.id, false, {
                                     fileName: "[project]/src/components/home/HomeClient.tsx",
-                                    lineNumber: 190,
+                                    lineNumber: 275,
                                     columnNumber: 17
                                 }, this))
                         }, void 0, false, {
                             fileName: "[project]/src/components/home/HomeClient.tsx",
-                            lineNumber: 188,
+                            lineNumber: 273,
+                            columnNumber: 13
+                        }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
+                            className: "rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#7A5B4C]",
+                            children: "Our featured collection is being curated. Please check back soon."
+                        }, void 0, false, {
+                            fileName: "[project]/src/components/home/HomeClient.tsx",
+                            lineNumber: 279,
                             columnNumber: 13
                         }, this)
                     ]
                 }, void 0, true, {
                     fileName: "[project]/src/components/home/HomeClient.tsx",
-                    lineNumber: 172,
-                    columnNumber: 11
+                    lineNumber: 245,
+                    columnNumber: 9
                 }, this)
             }, void 0, false, {
                 fileName: "[project]/src/components/home/HomeClient.tsx",
-                lineNumber: 171,
-                columnNumber: 9
+                lineNumber: 244,
+                columnNumber: 7
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/src/components/home/HomeClient.tsx",
-        lineNumber: 162,
+        lineNumber: 237,
         columnNumber: 5
     }, this);
 }
-_s(HomeClient, "aC8zLjQuD6PWH8kQHOF4IRuYp+A=", false, function() {
+_s(HomeClient, "FbeFHjUj6oMZ02u3S5x5K9kfHpA=", false, function() {
     return [
         __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$StorefrontCmsContext$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useStorefrontCms"]
     ];
@@ -1003,7 +1082,7 @@ function TestimonialsAndNewsletter({ reviews }) {
                                 className: "hidden sm:block absolute inset-y-0 right-0 w-2/5 pointer-events-none",
                                 children: [
                                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$ui$2f$LuxuryImage$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["LuxuryImage"], {
-                                        src: __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$data$2f$catalog$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["IMAGES"].zarzaGiftBox,
+                                        src: __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$data$2f$catalog$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["IMAGES"].banglesStack,
                                         alt: "",
                                         className: "w-full h-full object-cover opacity-90"
                                     }, void 0, false, {
@@ -1243,10 +1322,10 @@ function ZarzaHero() {
                 {
                     id: 'fallback',
                     image: __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$data$2f$catalog$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["IMAGES"].zarzaHeroBridal,
-                    alt: 'STARRY Jewels & Accessories Bridal Collection',
+                    alt: 'STARRY Women’s Jewelry Bridal Collection',
                     scriptTitle: 'Timeless Elegance',
                     serifTitle: 'in Every Detail',
-                    subtitle: 'Jewelry  •  Bags  •  Accessories  •  More',
+                    subtitle: 'Women’s Jewelry  •  Bridal Sets  •  Pearl  •  Gold',
                     ctaLabel: 'Shop the Collection',
                     ctaHref: '/shop'
                 }

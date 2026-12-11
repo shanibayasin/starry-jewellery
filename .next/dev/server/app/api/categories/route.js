@@ -4,7 +4,7 @@ R.c("server/chunks/node_modules_zod_v4_classic_06zqql3vn48hp._.js")
 R.c("server/chunks/node_modules_zod_v4_core_1sexnat996zri._.js")
 R.c("server/chunks/node_modules_zod_v4_locales_00zm1119lhs4x._.js")
 R.c("server/chunks/[root-of-the-server]__0rs7bd-m45tdp._.js")
-R.c("server/chunks/[root-of-the-server]__19skkbl6tl1pm._.js")
+R.c("server/chunks/[root-of-the-server]__1cbiwstf1a16l._.js")
 R.c("server/chunks/_next-internal_server_app_api_categories_route_actions_mjs_0skfeh07_n4n_._.js")
 R.m("[project]/node_modules/next/dist/esm/build/templates/app-route.js { INNER_APP_ROUTE => \"[project]/src/app/api/categories/route.ts [app-route] (ecmascript)\" } [app-route] (ecmascript)")
 module.exports=R.m("[project]/node_modules/next/dist/esm/build/templates/app-route.js { INNER_APP_ROUTE => \"[project]/src/app/api/categories/route.ts [app-route] (ecmascript)\" } [app-route] (ecmascript)").exports

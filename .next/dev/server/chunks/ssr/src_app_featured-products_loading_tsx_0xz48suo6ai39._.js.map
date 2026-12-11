@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 3, "column": 0}, "map": {"version":3,"sources":["file:///D:/phython/starry-jewellery/src/app/featured-products/loading.tsx"],"sourcesContent":["export default function FeaturedProductsLoading() {\r\n  return (\r\n    <main\r\n      className=\"min-h-screen bg-[#FFF8F1] px-4 py-16 text-center text-[#7A5B4C]\"\r\n      aria-live=\"polite\"\r\n    >\r\n      <p className=\"font-serif text-2xl font-semibold text-[#3B2117]\">\r\n        Loading Featured Products...\r\n      </p>\r\n      <p className=\"mt-2 text-sm\">Gathering our women’s jewelry collection.</p>\r\n    </main>\r\n  );\r\n}\r\n"],"names":["FeaturedProductsLoading","className"],"mappings":";;;;;;AAAe,SAASA;IACtB,qBACE,8OAAC;QACCC,WAAU;QACV,aAAU;;0BAEV,8OAAC;gBAAEA,WAAU;0BAAmD;;;;;;0BAGhE,8OAAC;gBAAEA,WAAU;0BAAe;;;;;;;;;;;;AAGlC"}}]
+}

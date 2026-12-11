@@ -87,11 +87,11 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$src$2f$components$2f$layout$
 ;
 ;
 const metadata = {
-    title: 'STARRY Jewels & Accessories — Timeless Elegance in Every Detail',
-    description: 'Discover STARRY Jewels & Accessories: curated Pakistani women’s jewelry, bridal sets, pearl jhumkas, luxury handbags, hair accessories, fragrance, and gift collections.',
+    title: 'STARRY Women’s Jewelry — Timeless Elegance in Every Detail',
+    description: 'Discover STARRY women’s jewelry: Pakistani bridal sets, pearl jhumkas, necklaces, rings, bangles, and hand-finished everyday pieces.',
     openGraph: {
-        title: 'STARRY Jewels & Accessories — Timeless Elegance in Every Detail',
-        description: 'Discover STARRY Jewels & Accessories: curated Pakistani women’s jewelry, bridal sets, pearl jhumkas, luxury handbags, hair accessories, fragrance, and gift collections.',
+        title: 'STARRY Women’s Jewelry — Timeless Elegance in Every Detail',
+        description: 'Discover STARRY women’s jewelry: Pakistani bridal sets, pearl jhumkas, necklaces, rings, bangles, and hand-finished everyday pieces.',
         type: 'website'
     },
     twitter: {
@@ -99,9 +99,10 @@ const metadata = {
     }
 };
 function RootLayout({ children }) {
-    const extensionGuardScript = `(function(){try{var own=Object.getOwnPropertyDescriptor(window,'fetch');var proto=typeof Window!=='undefined'&&Window.prototype?Object.getOwnPropertyDescriptor(Window.prototype,'fetch'):null;var desc=own||proto;if(desc&&desc.get&&!desc.set&&(!own||own.configurable)){var customFetch=null;Object.defineProperty(window,'fetch',{configurable:true,enumerable:true,get:function(){return customFetch||desc.get.call(window);},set:function(fn){if(typeof fn==='function')customFetch=fn;}});}window.addEventListener('error',function(ev){if(ev&&typeof ev.filename==='string'&&ev.filename.indexOf('chrome-extension://')===0){ev.preventDefault();if(typeof ev.stopImmediatePropagation==='function')ev.stopImmediatePropagation();}},true);}catch(_){}})();`;
+    const extensionGuardScript = `(function(){try{var injected=/^(bis_|__processed_)/i;var strip=function(root){if(!root||!root.querySelectorAll)return;var elements=[root];for(var i=0;i<elements.length;i+=1){var el=elements[i];if(el&&el.attributes){for(var j=el.attributes.length-1;j>=0;j-=1){var name=el.attributes[j].name;if(injected.test(name))el.removeAttribute(name);}}}var matches=root.querySelectorAll('*');for(var k=0;k<matches.length;k+=1){var node=matches[k];if(node.attributes){for(var m=node.attributes.length-1;m>=0;m-=1){var attr=node.attributes[m].name;if(injected.test(attr))node.removeAttribute(attr);}}}};if(document.documentElement)strip(document.documentElement);var proto=Element.prototype;var setAttribute=proto.setAttribute;proto.setAttribute=function(name,value){if(typeof name==='string'&&!injected.test(name)){return setAttribute.call(this,name,value);}return undefined;};var setAttributeNode=proto.setAttributeNode;proto.setAttributeNode=function(attr){if(attr&&typeof attr.name==='string'&&!injected.test(attr.name)){return setAttributeNode.call(this,attr);}return null;};var observer=new MutationObserver(function(){strip(document.documentElement);});observer.observe(document.documentElement||document,{subtree:true,attributes:true,attributeFilter:['bis_skin_checked','bis_register']});var own=Object.getOwnPropertyDescriptor(window,'fetch');var windowProto=typeof Window!=='undefined'&&Window.prototype?Object.getOwnPropertyDescriptor(Window.prototype,'fetch'):null;var desc=own||windowProto;if(desc&&desc.get&&!desc.set&&(!own||own.configurable)){var customFetch=null;Object.defineProperty(window,'fetch',{configurable:true,enumerable:true,get:function(){return customFetch||desc.get.call(window);},set:function(fn){if(typeof fn==='function')customFetch=fn;}});}window.addEventListener('error',function(ev){if(ev&&typeof ev.filename==='string'&&ev.filename.indexOf('chrome-extension://')===0){ev.preventDefault();if(typeof ev.stopImmediatePropagation==='function')ev.stopImmediatePropagation();}},true);}catch(_){}})();`;
     return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$rsc$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["jsxDEV"])("html", {
         lang: "en",
+        suppressHydrationWarning: true,
         className: `${__TURBOPACK__imported__module__$5b$next$5d2f$internal$2f$font$2f$google$2f$cormorant_garamond_f621731a$2e$js__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["default"].variable} ${__TURBOPACK__imported__module__$5b$next$5d2f$internal$2f$font$2f$google$2f$plus_jakarta_sans_6d7175c3$2e$js__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["default"].variable} ${__TURBOPACK__imported__module__$5b$next$5d2f$internal$2f$font$2f$google$2f$alex_brush_141046f0$2e$js__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["default"].variable}`,
         children: [
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$rsc$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["jsxDEV"])("head", {
@@ -111,15 +112,16 @@ function RootLayout({ children }) {
                     }
                 }, void 0, false, {
                     fileName: "[project]/src/app/layout.tsx",
-                    lineNumber: 52,
+                    lineNumber: 56,
                     columnNumber: 9
                 }, this)
             }, void 0, false, {
                 fileName: "[project]/src/app/layout.tsx",
-                lineNumber: 51,
+                lineNumber: 55,
                 columnNumber: 7
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$rsc$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["jsxDEV"])("body", {
+                suppressHydrationWarning: true,
                 className: "bg-[#FFF8F1] text-[#3B2117] antialiased selection:bg-[#D8B878]/35 selection:text-[#3B2117]",
                 children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$rsc$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$StorefrontCmsContext$2e$tsx__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["StorefrontCmsProvider"], {
                     children: /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$server$2f$route$2d$modules$2f$app$2d$page$2f$vendored$2f$rsc$2f$react$2d$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$src$2f$context$2f$StoreContext$2e$tsx__$5b$app$2d$rsc$5d$__$28$ecmascript$29$__["StoreProvider"], {
@@ -127,22 +129,22 @@ function RootLayout({ children }) {
                             children: children
                         }, void 0, false, {
                             fileName: "[project]/src/app/layout.tsx",
-                            lineNumber: 57,
+                            lineNumber: 64,
                             columnNumber: 13
                         }, this)
                     }, void 0, false, {
                         fileName: "[project]/src/app/layout.tsx",
-                        lineNumber: 56,
+                        lineNumber: 63,
                         columnNumber: 11
                     }, this)
                 }, void 0, false, {
                     fileName: "[project]/src/app/layout.tsx",
-                    lineNumber: 55,
+                    lineNumber: 62,
                     columnNumber: 9
                 }, this)
             }, void 0, false, {
                 fileName: "[project]/src/app/layout.tsx",
-                lineNumber: 54,
+                lineNumber: 58,
                 columnNumber: 7
             }, this)
         ]
