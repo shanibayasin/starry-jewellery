@@ -1,7 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 0, "column": 39}, "map": {"version":3,"sources":["../../../../src/app/admin/products/new/page.tsx"],"sourcesContent":["'use client';\n\nimport { AdminProductForm } from '@/components/admin/AdminProductForm';\n\nexport default function NewAdminProductPage() {\n  return <AdminProductForm />;\n}\n"],"names":["NewAdminProductPage"],"mappings":"iBAEA,EAAA,EAAA,CAAA,CAAA,uBAEe,SAASA,EACtB,MAAO,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,CAAgB,CAAA,CAAA,EAC1B"}},
-    {"offset": {"line": 0, "column": 123}, "map": {"version":3,"sources":[],"names":[],"mappings":"A"}}]
-}

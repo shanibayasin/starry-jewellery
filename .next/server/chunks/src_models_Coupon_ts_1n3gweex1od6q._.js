@@ -1,3 +1,0 @@
-module.exports=[28327,a=>{"use strict";var b=a.i(64328);let c=new b.Schema({code:{type:String,required:!0,unique:!0,uppercase:!0,trim:!0},description:{type:String,default:""},discountType:{type:String,enum:["percentage","fixed"],required:!0},discountValue:{type:Number,required:!0,min:0},minOrderAmount:{type:Number,default:0,min:0},maxUses:{type:Number,default:500,min:1},usedCount:{type:Number,default:0,min:0},expiresAt:{type:Date,default:null},isActive:{type:Boolean,default:!0}},{timestamps:!0}),d=b.default.models.Coupon||b.default.model("Coupon",c);a.s(["f",0,d])}];
-
-//# sourceMappingURL=src_models_Coupon_ts_1n3gweex1od6q._.js.map
