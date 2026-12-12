@@ -49,7 +49,7 @@ async function main() {
     console.log(`Updated the existing admin account for ${email}. Password was not printed.`);
   } else {
     await UserModel.create({
-      name: 'Zarza Store Administrator',
+      name: 'starry Store Administrator',
       email,
       passwordHash,
       role: 'admin',

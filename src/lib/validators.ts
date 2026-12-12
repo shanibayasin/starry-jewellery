@@ -45,6 +45,9 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
   rememberMe: z.boolean().optional().default(true),
   adminOnly: z.boolean().optional().default(false),
+  customerOnly: z.boolean().optional().default(false),
+}).refine((credentials) => credentials.adminOnly !== credentials.customerOnly, {
+  message: 'Choose a sign-in portal.',
 });
 
 export const productInputSchema = z.object({

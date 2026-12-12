@@ -62,7 +62,7 @@ export default async function FeaturedProductsPage({
               <div>
                 <p className="mb-2 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#8C6D5D]">
                   <Sparkles className="h-4 w-4 text-[#B1843B]" />
-                  Zarza Jewels & Accessories
+                  starry Jewels & Accessories
                 </p>
                 <h1 className="font-serif text-3xl font-semibold sm:text-4xl">
                   Featured Products

@@ -22,7 +22,7 @@ export default function AboutPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-5">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5A2E1B]">
-              The House of STARRY
+              The House of starry
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-[#3B2117] leading-tight">
               {aboutPage?.status === 'Published'
@@ -32,12 +32,12 @@ export default function AboutPage() {
             <p className="text-base text-[#7A5B4C] leading-relaxed">
               {aboutPage?.status === 'Published' && aboutPage.body
                 ? aboutPage.body
-                : 'Founded in Lahore, STARRY brings together delicate heritage craftsmanship and modern feminine silhouettes through pearl jhumkas, bridal stone necklaces, and hand-finished jewelry for everyday and special occasions.'}
+                : 'Founded in Lahore, starry brings together delicate heritage craftsmanship and modern feminine silhouettes through pearl jhumkas, bridal stone necklaces, and hand-finished jewelry for everyday and special occasions.'}
             </p>
           </div>
           <div className="lg:col-span-6 aspect-[16/10] rounded-2xl overflow-hidden border border-[#EAD8C6] bg-[#F1DFD0]">
             <LuxuryImage
-              src={IMAGES.zarzaHeroBridal}
+              src={IMAGES.starryHeroBridal}
               alt={`${settings.general.storeName} Craftsmanship`}
             />
           </div>
@@ -64,7 +64,7 @@ export default function AboutPage() {
             </h2>
             <p className="text-sm text-[#7A5B4C] leading-relaxed">
               From delicate earrings and refined necklaces to bridal sets and statement pieces,
-              STARRY brings heritage detail to weddings and everyday wear.
+              starry brings heritage detail to weddings and everyday wear.
             </p>
           </div>
 

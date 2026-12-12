@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { connectDB } from '@/lib/db';
+import { normalizeStarryBrand } from '@/lib/brand';
 import { getActiveWomensJewelryCategorySlugs } from '@/lib/catalogRules';
 import { slugify } from '@/lib/validators';
 import { CategoryModel } from '@/models/Category';
@@ -23,11 +24,11 @@ function mapCollection(doc: ICollection | (Record<string, unknown> & { _id: unkn
   const rawProductIds = Array.isArray(doc.productIds) ? doc.productIds : [];
   return {
     id: String(doc._id),
-    name: String(doc.name),
+    name: normalizeStarryBrand(String(doc.name)),
     slug: String(doc.slug),
-    subtitle: String(doc.subtitle || ''),
-    description: String(doc.description || ''),
-    image: String(doc.image || ''),
+    subtitle: normalizeStarryBrand(String(doc.subtitle || '')),
+    description: normalizeStarryBrand(String(doc.description || '')),
+    image: normalizeStarryBrand(String(doc.image || '')),
     productIds: rawProductIds.map(String),
     displayOrder: Number(doc.displayOrder ?? 100),
     isActive: doc.isActive !== false,

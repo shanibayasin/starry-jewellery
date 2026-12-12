@@ -23,9 +23,50 @@ import type {
   StorefrontCmsSnapshot,
 } from '@/types/admin';
 import type { CategoryInfo, CollectionInfo, Product, ReviewItem } from '@/types/store';
+import { normalizeStarryBrand } from '@/lib/brand';
 
-export const CMS_STORAGE_KEY = 'zarza_cms_snapshot_v1';
-export const CMS_SYNC_EVENT = 'zarza-cms-updated';
+export const CMS_STORAGE_KEY = 'starry_cms_snapshot_v1';
+const LEGACY_CMS_STORAGE_KEY = 'zarza_cms_snapshot_v1';
+export const CMS_SYNC_EVENT = 'starry-cms-updated';
+
+const PRESERVED_BRAND_IDENTIFIERS = new Set([
+  'code',
+  'slug',
+  'collectionSlug',
+  'sku',
+  'id',
+  'ctaLink',
+  'url',
+  'href',
+  'contactEmail',
+  'adminEmail',
+  'instagram',
+  'facebook',
+  'tiktok',
+  'youtube',
+  'merchantId',
+  'bankDetails',
+]);
+
+function migrateStoredBrand(value: unknown, key?: string): unknown {
+  if (typeof value === 'string') {
+    return PRESERVED_BRAND_IDENTIFIERS.has(key ?? '')
+      ? value
+      : normalizeStarryBrand(value);
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => migrateStoredBrand(item, key));
+  }
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([childKey, childValue]) => [
+        childKey,
+        migrateStoredBrand(childValue, childKey),
+      ])
+    );
+  }
+  return value;
+}
 
 export function slugifyValue(value: string): string {
   return value
@@ -57,10 +98,14 @@ export function loadCmsSnapshot(): StorefrontCmsSnapshot {
   }
 
   try {
-    const raw = window.localStorage.getItem(CMS_STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(CMS_STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_CMS_STORAGE_KEY);
     if (!raw) return defaults;
 
-    const parsed = JSON.parse(raw) as Partial<StorefrontCmsSnapshot>;
+    const parsed = migrateStoredBrand(
+      JSON.parse(raw)
+    ) as Partial<StorefrontCmsSnapshot>;
     const parsedHomepage: Partial<AdminHomepageConfig> = parsed.homepageConfig ?? {};
 
     return {

@@ -1,30 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthSession } from '@/lib/auth';
-import { connectDB, isMongoConfigured } from '@/lib/db';
-import { UserModel } from '@/models/User';
 
 export async function GET(request: NextRequest) {
   const session = await getAuthSession(request);
-  let adminExists = false;
-
-  if (isMongoConfigured()) {
-    try {
-      await connectDB();
-      adminExists = (await UserModel.countDocuments({ role: 'admin' })) > 0;
-    } catch {
-      adminExists = false;
-    }
-  }
+  const isAdminPortal = request.nextUrl.searchParams.get('portal') === 'admin';
+  const visibleSession =
+    session?.role === 'admin' && !isAdminPortal ? null : session;
 
   return NextResponse.json({
-    user: session
+    user: visibleSession
       ? {
-          id: session.userId,
-          name: session.name,
-          email: session.email,
-          role: session.role,
+          id: visibleSession.userId,
+          name: visibleSession.name,
+          email: visibleSession.email,
+          role: visibleSession.role,
         }
       : null,
-    adminExists,
   });
 }

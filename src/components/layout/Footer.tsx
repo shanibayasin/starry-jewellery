@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { MessageCircle, Send, X } from 'lucide-react';
-import { ZarzaLogo } from '@/components/ui/ZarzaLogo';
+import { StarryLogo } from '@/components/ui/StarryLogo';
 import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 
@@ -18,7 +18,7 @@ export function Footer() {
   const handleWaSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!waMessage.trim()) return;
-    notify(`Message sent to STARRY Concierge (${conciergePhone}). We will reply shortly.`);
+    notify(`Message sent to starry Concierge (${conciergePhone}). We will reply shortly.`);
     setWaMessage('');
     setWhatsappOpen(false);
   };
@@ -29,8 +29,8 @@ export function Footer() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-6 items-start">
           {/* Column 1: Brand Emblem & Tagline */}
           <div className="lg:col-span-3 flex flex-col items-start lg:pr-6 lg:border-r lg:border-[#FFF8F1]/12 space-y-2">
-            <Link href="/" aria-label="STARRY Women’s Jewelry">
-              <ZarzaLogo variant="light" showTagline size="lg" />
+            <Link href="/" aria-label="starry Women’s Jewelry">
+              <StarryLogo variant="light" showTagline size="lg" />
             </Link>
             {homepageConfig.footerTagline && (
               <p className="text-[11px] text-[#F1DFD0]/75 leading-relaxed">
@@ -181,13 +181,9 @@ export function Footer() {
         {/* Bottom Copyright Row */}
         <div className="mt-10 pt-5 border-t border-[#FFF8F1]/12 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#F1DFD0]/75">
           <p>
-            © {new Date().getFullYear()} STARRY. {homepageConfig.footerCopyrightText || 'All Rights Reserved.'}
+            © {new Date().getFullYear()} starry. {homepageConfig.footerCopyrightText || 'All Rights Reserved.'}
           </p>
           <div className="flex items-center gap-4">
-            <Link href="/admin" className="text-[#D8B878] hover:text-[#FFF8F1] font-medium transition-colors">
-              Admin Portal
-            </Link>
-            <span aria-hidden="true" className="text-[#F1DFD0]/30">|</span>
             <p>{homepageConfig.footerOriginNote || 'Made with ♥ in Pakistan'}</p>
           </div>
         </div>
@@ -199,7 +195,7 @@ export function Footer() {
           <div className="w-72 bg-[#FFF8F1] text-[#3B2117] border border-[#E5CEB8] rounded-xl shadow-2xl overflow-hidden">
             <div className="bg-[#462214] text-[#FFF8F1] px-4 py-3 flex items-center justify-between">
               <div>
-                <p className="text-xs font-semibold">STARRY Pakistan Concierge</p>
+                <p className="text-xs font-semibold">starry Pakistan Concierge</p>
                 <p className="text-[11px] text-[#D8B878]">WhatsApp: {conciergePhone}</p>
               </div>
               <button
@@ -219,7 +215,7 @@ export function Footer() {
                 rows={2}
                 value={waMessage}
                 onChange={(e) => setWaMessage(e.target.value)}
-                placeholder="Hi STARRY, I'd like to ask about..."
+                placeholder="Hi starry, I'd like to ask about..."
                 className="w-full p-2 text-xs bg-[#FFFFFF] border border-[#E2CDB8] rounded-lg text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
               />
               <button
@@ -236,7 +232,7 @@ export function Footer() {
         <button
           type="button"
           onClick={() => setWhatsappOpen((v) => !v)}
-          aria-label="Chat with STARRY on WhatsApp"
+          aria-label="Chat with starry on WhatsApp"
           className="w-12 h-12 rounded-full bg-[#25D366] hover:bg-[#1EB956] text-[#FFFFFF] shadow-[0_8px_20px_-4px_rgba(37,211,102,0.55)] flex items-center justify-center transition-transform duration-200 hover:scale-105 cursor-pointer"
         >
           <MessageCircle className="w-6 h-6 fill-current" />

@@ -6,7 +6,7 @@ import { ArrowRight } from 'lucide-react';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { CMS_SYNC_EVENT } from '@/lib/storefrontSync';
 import { ProductCard } from '@/components/product/ProductCard';
-import { ZarzaHero } from '@/components/home/ZarzaHero';
+import { StarryHero } from '@/components/home/StarryHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { PromoBanners } from '@/components/home/PromoBanners';
 import { TestimonialsAndNewsletter } from '@/components/home/TestimonialsAndNewsletter';
@@ -46,7 +46,7 @@ export function HomeClient({
       setFeaturedLoading(true);
 
       try {
-        const response = await fetch('/api/products?isFeatured=true&limit=8&page=1', {
+        const response = await fetch('/api/products?isFeatured=true&limit=20&page=1', {
           cache: 'no-store',
           credentials: 'same-origin',
         });
@@ -66,7 +66,7 @@ export function HomeClient({
           setFeaturedProducts(
             result.products
               .filter((product) => product.isFeatured === true && product.isActive === true)
-              .slice(0, 8)
+              .slice(0, 20)
           );
           setFeaturedError(null);
         }
@@ -247,7 +247,10 @@ export function HomeClient({
             id="featured-spotlight-heading"
             className="font-serif text-[26px] sm:text-[32px] font-semibold text-[#3B2117] text-center"
           >
-            {homepageConfig.featuredProductsTitle || 'Featured Products'}
+            {homepageConfig.featuredProductsTitle &&
+            homepageConfig.featuredProductsTitle !== 'Featured Products'
+              ? homepageConfig.featuredProductsTitle
+              : 'Featured Treasures'}
           </h2>
           <Link
             href="/featured-products"
@@ -286,7 +289,7 @@ export function HomeClient({
   return (
     <div className="bg-[#FFF8F1] text-[#3B2117]">
       {/* 3. Large Luxury Hero Banner */}
-      <ZarzaHero />
+      <StarryHero />
 
       {/* Dynamic Admin-Ordered Homepage Sections */}
       {sectionOrder.map((sectionKey, index) => (

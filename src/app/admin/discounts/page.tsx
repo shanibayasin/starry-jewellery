@@ -194,7 +194,7 @@ export default function AdminDiscountsPage() {
                   required
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="ZARZA20"
+                  placeholder="starry20"
                   className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs font-semibold uppercase text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
                 />
               </div>

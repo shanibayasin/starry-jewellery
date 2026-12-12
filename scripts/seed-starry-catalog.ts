@@ -50,11 +50,11 @@ const productNames = [
   ['Luxury Tennis Bracelet','Bracelets','Tennis Bracelets'],['Charm Link Bracelet','Bracelets','Charm Bracelets'],['Pearl Strand Bracelet','Bracelets','Pearl Bracelets'],['Gold Chain Bracelet','Bracelets','Chain Bracelets'],['Rose Gold Cuff Bracelet','Bracelets','Cuff Bracelets'],['Zircon Party Bracelet','Bracelets','Tennis Bracelets'],
   ['Traditional Mehndi Bangles','Bangles','Gold-Plated Bangles'],['Bridal Kundan Bangle Set','Bangles','Bridal Bangles'],['Stone-Studded Bangles','Bangles','Stone Bangles'],['Royal Gold Kada','Bangles','Kada'],['Daily Wear Gold Bangle Pair','Bangles','Gold-Plated Bangles'],['Emerald Bridal Kada','Bangles','Bridal Bangles'],
   ['Pearl Payal Anklets','Anklets','Pearl'],['Minimal Gold Chain Anklet','Anklets','Minimal'],['Mehndi Bell Anklets','Anklets','Mehndi'],['Pearl Nose Pin','Nose Pins','Classic'],['Crystal Bridal Nose Pin','Nose Pins','Bridal'],['Zircon Adjustable Nose Pin','Nose Pins','Adjustable'],
-  ['Eid Special Jewelry Set','Jewelry Sets','Everyday Jewelry Sets'],['Festive Pearl Jewelry Set','Jewelry Sets','Festive Jewelry Sets'],['Bridal Kundan Necklace Set','Jewelry Sets','Bridal Jewelry Sets'],['Royal Bridal Jewelry Suite','Jewelry Sets','Bridal Jewelry Sets'],['Floral Maang Tikka','Hair Jewelry','Maang Tikka'],['Pearl Hair Clip','Hair Jewelry','Hair Clips'],['Crystal Matha Patti','Hair Jewelry','Matha Patti'],['Bridal Hair Pin Set','Hair Jewelry','Bridal Hair Accessories'],['Pearl Flower Brooch','Brooches','Fashion Brooches'],['Velvet Jewelry Gift Box','Jewelry Boxes','Jewelry Storage'],['Zarza Anniversary Gift Set','Jewelry Gift Sets','Anniversary'],
+  ['Eid Special Jewelry Set','Jewelry Sets','Everyday Jewelry Sets'],['Festive Pearl Jewelry Set','Jewelry Sets','Festive Jewelry Sets'],['Bridal Kundan Necklace Set','Jewelry Sets','Bridal Jewelry Sets'],['Royal Bridal Jewelry Suite','Jewelry Sets','Bridal Jewelry Sets'],['Floral Maang Tikka','Hair Jewelry','Maang Tikka'],['Pearl Hair Clip','Hair Jewelry','Hair Clips'],['Crystal Matha Patti','Hair Jewelry','Matha Patti'],['Bridal Hair Pin Set','Hair Jewelry','Bridal Hair Accessories'],['Pearl Flower Brooch','Brooches','Fashion Brooches'],['Velvet Jewelry Gift Box','Jewelry Boxes','Jewelry Storage'],['starry Anniversary Gift Set','Jewelry Gift Sets','Anniversary'],
 ];
 
 const imageFiles = [
-  'gold_jhumka_earrings_1796227151935.jpg','diamond_gold_ring_1796227152462.jpg','gold_bangles_stack_1796227152887.jpg','hero_bridal_gold_set_1796227151793.jpg','couple_rings_gift_box_1796227154377.jpg','zarza_hero_bridal_1796748249334.jpg','zarza_hair_bow_clip_1796748249175.jpg','zarza_gift_box_1796748250198.jpg','zarza_bag_handbag_1796748248551.jpg','zarza_perfume_fragrance_1796748249650.jpg','zarza_watch_sunglasses_1796748249474.jpg','mens_signet_chain_1796227152695.jpg',
+  'gold_jhumka_earrings_1796227151935.jpg','diamond_gold_ring_1796227152462.jpg','gold_bangles_stack_1796227152887.jpg','hero_bridal_gold_set_1796227151793.jpg','couple_rings_gift_box_1796227154377.jpg','starry_hero_bridal_1796748249334.jpg','starry_hair_bow_clip_1796748249175.jpg','starry_gift_box_1796748250198.jpg','starry_bag_handbag_1796748248551.jpg','starry_perfume_fragrance_1796748249650.jpg','starry_watch_sunglasses_1796748249474.jpg','mens_signet_chain_1796227152695.jpg',
 ];
 
 function slugify(value: string) {
@@ -70,7 +70,7 @@ function categoryImage(slug: string) {
     bangles: 'gold_bangles_stack_1796227152887.jpg',
     anklets: 'couple_rings_gift_box_1796227154377.jpg',
   };
-  return `/images/${map[slug] || 'zarza_hero_bridal_1796748249334.jpg'}`;
+  return `/images/${map[slug] || 'starry_hero_bridal_1796748249334.jpg'}`;
 }
 
 async function main() {
@@ -109,7 +109,7 @@ async function main() {
       category = await CategoryModel.create({
         name: sub.name,
         slug,
-        tagline: `${sub.name} from Zarza Jewels & Accessories`,
+        tagline: `${sub.name} from starry Jewels & Accessories`,
         audience: 'Women',
         image: categoryImage(sub.parentSlug),
         subcategories: [],
@@ -119,7 +119,7 @@ async function main() {
     } else {
       await CategoryModel.updateOne({ _id: category._id }, {
         name: sub.name,
-        tagline: `${sub.name} from Zarza Jewels & Accessories`,
+        tagline: `${sub.name} from starry Jewels & Accessories`,
         parentCategorySlug: sub.parentSlug,
         isActive: true,
       });
@@ -136,7 +136,7 @@ async function main() {
       collection = await CollectionModel.create({
         name,
         slug,
-        subtitle: `${name} from Zarza`,
+        subtitle: `${name} from starry`,
         description: `Shop our curated ${name.toLowerCase()} jewelry edit.`,
         image: `/images/${imageFiles[i % imageFiles.length]}`,
         productIds: [],
@@ -147,7 +147,7 @@ async function main() {
     } else {
       await CollectionModel.updateOne({ _id: collection._id }, {
         name,
-        subtitle: `${name} from Zarza`,
+        subtitle: `${name} from starry`,
         description: `Shop our curated ${name.toLowerCase()} jewelry edit.`,
         displayOrder: i + 1,
         isActive: true,
@@ -178,7 +178,7 @@ async function main() {
     } else {
       const sourceFile = path.join(process.cwd(), 'public', 'images', imageFiles[i % imageFiles.length]);
       const buffer = await fs.readFile(sourceFile);
-      const upload = await uploadImageBufferToCloudinary(buffer, 'zarza/products');
+      const upload = await uploadImageBufferToCloudinary(buffer, 'starry/products');
       imageUrl = upload.url;
       publicId = upload.publicId;
       uploadedCount++;
@@ -195,7 +195,7 @@ async function main() {
       await createProduct({
         name,
         slug,
-        description: `${name} crafted for Zarza with premium finishing, comfortable wear and elegant Pakistani occasion styling. Presented in a keepsake gift box.`,
+        description: `${name} crafted for starry with premium finishing, comfortable wear and elegant Pakistani occasion styling. Presented in a keepsake gift box.`,
         shortDescription: `A refined ${name.toLowerCase()} for memorable everyday and occasion wear.`,
         category: categorySlug,
         gender: 'Women',
@@ -203,7 +203,7 @@ async function main() {
         price: regularPrice,
         discountPrice: salePrice,
         images: [imageUrl],
-        sku: `ZARZA-${String(i + 1).padStart(3, '0')}`,
+        sku: `starry-${String(i + 1).padStart(3, '0')}`,
         stock: 8 + (i * 3) % 42,
         material: subcategoryName.toLowerCase().includes('pearl') ? 'Freshwater pearl and gold-plated alloy' : 'Gold-plated brass, zircon and enamel',
         weight: `${8 + (i % 12)}.${i % 10} g`,
@@ -218,14 +218,14 @@ async function main() {
         isBestSeller: i % 5 === 0,
         isNewArrival: i < 14,
         isActive: true,
-        tag: i % 4 === 0 ? 'Sale' : i < 14 ? 'New' : 'Zarza',
+        tag: i % 4 === 0 ? 'Sale' : i < 14 ? 'New' : 'starry',
       });
       createdCount++;
     } else {
       await ProductModel.updateOne({ _id: existing._id }, {
         name,
         slug,
-        description: `${name} crafted for Zarza with premium finishing, comfortable wear and elegant Pakistani occasion styling. Presented in a keepsake gift box.`,
+        description: `${name} crafted for starry with premium finishing, comfortable wear and elegant Pakistani occasion styling. Presented in a keepsake gift box.`,
         shortDescription: `A refined ${name.toLowerCase()} for memorable everyday and occasion wear.`,
         price: regularPrice,
         discountPrice: salePrice,

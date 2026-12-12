@@ -18,7 +18,7 @@ import { CATEGORIES, HOME_CATEGORY_SLUGS, PRODUCTS, formatPkr } from '@/data/cat
 import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
-import { ZarzaLogo } from '@/components/ui/ZarzaLogo';
+import { StarryLogo } from '@/components/ui/StarryLogo';
 import type { Product } from '@/types/store';
 
 const MEGA_MENU_COLUMNS = [
@@ -203,10 +203,6 @@ export function Header() {
               <Link href="/contact" className="hover:text-[#D8B878] transition-colors">
                 Contact Us
               </Link>
-              <span aria-hidden="true" className="text-[#F7ECE0]/45">|</span>
-              <Link href="/admin" className="font-medium text-[#D8B878] hover:text-[#FFF8F1] transition-colors">
-                Admin
-              </Link>
             </div>
           </div>
         </div>
@@ -228,8 +224,8 @@ export function Header() {
                 {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
 
-              <Link href="/" aria-label="STARRY Women’s Jewelry Home" className="py-1">
-                <ZarzaLogo variant="dark" size="sm" />
+              <Link href="/" aria-label="starry Women’s Jewelry Home" className="py-1">
+                <StarryLogo variant="dark" size="sm" />
               </Link>
             </div>
 
@@ -444,7 +440,7 @@ export function Header() {
                     onFocus={() => setShowSuggestions(true)}
                     onBlur={() => window.setTimeout(() => setShowSuggestions(false), 180)}
                     placeholder="Search for products..."
-                    aria-label="Search STARRY products"
+                    aria-label="Search starry products"
                     className="w-full h-[36px] xl:h-[42px] pl-3.5 xl:pl-5 pr-8 xl:pr-10 text-xs xl:text-[13px] bg-[#FCF7F0] border border-[#DFC7AE] rounded-full text-[#3E1F13] placeholder:text-[#8E7161] focus:border-[#5A2E1B] focus:outline-none transition-colors"
                   />
                   <button
@@ -646,14 +642,6 @@ export function Header() {
                 >
                   <span>Shopping Cart ({cartCount})</span>
                   <ArrowRight className="w-4 h-4 text-[#7A5B4C]" />
-                </Link>
-                <Link
-                  href="/admin"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="py-3 flex items-center justify-between text-[#5A2E1B] font-semibold"
-                >
-                  <span>Admin Dashboard</span>
-                  <ArrowRight className="w-4 h-4 text-[#5A2E1B]" />
                 </Link>
               </nav>
 

@@ -317,7 +317,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
     void (async () => {
       try {
-        const response = await fetch('/api/auth/me', {
+        const response = await fetch('/api/auth/me?portal=admin', {
           cache: 'no-store',
           credentials: 'same-origin',
         });
@@ -385,7 +385,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       throw new Error(data.error || 'Invalid email or password.');
     }
 
-    const sessionResponse = await fetch('/api/auth/me', {
+    const sessionResponse = await fetch('/api/auth/me?portal=admin', {
       cache: 'no-store',
       credentials: 'same-origin',
     });
@@ -415,7 +415,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         adminEmail: sessionData.user?.email || email,
       },
     }));
-    notify('Signed in to Zarza Admin Portal.');
+    notify('Signed in to starry Admin Portal.');
   };
 
   const logout = async () => {

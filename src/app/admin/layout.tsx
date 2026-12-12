@@ -4,8 +4,12 @@ import { AdminProvider } from '@/context/AdminContext';
 import { AdminShell } from '@/components/admin/AdminShell';
 
 export const metadata: Metadata = {
-  title: 'Zarza Admin — Jewels & Accessories Dashboard',
-  description: 'Store administration portal for Zarza Jewels & Accessories.',
+  title: 'starry Admin — Jewels & Accessories Dashboard',
+  description: 'Store administration portal for starry Jewels & Accessories.',
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

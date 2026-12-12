@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -34,7 +34,6 @@ import {
 import { useAdmin } from '@/context/AdminContext';
 import { ADMIN_IMAGES, formatAdminPkr } from '@/data/adminMockData';
 import { AdminBrandLogo } from './AdminBrandLogo';
-import { AdminLoginScreen } from './AdminLoginScreen';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/admin', icon: Home },
@@ -82,6 +81,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     () => notifications.filter((n) => !n.read).length,
     [notifications]
   );
+
+  useEffect(() => {
+    if (!authReady) return;
+    if (pathname === '/admin/login') {
+      if (isAuthenticated) router.replace('/admin');
+      return;
+    }
+    if (!isAuthenticated) router.replace('/admin/login');
+  }, [authReady, isAuthenticated, pathname, router]);
 
   const searchResults = useMemo(() => {
     const q = globalSearch.trim().toLowerCase();
@@ -135,8 +143,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     return [...matchedProducts, ...matchedOrders, ...matchedCustomers];
   }, [globalSearch, products, orders, customers]);
 
+  if (pathname === '/admin/login') {
+    return children;
+  }
+
   if (!authReady || !isAuthenticated) {
-    return <AdminLoginScreen />;
+    return (
+      <div
+        role="status"
+        className="flex min-h-screen items-center justify-center bg-[#FAF4ED] px-4 text-sm text-[#7A5B4C]"
+      >
+        Verifying administrator access…
+      </div>
+    );
   }
 
   const isNavActive = (href: string) => {

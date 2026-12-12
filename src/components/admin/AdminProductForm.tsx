@@ -372,7 +372,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
 
             <div className="mt-4 pt-3 border-t border-[#F2E8DE]">
               <p className="text-[11px] font-semibold text-[#7A5B4C] mb-2">
-                Or select from Zarza Studio Library:
+                Or select from starry Studio Library:
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {PRESET_GALLERY.slice(0, 8).map((item) => {

@@ -248,7 +248,7 @@ export default function AccountPage() {
               <div className="flex flex-col items-center text-center pb-6 border-b border-[#EAD8C6]">
                 <div className="h-16 w-16 rounded-full overflow-hidden border-2 border-[#D8B878] bg-[#F1DFD0] shadow-xs">
                   <LuxuryImage
-                    src={IMAGES.zarzaHeroBridal}
+                    src={IMAGES.starryHeroBridal}
                     alt={profileName}
                     objectPosition="center top"
                   />

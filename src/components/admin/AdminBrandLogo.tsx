@@ -46,7 +46,7 @@ export function AdminBrandLogo({ variant = 'dark', size = 'md' }: AdminBrandLogo
           variant === 'light' ? 'text-[#FFF8F1]' : 'text-[#4A2314]'
         }`}
       >
-        Zarza
+        starry
       </span>
     </span>
   );

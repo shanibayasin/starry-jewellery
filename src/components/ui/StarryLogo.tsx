@@ -1,16 +1,16 @@
 'use client';
 
-interface ZarzaLogoProps {
+interface StarryLogoProps {
   variant?: 'dark' | 'light';
   showTagline?: boolean;
   size?: 'sm' | 'md' | 'lg';
 }
 
-export function ZarzaLogo({
+export function StarryLogo({
   variant = 'dark',
   showTagline = false,
   size = 'md',
-}: ZarzaLogoProps) {
+}: StarryLogoProps) {
   const isLight = variant === 'light';
   const titleColor = isLight ? 'text-[#FFF8F1]' : 'text-[#3E1F13]';
   const sizeClass =
@@ -44,7 +44,7 @@ export function ZarzaLogo({
       <span
         className={`font-serif ${sizeClass} font-semibold tracking-[0.06em] ${titleColor} -mt-0.5`}
       >
-        STARRY
+        starry
       </span>
 
       {showTagline && (

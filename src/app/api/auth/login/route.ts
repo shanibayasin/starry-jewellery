@@ -49,7 +49,10 @@ export async function POST(request: NextRequest) {
     if (!passwordMatches) {
       return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
     }
-    if (parsed.data.adminOnly && user.role !== 'admin') {
+    if (
+      (parsed.data.adminOnly && user.role !== 'admin') ||
+      (parsed.data.customerOnly && user.role !== 'customer')
+    ) {
       return NextResponse.json({ error: 'Invalid email or password.' }, { status: 401 });
     }
 

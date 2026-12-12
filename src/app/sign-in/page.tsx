@@ -1,12 +1,11 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ShieldAlert } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import type { AuthUser } from '@/types/store';
 
@@ -19,8 +18,6 @@ type SignInValues = z.infer<typeof signInSchema>;
 
 function SignInFormContent() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const unauthorized = searchParams.get('unauthorized') === '1';
   const { setAuthUser, refreshAuth, notify } = useStore();
   const [serverError, setServerError] = useState('');
 
@@ -39,7 +36,7 @@ function SignInFormContent() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, customerOnly: true }),
       });
       const data = (await res.json()) as { user?: AuthUser; error?: string };
       if (!res.ok || !data.user) {
@@ -50,7 +47,7 @@ function SignInFormContent() {
       setAuthUser(data.user);
       await refreshAuth();
       notify(`Welcome back, ${data.user.name}.`);
-      router.push(data.user.role === 'admin' ? '/admin' : '/shop');
+      router.push('/shop');
     } catch {
       setServerError('Network error while signing in. Please try again.');
     }
@@ -70,13 +67,6 @@ function SignInFormContent() {
             Access your saved pieces, order history, and account portal.
           </p>
         </div>
-
-        {unauthorized && (
-          <div className="p-3.5 bg-[#EDE5D8] border border-[#D97706]/35 rounded-sm flex items-start gap-2.5 text-xs text-[#171411]">
-            <ShieldAlert className="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
-            <span>Administrator privileges are required to access the Admin Dashboard.</span>
-          </div>
-        )}
 
         {serverError && (
           <div className="p-3.5 bg-red-50 border border-red-200 rounded-sm text-xs text-red-800">
@@ -128,15 +118,9 @@ function SignInFormContent() {
 
         <div className="space-y-2 text-center text-xs text-[#77716A]">
           <p>
-            New to STARRY Jewels &amp; Accessories?{' '}
+            New to starry Jewels &amp; Accessories?{' '}
             <Link href="/sign-up" className="font-semibold text-[#171411] hover:text-[#D97706]">
               Create an Account
-            </Link>
-          </p>
-          <p>
-            Managing the store?{' '}
-            <Link href="/admin" className="font-semibold text-[#D97706] hover:underline">
-              Open Admin Portal
             </Link>
           </p>
         </div>
@@ -146,9 +130,5 @@ function SignInFormContent() {
 }
 
 export default function SignInPage() {
-  return (
-    <Suspense fallback={<div className="min-h-[80vh] bg-[#F8F5EF]" />}>
-      <SignInFormContent />
-    </Suspense>
-  );
+  return <SignInFormContent />;
 }

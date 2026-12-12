@@ -186,7 +186,7 @@ export function AdminLoginScreen() {
       </div>
 
       <p className="relative z-10 mt-6 text-xs text-[#7A5B4C]">
-        © 2025 Zarza. All rights reserved.
+        © 2025 starry. All rights reserved.
       </p>
 
       {/* Forgot Password Modal */}

@@ -14,7 +14,7 @@ export default function CategoriesPage() {
       <div className="bg-[#FDF3E7] border-b border-[#EAD8C6] py-10">
         <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9A7138]">
-            STARRY Directory
+            starry Directory
           </p>
           <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#3B2117]">
             Explore All Categories

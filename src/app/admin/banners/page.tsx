@@ -127,7 +127,7 @@ export default function AdminBannersPage() {
                 openConfirm({
                   title: 'Reset Storefront Defaults',
                   message:
-                    'Restore all storefront banners, categories, collections, products, and homepage settings back to initial Zarza defaults?',
+                    'Restore all storefront banners, categories, collections, products, and homepage settings back to initial starry defaults?',
                   confirmLabel: 'Reset Defaults',
                   onConfirm: () => resetStorefrontDefaults(),
                 })

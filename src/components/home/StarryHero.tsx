@@ -24,7 +24,7 @@ function splitHeadline(headline: string): { scriptTitle: string; serifTitle: str
   return { scriptTitle: headline || 'Timeless Elegance', serifTitle: 'in Every Detail' };
 }
 
-export function ZarzaHero() {
+export function StarryHero() {
   const { homepageConfig } = useStorefrontCms();
   const [slideIndex, setSlideIndex] = useState(0);
 
@@ -35,7 +35,7 @@ export function ZarzaHero() {
         const { scriptTitle, serifTitle } = splitHeadline(b.title);
         return {
           id: b.id,
-          image: b.image || IMAGES.zarzaHeroBridal,
+          image: b.image || IMAGES.starryHeroBridal,
           alt: b.title,
           scriptTitle,
           serifTitle,
@@ -48,8 +48,8 @@ export function ZarzaHero() {
     return [
       {
         id: 'fallback',
-        image: IMAGES.zarzaHeroBridal,
-        alt: 'STARRY Women’s Jewelry Bridal Collection',
+        image: IMAGES.starryHeroBridal,
+        alt: 'starry Women’s Jewelry Bridal Collection',
         scriptTitle: 'Timeless Elegance',
         serifTitle: 'in Every Detail',
         subtitle: 'Women’s Jewelry  •  Bridal Sets  •  Pearl  •  Gold',

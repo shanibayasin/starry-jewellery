@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { CATEGORIES, PRODUCTS, getDiscountPercent } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
+import { normalizeStarryBrand } from '@/lib/brand';
 import {
   getActiveWomensJewelryCategorySlugs,
   isWomensJewelryCategorySlug,
@@ -88,7 +89,9 @@ export function normalizeStaticProduct(
 export function mapProductDoc(
   doc: IProduct | (Record<string, unknown> & { _id: unknown })
 ): Product {
-  const rawImages = Array.isArray(doc.images) ? doc.images.map(String) : [];
+  const rawImages = Array.isArray(doc.images)
+    ? doc.images.map((image) => normalizeStarryBrand(String(image)))
+    : [];
   const price = Number(doc.price ?? 0);
   const discountPrice =
     doc.discountPrice !== null && doc.discountPrice !== undefined
@@ -106,14 +109,14 @@ export function mapProductDoc(
   return {
     id: String(doc._id),
     slug: String(doc.slug),
-    name: String(doc.name),
+    name: normalizeStarryBrand(String(doc.name)),
     category: categorySlug,
     categoryId: doc.category ? String(doc.category) : undefined,
-    categoryLabel: String(doc.categoryLabel || categorySlug),
+    categoryLabel: normalizeStarryBrand(String(doc.categoryLabel || categorySlug)),
     secondaryCategories: Array.isArray(doc.secondaryCategories)
       ? doc.secondaryCategories.map(String)
       : [],
-    subcategory: String(doc.subcategory || ''),
+    subcategory: normalizeStarryBrand(String(doc.subcategory || '')),
     colors: Array.isArray(doc.colors) ? doc.colors.map(String) : [],
     occasions: Array.isArray(doc.occasions) ? doc.occasions.map(String) : [],
     cloudinaryPublicIds: Array.isArray(doc.cloudinaryPublicIds)
@@ -149,9 +152,9 @@ export function mapProductDoc(
         ? doc.sizeOptions.map(String)
         : ['Standard'],
     shortDescription:
-      String(doc.shortDescription || '').trim() ||
-      String(doc.description || '').slice(0, 150),
-    description: String(doc.description || ''),
+      normalizeStarryBrand(String(doc.shortDescription || '')).trim() ||
+      normalizeStarryBrand(String(doc.description || '')).slice(0, 150),
+    description: normalizeStarryBrand(String(doc.description || '')),
     craftsmanshipNotes: Array.isArray(doc.craftsmanshipNotes)
       ? doc.craftsmanshipNotes.map(String)
       : [],
@@ -162,7 +165,7 @@ export function mapProductDoc(
     isNewArrival: Boolean(doc.isNewArrival),
     inStock: stock > 0,
     isActive: doc.isActive !== false,
-    tag: (doc.tag as string | undefined) || undefined,
+    tag: doc.tag ? normalizeStarryBrand(String(doc.tag)) : undefined,
     createdAt: doc.createdAt ? new Date(String(doc.createdAt)).toISOString() : undefined,
     updatedAt: doc.updatedAt ? new Date(String(doc.updatedAt)).toISOString() : undefined,
   };

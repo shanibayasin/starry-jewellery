@@ -242,7 +242,10 @@ export default function AdminSettingsPage() {
                           onClick={() =>
                             setDraft((prev) => ({
                               ...prev,
-                              general: { ...prev.general, logoUrl: '/images/zarza_logo_banner.jpg' },
+                              general: {
+                                ...prev.general,
+                                logoUrl: '/images/starry_hero_bridal_1796748249334.jpg',
+                              },
                             }))
                           }
                           className="rounded-xl border border-[#E4D5C7] bg-white px-3 py-1.5 text-xs font-semibold text-[#5A3E31] hover:bg-[#FAF4ED] cursor-pointer"

@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { CATEGORIES, PRODUCTS } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
+import { normalizeStarryBrand } from '@/lib/brand';
 import {
   isWomensJewelryCategorySlug,
   WOMENS_JEWELRY_CATEGORY_SLUGS,
@@ -22,17 +23,17 @@ export function mapCategoryDoc(
   return {
     id: String(doc._id),
     slug: String(doc.slug),
-    name: String(doc.name),
-    tagline: String(doc.tagline),
+    name: normalizeStarryBrand(String(doc.name)),
+    tagline: normalizeStarryBrand(String(doc.tagline)),
     audience: (doc.audience as CategoryInfo['audience']) ?? 'Women',
     parentCategorySlug: parentSlug,
     parentCategory: parentMeta
       ? { slug: parentMeta.slug, name: parentMeta.name }
       : undefined,
-    image: String(doc.image),
+    image: normalizeStarryBrand(String(doc.image)),
     imagePosition: (doc.imagePosition as string | undefined) ?? 'center center',
       subcategories: Array.isArray(doc.subcategories)
-        ? doc.subcategories.map(String)
+        ? doc.subcategories.map((subcategory) => normalizeStarryBrand(String(subcategory)))
         : [],
     isActive: doc.isActive !== false,
     productCount,

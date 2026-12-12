@@ -20,7 +20,6 @@ interface StoreContextValue {
   toasts: ToastMessage[];
   user: AuthUser | null;
   authLoading: boolean;
-  adminExists: boolean;
   addToCart: (
     product: Product,
     options?: { purity?: string; size?: string; quantity?: number; openDrawer?: boolean }
@@ -57,7 +56,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [adminExists, setAdminExists] = useState(true);
 
   const notify = useCallback((text: string) => {
     const id = Date.now() + Math.floor(Math.random() * 1000);
@@ -76,10 +74,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (res.ok) {
         const data = (await res.json()) as {
           user: AuthUser | null;
-          adminExists?: boolean;
         };
         setUser(data.user ?? null);
-        setAdminExists(Boolean(data.adminExists));
 
         if (data.user) {
           const wRes = await fetch('/api/wishlist', { cache: 'no-store' });
@@ -238,7 +234,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const logout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     setUser(null);
-    notify('You have signed out of your STARRY account.');
+    notify('You have signed out of your starry account.');
   };
 
   const cartCount = useMemo(
@@ -264,7 +260,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         toasts,
         user,
         authLoading,
-        adminExists,
         addToCart,
         updateCartQuantity,
         removeFromCart,

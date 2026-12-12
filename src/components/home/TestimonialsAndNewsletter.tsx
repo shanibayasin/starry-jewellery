@@ -163,7 +163,7 @@ export function TestimonialsAndNewsletter({ reviews }: TestimonialsAndNewsletter
                 {subscribed ? (
                   <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FFF8F1] border border-[#D8B878] text-xs font-semibold text-[#3B2117]">
                     <Check className="w-4 h-4 text-[#5A2E1B]" />
-                    <span>Thank you for subscribing to STARRY Jewels &amp; Accessories!</span>
+                    <span>Thank you for subscribing to starry Jewels &amp; Accessories!</span>
                   </div>
                 ) : (
                   <form

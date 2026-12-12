@@ -56,7 +56,7 @@ export default function SignUpPage() {
 
       setAuthUser(data.user);
       await refreshAuth();
-      notify(`Welcome to STARRY Women’s Jewelry, ${data.user.name}.`);
+      notify(`Welcome to starry Women’s Jewelry, ${data.user.name}.`);
       router.push('/shop');
     } catch {
       setServerError('Network error while creating your account.');
@@ -68,7 +68,7 @@ export default function SignUpPage() {
       <div className="w-full max-w-md bg-[#FFFFFF] border border-[#171411]/10 rounded-sm p-8 sm:p-10 space-y-6">
         <div className="space-y-2 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5A2E1B]">
-            STARRY Membership
+            starry Membership
           </p>
           <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#171411]">
             Create Account

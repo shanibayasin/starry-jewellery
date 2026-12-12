@@ -206,7 +206,7 @@ export default function ProductDetailsPage() {
       <div className="bg-[#FFF8F1] min-h-screen py-20 px-4 text-center space-y-5">
         <h1 className="font-serif text-4xl font-semibold text-[#3B2117]">Piece Not Found</h1>
         <p className="text-sm text-[#7A5B4C]">
-          This piece may have moved or sold out. Explore our current STARRY collection.
+          This piece may have moved or sold out. Explore our current starry collection.
         </p>
         <Link
           href="/shop"

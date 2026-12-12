@@ -579,7 +579,7 @@ export default function AdminDashboardPage() {
                   aria-label="Revenue trend chart"
                 >
                   <defs>
-                    <linearGradient id="zarzaRevFill" x1="0" y1="0" x2="0" y2="1">
+                    <linearGradient id="starryRevFill" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor="#D8B878" stopOpacity="0.48" />
                       <stop offset="100%" stopColor="#FFF8F1" stopOpacity="0.02" />
                     </linearGradient>
@@ -614,7 +614,7 @@ export default function AdminDashboardPage() {
                     );
                   })}
 
-                  <path d={chartGeometry.areaPath} fill="url(#zarzaRevFill)" />
+                  <path d={chartGeometry.areaPath} fill="url(#starryRevFill)" />
                   <path
                     d={chartGeometry.linePath}
                     fill="none"

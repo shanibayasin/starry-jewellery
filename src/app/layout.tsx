@@ -25,13 +25,13 @@ const alexBrush = Alex_Brush({
 });
 
 export const metadata: Metadata = {
-  title: 'STARRY Women’s Jewelry — Timeless Elegance in Every Detail',
+  title: 'starry Women’s Jewelry — Timeless Elegance in Every Detail',
   description:
-    'Discover STARRY women’s jewelry: Pakistani bridal sets, pearl jhumkas, necklaces, rings, bangles, and hand-finished everyday pieces.',
+    'Discover starry women’s jewelry: Pakistani bridal sets, pearl jhumkas, necklaces, rings, bangles, and hand-finished everyday pieces.',
   openGraph: {
-    title: 'STARRY Women’s Jewelry — Timeless Elegance in Every Detail',
+    title: 'starry Women’s Jewelry — Timeless Elegance in Every Detail',
     description:
-      'Discover STARRY women’s jewelry: Pakistani bridal sets, pearl jhumkas, necklaces, rings, bangles, and hand-finished everyday pieces.',
+      'Discover starry women’s jewelry: Pakistani bridal sets, pearl jhumkas, necklaces, rings, bangles, and hand-finished everyday pieces.',
     type: 'website',
   },
   twitter: {

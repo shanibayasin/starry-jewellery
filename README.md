@@ -25,6 +25,13 @@ If you cannot sign in to the existing administrator account, run `npm run admin:
 in an interactive terminal. The command confirms the existing admin email, prompts for a new
 password without echoing it, stores only a bcrypt hash, and invalidates existing sessions.
 
+## Admin dashboard access
+
+The private dashboard is available at `/admin`; unauthenticated visitors are redirected to
+`/admin/login`. Provision the initial administrator from a trusted project terminal by setting
+`ADMIN_EMAIL` and an `ADMIN_PASSWORD` of at least 20 characters in `.env.local`, then run
+`npm run admin:provision`. Storefront sign-in is reserved for customer accounts.
+
 ## Featured products
 
 Administrators can feature active women’s jewelry from **Admin → Products**. The featured flag is

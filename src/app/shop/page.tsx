@@ -539,7 +539,7 @@ function ShopContent() {
                   No pieces matched your filters
                 </h2>
                 <p className="text-sm text-[#7A5B4C] max-w-md mx-auto">
-                  Try widening your price range or clearing a category filter to discover more STARRY pieces.
+                  Try widening your price range or clearing a category filter to discover more starry pieces.
                 </p>
                 <button
                   type="button"
@@ -596,7 +596,7 @@ export default function ShopPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#FFF8F1] flex items-center justify-center text-sm text-[#7A5B4C]">
-          Loading STARRY Jewels &amp; Accessories catalog...
+          Loading starry Jewels &amp; Accessories catalog...
         </div>
       }
     >
