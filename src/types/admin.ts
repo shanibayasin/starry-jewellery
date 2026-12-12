@@ -14,6 +14,7 @@ export interface AdminProduct {
   sku: string;
   category: string;
   categorySlug?: string;
+  collectionSlug?: string;
   gender?: string;
   subcategory: string;
   description: string;

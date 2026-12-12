@@ -26,7 +26,7 @@ export interface ProductQueryParams {
   featured?: boolean;
   isFeatured?: boolean;
   isNewArrival?: boolean;
-  sort?: 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'best-selling';
+  sort?: 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'best-selling' | 'discount-desc';
   page?: number;
   limit?: number;
   includeInactive?: boolean;
@@ -247,6 +247,11 @@ function queryStaticProducts(params: ProductQueryParams): {
         return b.pricePkr - a.pricePkr;
       case 'best-selling':
         return b.salesRank - a.salesRank;
+      case 'discount-desc':
+        return (
+          (getDiscountPercent(b.pricePkr, b.oldPricePkr) ?? 0) -
+          (getDiscountPercent(a.pricePkr, a.oldPricePkr) ?? 0)
+        );
       case 'featured':
       default:
         return Number(b.featured) - Number(a.featured) || b.salesRank - a.salesRank;
@@ -375,6 +380,7 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
     'price-asc': { effectivePrice: 1 },
     'price-desc': { effectivePrice: -1 },
     'best-selling': { salesRank: -1, createdAt: -1 },
+    'discount-desc': { discountPercent: -1, createdAt: -1 },
     featured: { featured: -1, salesRank: -1, createdAt: -1 },
   };
   const sortSpec = sortMap[params.sort || 'featured'] || sortMap.featured;
@@ -415,7 +421,9 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
 
   if (params.discount === 'discounted') {
     pipeline.push({ $match: { $expr: { $lt: ['$effectivePrice', '$price'] } } });
-  } else if (params.discount === '10-plus') {
+  }
+
+  if (params.discount === '10-plus' || params.sort === 'discount-desc') {
     pipeline.push({
       $addFields: {
         discountPercent: {
@@ -431,6 +439,9 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
         },
       },
     });
+  }
+
+  if (params.discount === '10-plus') {
     pipeline.push({ $match: { discountPercent: { $gte: 10 } } });
   }
 

@@ -109,6 +109,7 @@ function toAdminProduct(product: StoreProduct): AdminProduct {
     sku: product.sku,
     category: product.categoryLabel || product.category,
     categorySlug: product.category,
+    collectionSlug: product.collection,
     gender: product.gender,
     subcategory: product.subcategory ?? '',
     description: product.description,
@@ -460,6 +461,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         description: input.description,
         shortDescription: input.description.slice(0, 150),
         category: categorySlug,
+        collectionSlug: input.collectionSlug,
         gender: 'Women',
         productType,
         price: input.price,
@@ -508,6 +510,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...(typeof updates.slug === 'string' ? { slug: updates.slug } : {}),
         ...(typeof updates.description === 'string' ? { description: updates.description } : {}),
         ...(categorySlug ? { category: categorySlug } : {}),
+        ...(typeof updates.collectionSlug === 'string'
+          ? { collectionSlug: updates.collectionSlug }
+          : {}),
         ...(typeof updates.price === 'number' ? { price: updates.price } : {}),
         ...(updates.salePrice !== undefined ? { discountPrice: updates.salePrice } : {}),
         ...(Array.isArray(updates.images) ? { images: updates.images } : {}),

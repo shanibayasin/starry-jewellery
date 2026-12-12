@@ -357,10 +357,10 @@ export default function AdminBannersPage() {
                   />
                   <input
                     type="text"
-                    value={promo.ctaLink}
-                    onChange={(e) => updatePromo(idx, 'ctaLink', e.target.value)}
-                    placeholder="URL"
-                    className="w-full rounded-xl border border-[#E4D5C7] bg-white px-2.5 py-1.5 text-xs text-[#3B2117]"
+                    value={idx === 0 ? '/collections/bridal' : '/sale'}
+                    aria-label={`${promo.title} destination`}
+                    readOnly
+                    className="w-full rounded-xl border border-[#E4D5C7] bg-[#F5ECE2] px-2.5 py-1.5 text-xs text-[#5A3E31]"
                   />
                 </div>
               </div>

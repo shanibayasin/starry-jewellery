@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
@@ -17,12 +17,14 @@ interface HomeClientProps {
   products: Product[];
   categories: CategoryInfo[];
   reviews: ReviewItem[];
+  maxDiscountPercent: number;
 }
 
 export function HomeClient({
   products,
   categories,
   reviews,
+  maxDiscountPercent,
 }: HomeClientProps) {
   const {
     hydrated,
@@ -180,7 +182,7 @@ export function HomeClient({
         );
 
       case 'promoBanners':
-        return <PromoBanners key="promoBanners" />;
+        return <PromoBanners key="promoBanners" maxDiscountPercent={maxDiscountPercent} />;
 
       case 'bestSellers':
         if (hydrated && !homepageConfig.showBestSellers) return null;
@@ -233,55 +235,70 @@ export function HomeClient({
     }
   };
 
+  const renderFeaturedProducts = () => (
+    <section
+      key="featuredProducts"
+      aria-labelledby="featured-spotlight-heading"
+      className="py-8 lg:py-10"
+    >
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative flex items-center justify-center mb-6">
+          <h2
+            id="featured-spotlight-heading"
+            className="font-serif text-[26px] sm:text-[32px] font-semibold text-[#3B2117] text-center"
+          >
+            {homepageConfig.featuredProductsTitle || 'Featured Products'}
+          </h2>
+          <Link
+            href="/featured-products"
+            className="absolute right-0 inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[#5A2E1B] hover:text-[#3B2117] transition-colors whitespace-nowrap"
+          >
+            <span>View All</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+        {featuredLoading ? (
+          <p className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#7A5B4C]">
+            Loading featured products…
+          </p>
+        ) : featuredError ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#8B3027]"
+          >
+            Featured products could not be loaded. {featuredError}
+          </p>
+        ) : featuredProducts.length > 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+            {featuredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} showBadge />
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#7A5B4C]">
+            Our featured collection is being curated. Please check back soon.
+          </p>
+        )}
+      </div>
+    </section>
+  );
+
   return (
     <div className="bg-[#FFF8F1] text-[#3B2117]">
       {/* 3. Large Luxury Hero Banner */}
       <ZarzaHero />
 
       {/* Dynamic Admin-Ordered Homepage Sections */}
-      {sectionOrder.map((sectionKey) => renderSection(sectionKey))}
-
-      <section aria-labelledby="featured-spotlight-heading" className="py-8 lg:py-10">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative flex items-center justify-center mb-6">
-            <h2
-              id="featured-spotlight-heading"
-              className="font-serif text-[26px] sm:text-[32px] font-semibold text-[#3B2117] text-center"
-            >
-              {homepageConfig.featuredProductsTitle || 'Featured Products'}
-            </h2>
-            <Link
-              href="/featured-products"
-              className="absolute right-0 inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[#5A2E1B] hover:text-[#3B2117] transition-colors whitespace-nowrap"
-            >
-              <span>View All</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-          {featuredLoading ? (
-            <p className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#7A5B4C]">
-              Loading featured products…
-            </p>
-          ) : featuredError ? (
-            <p
-              role="alert"
-              className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#8B3027]"
-            >
-              Featured products could not be loaded. {featuredError}
-            </p>
-          ) : featuredProducts.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
-              {featuredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} showBadge />
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#7A5B4C]">
-              Our featured collection is being curated. Please check back soon.
-            </p>
-          )}
-        </div>
-      </section>
+      {sectionOrder.map((sectionKey, index) => (
+        <Fragment key={`${sectionKey}-${index}`}>
+          {renderSection(sectionKey)}
+          {sectionKey === 'newArrivals' &&
+          sectionOrder.indexOf('newArrivals') === index
+            ? renderFeaturedProducts()
+            : null}
+        </Fragment>
+      ))}
+      {!sectionOrder.includes('newArrivals') && renderFeaturedProducts()}
     </div>
   );
 }

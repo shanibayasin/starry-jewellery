@@ -31,7 +31,7 @@ function slugify(value: string): string {
 
 export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
   const router = useRouter();
-  const { categories, addProduct, updateProduct, notify } = useAdmin();
+  const { categories, collections, addProduct, updateProduct, notify } = useAdmin();
   const isEditing = Boolean(existingProduct);
   const productCategories = useMemo(
     () =>
@@ -75,6 +75,9 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
   );
   const [stock, setStock] = useState(
     existingProduct ? String(existingProduct.stock) : '25'
+  );
+  const [collectionSlug, setCollectionSlug] = useState(
+    existingProduct?.collectionSlug ?? 'everyday-fine-gold'
   );
   const [variations, setVariations] = useState<AdminProductVariation[]>(
     existingProduct?.variations?.length
@@ -196,7 +199,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const numericPrice = Number(price);
-    const numericSale = salePrice.trim() ? Number(salePrice) : null;
+    const numericSale = onSale && salePrice.trim() ? Number(salePrice) : null;
     const numericStock = Number(stock);
 
     if (!name.trim()) {
@@ -213,6 +216,10 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
     }
     if (numericSale !== null && (Number.isNaN(numericSale) || numericSale >= numericPrice)) {
       setError('Sale price must be lower than regular price.');
+      return;
+    }
+    if (onSale && (numericSale === null || numericSale <= 0)) {
+      setError('Enter a sale price lower than the regular price to publish this product on sale.');
       return;
     }
     if (Number.isNaN(numericStock) || numericStock < 0) {
@@ -235,11 +242,12 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
       slug: slug.trim() || slugify(name),
       sku: sku.trim().toUpperCase(),
       category,
+      collectionSlug,
       subcategory: subcategory.trim(),
       description: description.trim(),
       images: images.length > 0 ? images : [ADMIN_IMAGES.jhumka],
       price: Math.round(numericPrice),
-      salePrice: numericSale !== null ? Math.round(numericSale) : null,
+      salePrice: onSale && numericSale !== null ? Math.round(numericSale) : null,
       stock: Math.floor(numericStock),
       sizes: parsedSizes.length > 0 ? parsedSizes : ['Standard'],
       colors: parsedColors.length > 0 ? parsedColors : ['Champagne Gold'],
@@ -250,7 +258,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
       featured,
       bestSeller,
       newArrival,
-      onSale: onSale || (numericSale !== null && numericSale < numericPrice),
+      onSale,
       status,
     };
 
@@ -434,11 +442,42 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
                   type="number"
                   min={0}
                   value={salePrice}
-                  onChange={(e) => setSalePrice(e.target.value)}
+                  onChange={(e) => {
+                    setSalePrice(e.target.value);
+                    if (e.target.value.trim()) setOnSale(true);
+                  }}
                   placeholder="2499"
                   className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-sm text-[#3B2117] tabular-nums focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
                 />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                Collection
+              </label>
+              <select
+                value={collectionSlug}
+                onChange={(e) => setCollectionSlug(e.target.value)}
+                className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+              >
+                {[...new Map([
+                  { slug: 'everyday-fine-gold', name: 'Everyday Fine Gold' },
+                  { slug: 'bridal-atelier', name: 'Bridal Collection' },
+                  { slug: 'royal-heritage-kundan', name: 'Royal Heritage Kundan' },
+                  ...collections.map((item) => ({ slug: item.slug, name: item.name })),
+                  ...(collectionSlug && !collections.some((item) => item.slug === collectionSlug)
+                    ? [{ slug: collectionSlug, name: collectionSlug }]
+                    : []),
+                ].map((item) => [item.slug, item])).values()].map((item) => (
+                  <option key={item.slug} value={item.slug}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+              <p className="mt-1 text-[11px] text-[#7A5B4C]">
+                Assign products to the Bridal Collection here.
+              </p>
             </div>
 
             <div>
@@ -487,7 +526,14 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
                 { label: 'Featured Product', checked: featured, onChange: setFeatured },
                 { label: 'Best Seller', checked: bestSeller, onChange: setBestSeller },
                 { label: 'New Arrival', checked: newArrival, onChange: setNewArrival },
-                { label: 'Sale Product', checked: onSale, onChange: setOnSale },
+                {
+                  label: 'Sale Product',
+                  checked: onSale,
+                  onChange: (enabled: boolean) => {
+                    setOnSale(enabled);
+                    if (!enabled) setSalePrice('');
+                  },
+                },
               ].map((toggle) => (
                 <div
                   key={toggle.label}

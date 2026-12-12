@@ -1,4 +1,4 @@
-import { CUSTOMER_REVIEWS } from '@/data/catalog';
+import { CUSTOMER_REVIEWS, getDiscountPercent } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
 import { getActiveWomensJewelryCategorySlugs } from '@/lib/catalogRules';
 import { ReviewModel } from '@/models/Review';
@@ -12,10 +12,18 @@ import type { ReviewItem } from '@/types/store';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [{ products }, { categories }] = await Promise.all([
+  const [{ products }, { categories }, saleProducts] = await Promise.all([
     listProducts({ limit: 50, sort: 'featured' }),
     listCategories(),
+    listProducts({ discount: 'discounted', sort: 'discount-desc', limit: 1 }),
   ]);
+  const maxDiscountPercent =
+    saleProducts.source === 'mongodb' && saleProducts.products[0]
+      ? getDiscountPercent(
+          saleProducts.products[0].pricePkr,
+          saleProducts.products[0].oldPricePkr
+        ) ?? 0
+      : 0;
 
   let reviews: ReviewItem[] = CUSTOMER_REVIEWS;
   if (isMongoConfigured()) {
@@ -59,6 +67,7 @@ export default async function HomePage() {
       products={products}
       categories={categories}
       reviews={reviews}
+      maxDiscountPercent={maxDiscountPercent}
     />
   );
 }

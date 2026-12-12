@@ -44,7 +44,8 @@ export async function GET(request: NextRequest) {
           | 'newest'
           | 'price-asc'
           | 'price-desc'
-          | 'best-selling') ?? 'featured',
+          | 'best-selling'
+          | 'discount-desc') ?? 'featured',
       page: Number.isFinite(page) ? page : 1,
       limit: Number.isFinite(limit) ? limit : 24,
       includeInactive,
