@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Heart, ShoppingBag, Star, X, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Heart, Minus, Plus, ShoppingBag, Star, X } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { formatPkr, getDiscountPercent } from '@/data/catalog';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
@@ -18,11 +18,15 @@ export function QuickViewModal() {
 
   const [selectedPurity, setSelectedPurity] = useState('');
   const [selectedSize, setSelectedSize] = useState('');
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
     if (quickViewProduct) {
       setSelectedPurity(quickViewProduct.purityOptions[0] ?? '22K Yellow Gold');
       setSelectedSize(quickViewProduct.sizeOptions[0] ?? 'Standard');
+      setSelectedImageIndex(0);
+      setQuantity(1);
     }
   }, [quickViewProduct]);
 
@@ -30,6 +34,14 @@ export function QuickViewModal() {
 
   const wishlisted = isWishlisted(quickViewProduct.id);
   const discount = getDiscountPercent(quickViewProduct.pricePkr, quickViewProduct.oldPricePkr);
+  const productImages = [
+    ...new Set(
+      [quickViewProduct.image, ...quickViewProduct.gallery, ...quickViewProduct.images].filter(
+        Boolean
+      )
+    ),
+  ];
+  const selectedImage = productImages[selectedImageIndex] ?? quickViewProduct.image;
 
   return (
     <div
@@ -40,7 +52,7 @@ export function QuickViewModal() {
       onClick={() => setQuickViewProduct(null)}
     >
       <div
-        className="relative w-full max-w-3xl bg-[#FFF8F1] border border-[#EAD8C6] rounded-2xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2"
+        className="relative w-full max-w-3xl max-h-[calc(100dvh-2rem)] bg-[#FFF8F1] border border-[#EAD8C6] rounded-2xl shadow-2xl overflow-y-auto grid grid-cols-1 md:grid-cols-2"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -52,12 +64,53 @@ export function QuickViewModal() {
           <X className="w-4 h-4" />
         </button>
 
-        <div className="aspect-[4/3] md:aspect-auto md:h-full bg-[#F1DFD0]">
+        <div className="relative aspect-[4/3] md:aspect-auto md:min-h-[30rem] md:h-full bg-[#F1DFD0]">
           <LuxuryImage
-            src={quickViewProduct.image}
-            alt={quickViewProduct.name}
+            key={selectedImage}
+            src={selectedImage}
+            alt={`${quickViewProduct.name} image ${selectedImageIndex + 1}`}
             objectPosition={quickViewProduct.imagePosition ?? 'center center'}
           />
+          {productImages.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedImageIndex(
+                    (selectedImageIndex - 1 + productImages.length) % productImages.length
+                  )
+                }
+                aria-label="Show previous product image"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#FFF8F1]/90 text-[#3B2117] hover:bg-[#5A2E1B] hover:text-[#FFF8F1] flex items-center justify-center shadow-sm transition-colors cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedImageIndex((selectedImageIndex + 1) % productImages.length)
+                }
+                aria-label="Show next product image"
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#FFF8F1]/90 text-[#3B2117] hover:bg-[#5A2E1B] hover:text-[#FFF8F1] flex items-center justify-center shadow-sm transition-colors cursor-pointer"
+              >
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5">
+                {productImages.map((image, index) => (
+                  <button
+                    key={image}
+                    type="button"
+                    onClick={() => setSelectedImageIndex(index)}
+                    aria-label={`Show product image ${index + 1}`}
+                    aria-current={selectedImageIndex === index}
+                    className={`h-1.5 rounded-full transition-all ${
+                      selectedImageIndex === index ? 'w-5 bg-[#5A2E1B]' : 'w-1.5 bg-[#5A2E1B]/40'
+                    }`}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         <div className="p-6 sm:p-8 flex flex-col justify-between gap-5">
@@ -143,6 +196,31 @@ export function QuickViewModal() {
           </div>
 
           <div className="space-y-3 pt-2 border-t border-[#EAD8C6]">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#3B2117]">Quantity</span>
+              <div className="inline-flex items-center gap-3 rounded-full border border-[#EAD8C6] bg-white px-2 py-1">
+                <button
+                  type="button"
+                  onClick={() => setQuantity((current) => Math.max(1, current - 1))}
+                  aria-label="Decrease quantity"
+                  disabled={quantity <= 1}
+                  className="w-7 h-7 rounded-full text-[#5A2E1B] hover:bg-[#F1DFD0] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <span aria-live="polite" className="min-w-4 text-center text-sm tabular-nums">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setQuantity((current) => current + 1)}
+                  aria-label="Increase quantity"
+                  className="w-7 h-7 rounded-full text-[#5A2E1B] hover:bg-[#F1DFD0] flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
@@ -150,6 +228,7 @@ export function QuickViewModal() {
                   addToCart(quickViewProduct, {
                     purity: selectedPurity,
                     size: selectedSize,
+                    quantity,
                   });
                   setQuickViewProduct(null);
                 }}

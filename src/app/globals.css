@@ -108,6 +108,54 @@
   display: none;
 }
 
+.product-card-primary-image,
+.product-card-secondary-image {
+  transition:
+    opacity 400ms ease,
+    transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.product-card-secondary-image {
+  opacity: 0;
+}
+
+.product-card-actions {
+  transition:
+    opacity 350ms ease,
+    transform 350ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .product-card-actions {
+    opacity: 0;
+    transform: translateY(0.5rem);
+    pointer-events: none;
+  }
+
+  .product-card-media:hover .product-card-actions,
+  .product-card-media:focus-within .product-card-actions {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+
+  .product-card-media:hover .product-card-primary-image,
+  .product-card-media:focus-within .product-card-primary-image {
+    transform: scale(1.04);
+  }
+
+  .product-card-media--has-secondary:hover .product-card-primary-image,
+  .product-card-media--has-secondary:focus-within .product-card-primary-image {
+    opacity: 0;
+  }
+
+  .product-card-media--has-secondary:hover .product-card-secondary-image,
+  .product-card-media--has-secondary:focus-within .product-card-secondary-image {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

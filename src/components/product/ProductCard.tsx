@@ -10,6 +10,7 @@ import { LuxuryImage } from '@/components/ui/LuxuryImage';
 interface ProductCardProps {
   product: Product;
   showBadge?: boolean;
+  mobileHidden?: boolean;
 }
 
 const BADGE_STYLES: Record<'New' | 'Hot' | 'Sale', string> = {
@@ -18,10 +19,13 @@ const BADGE_STYLES: Record<'New' | 'Hot' | 'Sale', string> = {
   Sale: 'bg-[#B9382C] text-[#FFFFFF]',
 };
 
-export function ProductCard({ product, showBadge = true }: ProductCardProps) {
+export function ProductCard({ product, showBadge = true, mobileHidden = false }: ProductCardProps) {
   const { addToCart, toggleWishlist, isWishlisted, setQuickViewProduct } = useStore();
   const wishlisted = isWishlisted(product.id) || isWishlisted(product.slug);
   const discount = getDiscountPercent(product.pricePkr, product.oldPricePkr);
+  const secondaryImage = [...product.gallery, ...product.images].find(
+    (image) => image && image !== product.image
+  );
 
   const badgeType =
     product.badge ??
@@ -30,9 +34,13 @@ export function ProductCard({ product, showBadge = true }: ProductCardProps) {
       : undefined);
 
   return (
-    <article className="group flex flex-col">
+    <article className={`group flex flex-col${mobileHidden ? ' hidden sm:flex' : ''}`}>
       {/* Rounded Cream Image Card */}
-      <div className="relative aspect-square rounded-xl overflow-hidden bg-[#F7EBDD] border border-[#EAD8C6] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878] transition-all duration-300 ease-luxury">
+      <div
+        className={`product-card-media relative aspect-square rounded-xl overflow-hidden bg-[#F7EBDD] border border-[#EAD8C6] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878] transition-all duration-300 ease-luxury${
+          secondaryImage ? ' product-card-media--has-secondary' : ''
+        }`}
+      >
         <Link
           href={`/product/${product.slug}`}
           className="block w-full h-full"
@@ -42,8 +50,16 @@ export function ProductCard({ product, showBadge = true }: ProductCardProps) {
             src={product.image}
             alt={product.name}
             objectPosition={product.imagePosition ?? 'center center'}
-            className="w-full h-full object-cover transition-transform duration-500 ease-luxury group-hover:scale-105"
+            className="product-card-primary-image absolute inset-0 w-full h-full object-cover"
           />
+          {secondaryImage && (
+            <LuxuryImage
+              src={secondaryImage}
+              alt={`${product.name} alternate view`}
+              objectPosition={product.imagePosition ?? 'center center'}
+              className="product-card-secondary-image absolute inset-0 w-full h-full object-cover"
+            />
+          )}
         </Link>
 
         {/* Top-Left Status Tag (New / Hot / Sale) */}
@@ -74,22 +90,23 @@ export function ProductCard({ product, showBadge = true }: ProductCardProps) {
         </button>
 
         {/* Quick Actions Bar on Hover */}
-        <div className="absolute inset-x-2.5 bottom-2.5 flex items-center gap-1.5 opacity-100 sm:opacity-0 sm:translate-y-1.5 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 transition-all duration-200">
-          <button
-            type="button"
-            onClick={() => addToCart(product)}
-            className="flex-1 h-8 px-2.5 rounded-lg bg-[#5A2E1B]/95 hover:bg-[#3B2117] text-[#FFF8F1] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <ShoppingBag className="w-3.5 h-3.5 text-[#D8B878]" />
-            <span>Add to Cart</span>
-          </button>
+        <div className="product-card-actions absolute inset-x-2.5 bottom-2.5 flex items-center gap-1.5">
           <button
             type="button"
             onClick={() => setQuickViewProduct(product)}
             aria-label={`Quick view ${product.name}`}
-            className="w-8 h-8 rounded-lg bg-[#FFF8F1]/95 hover:bg-[#FFFFFF] text-[#3B2117] border border-[#EAD8C6] flex items-center justify-center shadow-sm transition-colors cursor-pointer shrink-0"
+            className="flex-1 h-9 px-2.5 rounded-lg bg-[#3B2117]/95 hover:bg-[#5A2E1B] text-[#FFF8F1] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-3.5 h-3.5 text-[#D8B878]" />
+            <span>Quick View</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => addToCart(product)}
+            aria-label={`Add ${product.name} to cart`}
+            className="w-9 h-9 rounded-lg bg-[#5A2E1B]/95 hover:bg-[#3B2117] text-[#FFF8F1] border border-[#EAD8C6]/70 flex items-center justify-center shadow-sm transition-colors cursor-pointer shrink-0"
+          >
+            <ShoppingBag className="w-4 h-4 text-[#D8B878]" />
           </button>
         </div>
       </div>

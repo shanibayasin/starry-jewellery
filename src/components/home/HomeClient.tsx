@@ -173,8 +173,13 @@ export function HomeClient({
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-5">
-                {newArrivals.map((product) => (
-                  <ProductCard key={product.id} product={product} showBadge />
+                {newArrivals.map((product, index) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    showBadge
+                    mobileHidden={index >= 4}
+                  />
                 ))}
               </div>
             </div>
@@ -219,8 +224,13 @@ export function HomeClient({
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-5">
-                {bestSellers.map((product) => (
-                  <ProductCard key={product.id} product={product} showBadge={false} />
+                {bestSellers.map((product, index) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    showBadge={false}
+                    mobileHidden={index >= 4}
+                  />
                 ))}
               </div>
             </div>
@@ -273,8 +283,13 @@ export function HomeClient({
           </p>
         ) : featuredProducts.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {featuredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} showBadge />
+            {featuredProducts.map((product, index) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                showBadge
+                mobileHidden={index >= 4}
+              />
             ))}
           </div>
         ) : (
