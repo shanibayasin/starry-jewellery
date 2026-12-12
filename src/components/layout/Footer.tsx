@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { MessageCircle, Send, X } from 'lucide-react';
-import { StarryLogo } from '@/components/ui/StarryLogo';
 import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 
@@ -30,8 +30,17 @@ export function Footer() {
           {/* Column 1: Brand Emblem & Tagline */}
           <div className="lg:col-span-3 flex flex-col items-start lg:pr-6 lg:border-r lg:border-[#FFF8F1]/12 space-y-2">
             <Link href="/" aria-label="starry Women’s Jewelry">
-              <StarryLogo variant="light" showTagline size="lg" />
+              <Image
+                src="/logo.png"
+                alt="starry"
+                width={1672}
+                height={941}
+                className="h-auto w-[190px] max-w-full object-contain sm:w-[220px]"
+              />
             </Link>
+            <span className="text-[11px] font-normal tracking-wide text-[#F1DFD0]/85">
+              Shine Brighter. Always.
+            </span>
             {homepageConfig.footerTagline && (
               <p className="text-[11px] text-[#F1DFD0]/75 leading-relaxed">
                 {homepageConfig.footerTagline}

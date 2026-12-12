@@ -1,5 +1,3 @@
-'use client';
-
 interface StarryLogoProps {
   variant?: 'dark' | 'light';
   showTagline?: boolean;
@@ -12,43 +10,49 @@ export function StarryLogo({
   size = 'md',
 }: StarryLogoProps) {
   const isLight = variant === 'light';
-  const titleColor = isLight ? 'text-[#FFF8F1]' : 'text-[#3E1F13]';
-  const sizeClass =
+  const wordmarkColor = isLight ? 'text-[#FFF8F1]' : 'text-[#70451F]';
+  const crownSize =
+    size === 'lg' ? 'h-9 w-14' : size === 'sm' ? 'h-5 w-8' : 'h-7 w-11';
+  const wordmarkSize =
     size === 'lg'
-      ? 'text-[34px] sm:text-[38px]'
+      ? 'text-[60px] sm:text-[66px]'
       : size === 'sm'
-      ? 'text-[27px] xl:text-[31px]'
-      : 'text-[31px] sm:text-[34px]';
+      ? 'text-[36px] xl:text-[40px]'
+      : 'text-[46px] sm:text-[50px]';
 
   return (
-    <span className="inline-flex flex-col items-center leading-none select-none shrink-0">
-      {/* Filled Champagne-Gold Royal Crown Mark */}
+    <span className="inline-flex shrink-0 select-none flex-col items-center justify-center leading-none">
       <svg
-        viewBox="0 0 56 26"
+        viewBox="0 0 72 42"
+        fill="none"
         aria-hidden="true"
-        className="w-8 xl:w-9 h-4 mb-0.5 text-[#D2A154]"
-        fill="currentColor"
+        className={`${crownSize} mb-0.5 text-[#B78343]`}
       >
-        {/* Crown Body */}
-        <path d="M12 20.5L6.5 9.5L16.5 14.2L19.5 6.8L25 13L28 4.2L31 13L36.5 6.8L39.5 14.2L49.5 9.5L44 20.5C35 19.3 21 19.3 12 20.5Z" />
-        {/* Curved Base Band */}
-        <path d="M12.5 22C21.5 20.9 34.5 20.9 43.5 22L42.8 24C34.2 22.9 21.8 22.9 13.2 24L12.5 22Z" />
-        {/* 5 Tip Pearls */}
-        <circle cx="6.2" cy="8.2" r="1.6" />
-        <circle cx="19.5" cy="5.5" r="1.5" />
-        <circle cx="28" cy="2.5" r="1.8" />
-        <circle cx="36.5" cy="5.5" r="1.5" />
-        <circle cx="49.8" cy="8.2" r="1.6" />
+        <g
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="1.8"
+        >
+          <path d="M14 30 5 10 23 22 35 5 48 22 67 10 58 30C44 27 28 27 14 30Z" />
+          <path d="M14 34C27 30 45 30 58 34" />
+          <path d="M23 22 25 29M35 5 35 27M48 22 46 29" />
+        </g>
+        <g fill="currentColor">
+          <circle cx="5" cy="8" r="2" />
+          <circle cx="23" cy="20" r="1.7" />
+          <circle cx="35" cy="3" r="2.1" />
+          <circle cx="48" cy="20" r="1.7" />
+          <circle cx="67" cy="8" r="2" />
+        </g>
       </svg>
 
-      <span
-        className={`font-serif ${sizeClass} font-semibold tracking-[0.06em] ${titleColor} -mt-0.5`}
-      >
+      <span className={`font-script ${wordmarkSize} ${wordmarkColor} -mt-1`}>
         starry
       </span>
 
       {showTagline && (
-        <span className="text-[11px] font-normal text-[#F1DFD0]/85 mt-3 tracking-wide">
+        <span className="mt-3 text-[11px] font-normal tracking-wide text-[#F1DFD0]/85">
           Shine Brighter. Always.
         </span>
       )}

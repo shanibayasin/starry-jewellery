@@ -45,6 +45,60 @@
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.flip-card-3d {
+  perspective: 700px;
+}
+
+.flip-flap-top,
+.flip-flap-bottom {
+  backface-visibility: hidden;
+}
+
+.flip-flap-top {
+  transform-origin: bottom;
+  animation: flip-flap-top 280ms ease-in forwards;
+}
+
+.flip-flap-bottom {
+  transform: rotateX(90deg);
+  transform-origin: top;
+  animation: flip-flap-bottom 280ms 280ms ease-out forwards;
+}
+
+.flip-flap-top-shade {
+  opacity: 0;
+  animation: flip-flap-top-shade 280ms ease-in forwards;
+}
+
+.flip-flap-bottom-shade {
+  opacity: 1;
+  animation: flip-flap-bottom-shade 280ms 280ms ease-out forwards;
+}
+
+@keyframes flip-flap-top {
+  to {
+    transform: rotateX(-90deg);
+  }
+}
+
+@keyframes flip-flap-bottom {
+  to {
+    transform: rotateX(0);
+  }
+}
+
+@keyframes flip-flap-top-shade {
+  to {
+    opacity: 0.75;
+  }
+}
+
+@keyframes flip-flap-bottom-shade {
+  to {
+    opacity: 0;
+  }
+}
+
 .category-scrollbar {
   scrollbar-width: none;
   -ms-overflow-style: none;
