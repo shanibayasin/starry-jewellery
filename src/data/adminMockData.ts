@@ -1071,7 +1071,8 @@ export const INITIAL_HOMEPAGE_CONFIG: AdminHomepageConfig = {
   newsletterTitle: 'Subscribe to Our Newsletter',
   newsletterSubtitle: 'Get exclusive offers, new arrivals & more!',
   sectionOrder: ['categories', 'newArrivals', 'promoBanners', 'bestSellers', 'testimonials'],
-  footerTagline: 'Timeless Elegance in Every Detail',
+  footerTagline:
+    'Discover timeless elegance with Starry Jewellery. Explore beautifully crafted jewellery designed to make every moment special. Shine with confidence, celebrate your style.',
   footerCopyrightText: 'All Rights Reserved.',
   footerOriginNote: 'Made with ♥ in Pakistan',
 };

@@ -7,11 +7,8 @@ import {
   Facebook,
   Instagram,
   Linkedin,
-  MessageCircle,
   Minus,
   Plus,
-  Send,
-  X,
   Youtube,
 } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
@@ -72,8 +69,6 @@ function FooterLinkGroup({
 export function Footer() {
   const { notify } = useStore();
   const { homepageConfig, settings } = useStorefrontCms();
-  const [whatsappOpen, setWhatsappOpen] = useState(false);
-  const [waMessage, setWaMessage] = useState('');
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
   const [cityLinksOpen, setCityLinksOpen] = useState(false);
   const [menuData, setMenuData] = useState<MenuData | null>(null);
@@ -96,7 +91,6 @@ export function Footer() {
     return () => controller.abort();
   }, []);
 
-  const conciergePhone = settings.general.phoneNumber || '+92 300 842 9104';
   const footerGroups: Array<{ id: string; title: string; links: FooterLink[] }> = [
     {
       id: 'shop',
@@ -231,14 +225,6 @@ export function Footer() {
     );
   };
 
-  const handleWaSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!waMessage.trim()) return;
-    notify(`Message sent to starry Concierge (${conciergePhone}). We will reply shortly.`);
-    setWaMessage('');
-    setWhatsappOpen(false);
-  };
-
   return (
     <footer className="border-t border-[#E8DFC9] bg-[#FDF7E8] text-[#29251F]">
       <div className="mx-auto max-w-[1380px] px-4 pb-20 pt-9 sm:px-6 lg:px-8 lg:pb-6 lg:pt-12">
@@ -253,9 +239,9 @@ export function Footer() {
                 className="h-auto w-[205px] object-contain sm:w-[225px]"
               />
             </Link>
-            <p className="mt-4 max-w-[22rem] text-[15px] leading-relaxed text-[#6D675D]">
+            <p className="mt-4 max-w-[22rem] text-sm leading-relaxed text-[#6D675D]">
               {homepageConfig.footerTagline ||
-                'Find your everyday favourites. Make every occasion yours.'}
+                'Discover timeless elegance with Starry Jewellery. Explore beautifully crafted jewellery designed to make every moment special. Shine with confidence, celebrate your style.'}
             </p>
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
@@ -385,54 +371,6 @@ export function Footer() {
         </div>
       </div>
 
-      <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2.5">
-        {whatsappOpen && (
-          <div className="w-72 overflow-hidden rounded-xl border border-[#E5CEB8] bg-[#FFF8F1] text-[#3B2117] shadow-2xl">
-            <div className="flex items-center justify-between bg-[#462214] px-4 py-3 text-[#FFF8F1]">
-              <div>
-                <p className="text-xs font-semibold">starry Pakistan Concierge</p>
-                <p className="text-[11px] text-[#D8B878]">WhatsApp: {conciergePhone}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setWhatsappOpen(false)}
-                aria-label="Close WhatsApp concierge"
-                className="cursor-pointer p-1 text-[#F1DFD0] hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <form onSubmit={handleWaSubmit} className="space-y-2.5 p-3.5">
-              <p className="text-[11px] text-[#7A5B4C]">
-                Need sizing help, bridal styling advice, or order updates? Send a quick message:
-              </p>
-              <textarea
-                rows={2}
-                value={waMessage}
-                onChange={(e) => setWaMessage(e.target.value)}
-                placeholder="Hi starry, I'd like to ask about..."
-                className="w-full rounded-lg border border-[#E2CDB8] bg-white p-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
-              />
-              <button
-                type="submit"
-                className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#25D366] text-xs font-semibold text-white transition-colors hover:bg-[#1EB956]"
-              >
-                <Send className="h-3.5 w-3.5" />
-                <span>Send Concierge Message</span>
-              </button>
-            </form>
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={() => setWhatsappOpen((open) => !open)}
-          aria-label="Chat with starry on WhatsApp"
-          className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_20px_-4px_rgba(37,211,102,0.55)] transition-transform duration-200 hover:scale-105 hover:bg-[#1EB956]"
-        >
-          <MessageCircle className="h-6 w-6 fill-current" />
-        </button>
-      </div>
     </footer>
   );
 }
