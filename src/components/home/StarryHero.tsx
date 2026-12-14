@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { IMAGES } from '@/data/catalog';
@@ -27,6 +27,7 @@ function splitHeadline(headline: string): { scriptTitle: string; serifTitle: str
 export function StarryHero() {
   const { homepageConfig } = useStorefrontCms();
   const [slideIndex, setSlideIndex] = useState(0);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
 
   const slides = useMemo(() => {
     const active = homepageConfig.heroBanners.filter((b) => b.active);
@@ -67,44 +68,123 @@ export function StarryHero() {
   const nextSlide = () =>
     setSlideIndex((prev) => (prev + 1) % slides.length);
 
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (slides.length > 1) {
+      swipeStart.current = { x: event.clientX, y: event.clientY };
+    }
+  };
+
+  const handlePointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start) return;
+
+    const deltaX = event.clientX - start.x;
+    const deltaY = event.clientY - start.y;
+    if (Math.abs(deltaX) < 45 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+
+    if (deltaX < 0) nextSlide();
+    else prevSlide();
+  };
+
   return (
-    <section aria-label="Featured Collection Hero" className="relative w-full overflow-hidden bg-[#F1DFD0]">
-      <div className="relative min-h-[380px] sm:min-h-[440px] lg:h-[500px] xl:h-[535px] w-full overflow-hidden">
-        {/* Background Luxury Photography */}
-        <div className="absolute inset-0">
-          <LuxuryImage
-            src={current.image}
-            alt={current.alt}
-            objectPosition="right center"
-            loading="eager"
-            className="w-full h-full object-cover object-right transition-transform duration-700 ease-luxury"
+    <section
+      aria-label="Featured Collection Hero"
+      className="relative w-full overflow-hidden bg-[#FFF8F1]"
+    >
+      <div className="relative w-full overflow-hidden bg-[#FFF8F1] lg:h-[500px] xl:h-[535px]">
+        <div
+          className="relative h-[250px] w-full touch-pan-y select-none overflow-hidden bg-[#F1DFD0] sm:h-[320px] lg:absolute lg:inset-0 lg:h-full"
+          onPointerDown={handlePointerDown}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={() => {
+            swipeStart.current = null;
+          }}
+        >
+          <div className="absolute inset-0 overflow-hidden">
+            <div
+              className="flex h-full w-full will-change-transform transition-transform duration-700 ease-in-out"
+              style={{ transform: `translate3d(-${safeIndex * 100}%, 0, 0)` }}
+            >
+              {slides.map((slide, index) => {
+                const isCurrentOrAdjacent =
+                  index === safeIndex ||
+                  index === (safeIndex + 1) % slides.length ||
+                  index === (safeIndex - 1 + slides.length) % slides.length;
+
+                return (
+                  <div
+                    key={slide.id}
+                    aria-hidden={index !== safeIndex}
+                    className="relative h-full w-full shrink-0"
+                  >
+                    <LuxuryImage
+                      src={slide.image}
+                      alt={slide.alt}
+                      objectPosition="right center"
+                      loading={isCurrentOrAdjacent ? 'eager' : 'lazy'}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#F7E5D3]/92 via-[#F7E5D3]/68 sm:via-[#F7E5D3]/48 to-transparent lg:block"
           />
+
+          {slides.length > 1 && (
+            <div className="absolute bottom-4 right-4 z-20 inline-flex items-center gap-2 rounded-full bg-[#2B170F]/80 px-3 py-1.5 text-xs font-medium tabular-nums text-[#FFF8F1] backdrop-blur-sm sm:bottom-5 sm:right-6">
+              <button
+                type="button"
+                onClick={prevSlide}
+                aria-label="Previous hero slide"
+                className="cursor-pointer p-0.5 transition-colors hover:text-[#D8B878]"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+              </button>
+              <span>
+                {safeIndex + 1} / {slides.length}
+              </span>
+              <button
+                type="button"
+                onClick={nextSlide}
+                aria-label="Next hero slide"
+                className="cursor-pointer p-0.5 transition-colors hover:text-[#D8B878]"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Soft Warm Peach-Ivory Editorial Scrim */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#F7E5D3]/92 via-[#F7E5D3]/68 sm:via-[#F7E5D3]/48 to-transparent"
-        />
+        <div className="relative z-10 mx-auto w-full max-w-[1380px] bg-[#FFF8F1] px-5 py-9 sm:px-6 sm:py-12 lg:absolute lg:inset-0 lg:flex lg:h-full lg:items-center lg:bg-transparent lg:px-10 lg:py-16">
+          <div className="mx-auto max-w-[360px] space-y-4 text-center sm:max-w-xl sm:space-y-5 lg:mx-0 lg:ml-12 lg:space-y-3.5 xl:ml-20">
+            <div className="flex items-center justify-center gap-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#7A5738] lg:hidden">
+              <span aria-hidden="true" className="h-px w-12 bg-[#BA8E5B]/80" />
+              <span>Wear. Express. Shine.</span>
+            </div>
 
-        {/* Centered-Left Editorial Headline & CTA */}
-        <div className="relative z-10 max-w-[1380px] mx-auto h-full px-4 sm:px-6 lg:px-10 flex items-center py-12 sm:py-16">
-          <div className="max-w-lg sm:max-w-xl text-center mx-auto lg:mx-0 lg:ml-12 xl:ml-20 space-y-3.5">
             <h1 className="text-[#3B2117] leading-none">
-              <span className="block font-script text-[48px] sm:text-[62px] lg:text-[74px] text-[#542917] leading-[1.02] tracking-normal">
+              <span className="hero-title-first block text-[42px] leading-[1.02] tracking-normal text-[#3B2117] sm:text-[54px] lg:text-[74px] lg:text-[#542917]">
                 {current.scriptTitle}
               </span>
-              <span className="block font-serif font-normal text-[36px] sm:text-[48px] lg:text-[56px] tracking-[-0.015em] text-[#3B2117] -mt-1">
+              <span className="hero-title-second -mt-1 block text-[48px] font-normal leading-[0.95] tracking-[-0.015em] text-[#956747] sm:text-[60px] lg:text-[56px] lg:text-[#3B2117]">
                 {current.serifTitle}
               </span>
             </h1>
 
-            <p className="text-xs sm:text-[15px] font-medium tracking-[0.02em] text-[#5A2E1B]">
+            <p className="mx-auto max-w-[34ch] text-base leading-relaxed text-[#5A2E1B] sm:text-[15px] sm:font-medium sm:tracking-[0.02em]">
               {current.subtitle}
             </p>
 
-            {/* Delicate Gold Ornament Divider */}
-            <div className="flex items-center justify-center gap-3 py-1" aria-hidden="true">
+            <div
+              className="hidden items-center justify-center gap-3 py-1 lg:flex"
+              aria-hidden="true"
+            >
               <span className="h-[1px] w-24 sm:w-28 bg-[#BA8E5B]/75" />
               <span className="w-2 h-2 rotate-45 bg-[#8E6234]" />
               <span className="h-[1px] w-24 sm:w-28 bg-[#BA8E5B]/75" />
@@ -113,7 +193,7 @@ export function StarryHero() {
             <div className="pt-1">
               <Link
                 href={current.ctaHref}
-                className="inline-flex items-center justify-center gap-2.5 px-7 py-3 rounded-full bg-[#5E2D18] text-[#FFF8F1] hover:bg-[#421D0E] text-sm font-medium tracking-wide shadow-[0_10px_24px_-10px_rgba(59,33,23,0.45)] transition-all duration-200 hover:-translate-y-0.5 whitespace-nowrap"
+                className="inline-flex w-full max-w-[360px] items-center justify-center gap-2.5 whitespace-nowrap rounded-full bg-[#5E2D18] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#FFF8F1] shadow-[0_10px_24px_-10px_rgba(59,33,23,0.45)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#421D0E] sm:w-auto sm:py-3 sm:text-sm sm:normal-case sm:tracking-wide"
               >
                 <span>{current.ctaLabel}</span>
                 <ArrowRight className="w-4 h-4 text-[#FFF8F1]" />
@@ -121,31 +201,6 @@ export function StarryHero() {
             </div>
           </div>
         </div>
-
-        {/* Slide Indicator Pill Bottom Right */}
-        {slides.length > 1 && (
-          <div className="absolute bottom-4 right-4 sm:bottom-5 sm:right-6 z-20 inline-flex items-center gap-2 bg-[#2B170F]/80 backdrop-blur-sm text-[#FFF8F1] px-3 py-1.5 rounded-full text-xs font-medium tabular-nums">
-            <button
-              type="button"
-              onClick={prevSlide}
-              aria-label="Previous hero slide"
-              className="hover:text-[#D8B878] transition-colors cursor-pointer p-0.5"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <span>
-              {safeIndex + 1} / {slides.length}
-            </span>
-            <button
-              type="button"
-              onClick={nextSlide}
-              aria-label="Next hero slide"
-              className="hover:text-[#D8B878] transition-colors cursor-pointer p-0.5"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        )}
       </div>
     </section>
   );

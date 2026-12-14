@@ -258,7 +258,7 @@ export function Header() {
   const announcementVisible = !hydrated || homepageConfig.announcementBarEnabled;
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white">
+    <header className="relative z-40 w-full bg-white">
       {announcementVisible && (
         <div className="bg-[#631119] px-3 py-[9px] text-white sm:py-[10px]">
           <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-center gap-3 sm:gap-4">

@@ -37,6 +37,24 @@
   font-family: var(--font-script);
 }
 
+.hero-title-first {
+  font-family: var(--font-serif);
+}
+
+.hero-title-second {
+  font-family: var(--font-script);
+}
+
+@media (min-width: 1024px) {
+  .hero-title-first {
+    font-family: var(--font-script);
+  }
+
+  .hero-title-second {
+    font-family: var(--font-serif);
+  }
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
