@@ -39,3 +39,15 @@ stored independently from the legacy product-ranking flag. Public featured listi
 `GET /api/products?isFeatured=true`; results are restricted to active products in active women’s
 jewelry categories. The homepage shows up to eight products, and the complete collection is
 available at `/featured-products`.
+
+## Shaadi Season homepage section
+
+Administrators can manage the **Shaadi Season** homepage section at `/admin/shaadi-season`.
+Section settings and wedding function cards are stored in MongoDB; only enabled sections and
+active cards are returned to the homepage. Card images can be uploaded through the existing
+Cloudinary-backed image upload when Cloudinary credentials are configured, or provided as an
+image URL. Uploads accept JPEG, PNG, WebP, or AVIF files up to 5 MB.
+
+To insert the six starter wedding-function cards (only when no cards exist) and the bridal
+call-to-action card (when missing), run `npm run shaadi-season:seed`. The starter cards use existing
+local jewelry images and can be edited from the Shaadi Season admin page.

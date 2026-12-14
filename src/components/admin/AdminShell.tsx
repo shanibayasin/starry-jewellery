@@ -39,6 +39,7 @@ const NAV_ITEMS = [
   { label: 'Dashboard', href: '/admin', icon: Home },
   { label: 'Products', href: '/admin/products', icon: Package },
   { label: 'Featured Products', href: '/admin/featured-products', icon: Sparkles },
+  { label: 'Shaadi Season', href: '/admin/shaadi-season', icon: Sparkles },
   { label: 'Categories', href: '/admin/categories', icon: FolderOpen },
   { label: 'Collections', href: '/admin/collections', icon: Layers },
   { label: 'Orders', href: '/admin/orders', icon: ShoppingCart },

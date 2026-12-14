@@ -10,6 +10,7 @@
     "start": "next start",
     "admin:reset-password": "tsx scripts/reset-admin-password.ts",
     "admin:provision": "tsx scripts/provision-admin.ts",
+    "shaadi-season:seed": "tsx scripts/seed-shaadi-season.ts",
     "clean": "node -e \"require('fs').rmSync('.next', { recursive: true, force: true }); require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "lint": "tsc --noEmit"
   },
