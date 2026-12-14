@@ -45,6 +45,16 @@ export function ProductCard({ product, showBadge = true, mobileHidden = false }:
           href={`/product/${product.slug}`}
           className="block w-full h-full"
           aria-label={`View ${product.name}`}
+          onClick={(event) => {
+            if (
+              window.matchMedia(
+                '(max-width: 639px), (hover: none) and (pointer: coarse)'
+              ).matches
+            ) {
+              event.preventDefault();
+              setQuickViewProduct(product);
+            }
+          }}
         >
           <LuxuryImage
             src={product.image}

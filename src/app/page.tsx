@@ -15,10 +15,11 @@ import type { ReviewItem } from '@/types/store';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [{ products }, { categories }, saleProducts] = await Promise.all([
+  const [{ products }, { categories }, saleProducts, featuredProducts] = await Promise.all([
     listProducts({ limit: 50, sort: 'featured' }),
     listCategories(),
     listProducts({ discount: 'discounted', sort: 'discount-desc', limit: 1 }),
+    listProducts({ isFeatured: true, limit: 20, page: 1, sort: 'featured' }),
   ]);
   const maxDiscountPercent =
     saleProducts.source === 'mongodb' && saleProducts.products[0]
@@ -69,6 +70,7 @@ export default async function HomePage() {
     <HomeClient
       products={products}
       categories={categories}
+      initialFeaturedProducts={featuredProducts.products}
       reviews={reviews}
       maxDiscountPercent={maxDiscountPercent}
     />

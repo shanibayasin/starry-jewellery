@@ -290,16 +290,17 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
   }
 
   await connectDB();
-
-  const totalExisting = await ProductModel.estimatedDocumentCount();
+  const [totalExisting, activeCategorySlugs] = await Promise.all([
+    ProductModel.estimatedDocumentCount(),
+    params.includeInactive
+      ? Promise.resolve<string[]>([])
+      : getActiveWomensJewelryCategorySlugs(CategoryModel),
+  ]);
   if (totalExisting === 0) {
     return queryStaticProducts(params);
   }
 
   const filter: Record<string, unknown> = {};
-  const activeCategorySlugs = params.includeInactive
-    ? []
-    : await getActiveWomensJewelryCategorySlugs(CategoryModel);
 
   if (params.q && params.q.trim()) {
     const query = params.q.trim();

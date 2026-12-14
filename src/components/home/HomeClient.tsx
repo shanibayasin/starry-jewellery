@@ -17,6 +17,7 @@ import type { CategoryInfo, Product, ReviewItem } from '@/types/store';
 interface HomeClientProps {
   products: Product[];
   categories: CategoryInfo[];
+  initialFeaturedProducts: Product[];
   reviews: ReviewItem[];
   maxDiscountPercent: number;
 }
@@ -24,6 +25,7 @@ interface HomeClientProps {
 export function HomeClient({
   products,
   categories,
+  initialFeaturedProducts,
   reviews,
   maxDiscountPercent,
 }: HomeClientProps) {
@@ -34,17 +36,20 @@ export function HomeClient({
     approvedReviews,
     homepageConfig,
   } = useStorefrontCms();
-  const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
-  const [featuredLoading, setFeaturedLoading] = useState(true);
+  const [featuredProducts, setFeaturedProducts] = useState(initialFeaturedProducts);
+  const [featuredLoading, setFeaturedLoading] = useState(
+    initialFeaturedProducts.length === 0
+  );
   const [featuredError, setFeaturedError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     let latestRequest = 0;
+    const hasInitialFeaturedProducts = initialFeaturedProducts.length > 0;
 
     const refreshFeaturedProducts = async () => {
       const requestId = ++latestRequest;
-      setFeaturedLoading(true);
+      if (!hasInitialFeaturedProducts) setFeaturedLoading(true);
 
       try {
         const response = await fetch('/api/products?isFeatured=true&limit=20&page=1', {
@@ -59,8 +64,11 @@ export function HomeClient({
         if (!response.ok) {
           throw new Error(result.error || 'Featured products request failed.');
         }
-        if (result.source !== 'mongodb' || !Array.isArray(result.products)) {
-          throw new Error('Featured products are not available from the live product catalog.');
+        if (
+          (result.source !== 'mongodb' && result.source !== 'static') ||
+          !Array.isArray(result.products)
+        ) {
+          throw new Error('Featured products are not available from the product catalog.');
         }
 
         if (active && requestId === latestRequest) {
@@ -72,15 +80,15 @@ export function HomeClient({
           setFeaturedError(null);
         }
       } catch (error) {
-        if (active && requestId === latestRequest) {
-          console.error('Failed to load featured products from MongoDB.', error);
+        if (active && requestId === latestRequest && !hasInitialFeaturedProducts) {
+          console.error('Failed to load featured products.', error);
           setFeaturedProducts([]);
           setFeaturedError(
             error instanceof Error ? error.message : 'Could not load featured products.'
           );
         }
       } finally {
-        if (active && requestId === latestRequest) {
+        if (active && requestId === latestRequest && !hasInitialFeaturedProducts) {
           setFeaturedLoading(false);
         }
       }
@@ -106,7 +114,7 @@ export function HomeClient({
       window.removeEventListener(CMS_SYNC_EVENT, refreshWhenVisible);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
-  }, []);
+  }, [initialFeaturedProducts.length]);
 
   const sourceProducts = useMemo(() => {
     if (!hydrated || publishedProducts.length === 0) return products;
