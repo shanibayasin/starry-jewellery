@@ -5,7 +5,8 @@ import { normalizeStarryBrand } from '@/lib/brand';
 import {
   getActiveWomensJewelryCategorySlugs,
   isWomensJewelryCategorySlug,
-  isWomensJewelryProduct,
+  isStorefrontJewelryProduct,
+  STOREFRONT_JEWELRY_GENDERS,
   WOMENS_JEWELRY_CATEGORY_SLUGS,
 } from '@/lib/catalogRules';
 import { escapeRegex, slugify } from '@/lib/validators';
@@ -186,7 +187,7 @@ function queryStaticProducts(params: ProductQueryParams): {
   const minRating = params.minRating ?? 0;
 
   const filtered = normalized.filter((p) => {
-    if (!isWomensJewelryProduct(p.gender, p.category)) return false;
+    if (!isStorefrontJewelryProduct(p.gender, p.category)) return false;
     if (!params.includeInactive && !p.isActive) return false;
 
     if (q) {
@@ -342,14 +343,17 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
     filter.collectionSlug = params.collection;
   }
 
-  if (params.gender && params.gender !== 'all') {
-    filter.gender = params.gender;
-  }
-
   if (!params.includeInactive) {
     filter.isActive = true;
-    filter.gender = 'Women';
+    filter.gender =
+      params.gender === 'Women' || params.gender === 'Girls'
+        ? params.gender
+        : params.gender && params.gender !== 'all'
+          ? { $in: [] }
+          : { $in: [...STOREFRONT_JEWELRY_GENDERS] };
     filter.categorySlug = { $in: activeCategorySlugs };
+  } else if (params.gender && params.gender !== 'all') {
+    filter.gender = params.gender;
   }
 
   if (params.isFeatured !== undefined) {
@@ -496,7 +500,7 @@ export async function getProductByIdOrSlug(
   if (!includeInactive) {
     const activeCategorySlugs = await getActiveWomensJewelryCategorySlugs(CategoryModel);
     query.isActive = true;
-    query.gender = 'Women';
+    query.gender = { $in: [...STOREFRONT_JEWELRY_GENDERS] };
     query.categorySlug = { $in: activeCategorySlugs };
   }
 
@@ -537,8 +541,8 @@ export async function createProduct(input: {
 }): Promise<Product> {
   await connectDB();
 
-  if (input.gender !== 'Women') {
-    throw new Error('Only women’s jewelry can be published in the storefront.');
+  if (input.gender !== 'Women' && input.gender !== 'Girls') {
+    throw new Error('Only women’s and girls’ jewelry can be published in the storefront.');
   }
 
   let categoryDoc = null;
@@ -652,8 +656,8 @@ export async function updateProduct(
   const nextActive =
     typeof input.isActive === 'boolean' ? input.isActive : existing.isActive !== false;
   const nextCategorySlug = categoryDoc?.slug ?? existing.categorySlug;
-  if (nextActive && !isWomensJewelryProduct(nextGender, nextCategorySlug)) {
-    throw new Error('Only women’s jewelry can be active in the storefront.');
+  if (nextActive && !isStorefrontJewelryProduct(nextGender, nextCategorySlug)) {
+    throw new Error('Only women’s and girls’ jewelry can be active in the storefront.');
   }
   if (
     nextActive &&
@@ -664,11 +668,11 @@ export async function updateProduct(
   if (
     input.isFeatured === true &&
     (!nextActive ||
-      !isWomensJewelryProduct(nextGender, nextCategorySlug) ||
+      !isStorefrontJewelryProduct(nextGender, nextCategorySlug) ||
       categoryDoc?.isActive !== true ||
       categoryDoc.audience !== 'Women')
   ) {
-    throw new Error('Only active women’s jewelry in an active category can be featured.');
+    throw new Error('Only active women’s and girls’ jewelry in an active category can be featured.');
   }
 
   const updates: Record<string, unknown> = {};

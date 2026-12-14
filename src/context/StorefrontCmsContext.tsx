@@ -10,7 +10,10 @@ import {
   getDefaultCmsSnapshot,
   loadCmsSnapshot,
 } from '@/lib/storefrontSync';
-import { isWomensJewelryCategorySlug, isWomensJewelryProduct } from '@/lib/catalogRules';
+import {
+  isWomensJewelryCategorySlug,
+  isStorefrontJewelryProduct,
+} from '@/lib/catalogRules';
 import type {
   AdminCategory,
   AdminCollection,
@@ -97,7 +100,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         if (active) {
           setMongoProducts(
             products.filter((product) =>
-              isWomensJewelryProduct(product.gender, product.category)
+              isStorefrontJewelryProduct(product.gender, product.category)
             )
           );
           setCatalogError(null);

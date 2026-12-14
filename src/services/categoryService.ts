@@ -4,6 +4,7 @@ import { connectDB, isMongoConfigured } from '@/lib/db';
 import { normalizeStarryBrand } from '@/lib/brand';
 import {
   isWomensJewelryCategorySlug,
+  STOREFRONT_JEWELRY_GENDERS,
   WOMENS_JEWELRY_CATEGORY_SLUGS,
 } from '@/lib/catalogRules';
 import { escapeRegex, slugify } from '@/lib/validators';
@@ -84,7 +85,7 @@ export async function listCategories(options?: {
     {
       $match: {
         isActive: true,
-        gender: 'Women',
+        gender: { $in: [...STOREFRONT_JEWELRY_GENDERS] },
         categorySlug: { $in: docs.map((category) => category.slug) },
       },
     },

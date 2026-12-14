@@ -6,7 +6,8 @@ import { getAuthSession, verifySameOriginRequest } from '@/lib/auth';
 import { connectDB, DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
 import {
   getActiveWomensJewelryCategorySlugs,
-  isWomensJewelryProduct,
+  isStorefrontJewelryProduct,
+  STOREFRONT_JEWELRY_GENDERS,
 } from '@/lib/catalogRules';
 import { reviewCreateSchema } from '@/lib/validators';
 import { CategoryModel } from '@/models/Category';
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
       if (
         !canViewAll &&
         (product.isActive !== true ||
-          !isWomensJewelryProduct(product.gender, product.categorySlug) ||
+          !isStorefrontJewelryProduct(product.gender, product.categorySlug) ||
           !(await CategoryModel.exists({
             slug: product.categorySlug,
             isActive: true,
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
       const activeCategorySlugs = await getActiveWomensJewelryCategorySlugs(CategoryModel);
       const productIds = await ProductModel.distinct('_id', {
         isActive: true,
-        gender: 'Women',
+        gender: { $in: [...STOREFRONT_JEWELRY_GENDERS] },
         categorySlug: { $in: activeCategorySlugs },
       });
       filter.product = { $in: productIds };
@@ -118,7 +119,7 @@ export async function POST(request: NextRequest) {
     if (
       !productDoc ||
       productDoc.isActive !== true ||
-      !isWomensJewelryProduct(productDoc.gender, productDoc.categorySlug) ||
+      !isStorefrontJewelryProduct(productDoc.gender, productDoc.categorySlug) ||
       !(await CategoryModel.exists({
         slug: productDoc.categorySlug,
         isActive: true,

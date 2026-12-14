@@ -53,6 +53,9 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
       productCategories[0]?.name ??
       'Earrings'
   );
+  const [gender, setGender] = useState<'Women' | 'Girls'>(
+    existingProduct?.gender === 'Girls' ? 'Girls' : 'Women'
+  );
 
   const selectedCategoryObj = useMemo(
     () => productCategories.find((c) => c.name === category) ?? productCategories[0],
@@ -242,6 +245,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
       slug: slug.trim() || slugify(name),
       sku: sku.trim().toUpperCase(),
       category,
+      gender,
       collectionSlug,
       subcategory: subcategory.trim(),
       description: description.trim(),
@@ -576,6 +580,22 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
                 placeholder="Elegant Pearl Jhumka"
                 className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
               />
+            </div>
+
+            <div className="max-w-sm">
+              <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                Audience <span className="text-[#B94A3E]">*</span>
+              </label>
+              <select
+                value={gender}
+                onChange={(e) =>
+                  setGender(e.target.value === 'Girls' ? 'Girls' : 'Women')
+                }
+                className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+              >
+                <option value="Women">Women</option>
+                <option value="Girls">Girls</option>
+              </select>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

@@ -5,7 +5,7 @@ import { Search, Sparkles } from 'lucide-react';
 import { AdminPageHeader, AdminStatusBadge } from '@/components/admin/AdminUi';
 import { useAdmin } from '@/context/AdminContext';
 import { formatAdminPkr } from '@/data/adminMockData';
-import { isWomensJewelryProduct } from '@/lib/catalogRules';
+import { isStorefrontJewelryProduct } from '@/lib/catalogRules';
 import { slugify } from '@/lib/validators';
 
 export default function AdminFeaturedProductsPage() {
@@ -90,7 +90,7 @@ export default function AdminFeaturedProductsPage() {
               const isFeatured = product.isFeatured === true;
               const canFeature =
                 product.status === 'Published' &&
-                isWomensJewelryProduct(
+                isStorefrontJewelryProduct(
                   product.gender,
                   product.categorySlug ?? slugify(product.category)
                 );
@@ -142,7 +142,7 @@ export default function AdminFeaturedProductsPage() {
                     </label>
                     {!canFeature && !isFeatured && (
                       <p className="mt-1 text-[11px] text-[#8C6D5E]">
-                        Only active women’s jewelry can be featured.
+                        Only active women’s or girls’ jewelry can be featured.
                       </p>
                     )}
                   </div>

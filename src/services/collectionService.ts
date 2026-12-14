@@ -1,7 +1,10 @@
 import mongoose from 'mongoose';
 import { connectDB } from '@/lib/db';
 import { normalizeStarryBrand } from '@/lib/brand';
-import { getActiveWomensJewelryCategorySlugs } from '@/lib/catalogRules';
+import {
+  getActiveWomensJewelryCategorySlugs,
+  STOREFRONT_JEWELRY_GENDERS,
+} from '@/lib/catalogRules';
 import { slugify } from '@/lib/validators';
 import { CategoryModel } from '@/models/Category';
 import { CollectionModel, type ICollection } from '@/models/Collection';
@@ -48,7 +51,7 @@ export async function listCollections(includeInactive = false): Promise<StoreCol
   const products = await ProductModel.find(
     {
       isActive: true,
-      gender: 'Women',
+      gender: { $in: [...STOREFRONT_JEWELRY_GENDERS] },
       categorySlug: { $in: activeCategorySlugs },
     },
     { collectionSlug: 1, images: 1 }

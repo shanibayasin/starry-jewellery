@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Edit2, Plus, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
-import { isWomensJewelryProduct } from '@/lib/catalogRules';
+import { isStorefrontJewelryProduct } from '@/lib/catalogRules';
 import { slugify } from '@/lib/validators';
 import { formatAdminPkr } from '@/data/adminMockData';
 import { AdminPageHeader, AdminStatusBadge } from '@/components/admin/AdminUi';
@@ -29,10 +29,13 @@ export default function AdminProductsPage() {
         p.category.toLowerCase().includes(q);
       const matchesCategory =
         categoryFilter === 'All Categories' || p.category === categoryFilter;
-      const isJewelry = isWomensJewelryProduct(p.gender, p.categorySlug ?? slugify(p.category));
+      const isJewelry = isStorefrontJewelryProduct(
+        p.gender,
+        p.categorySlug ?? slugify(p.category)
+      );
       const matchesStatus =
         statusFilter === 'All Records' ||
-        (statusFilter === 'Active Women’s Jewelry' && isJewelry && p.status === 'Published') ||
+        (statusFilter === 'Active Jewelry' && isJewelry && p.status === 'Published') ||
         (statusFilter === 'Inactive Jewelry' && isJewelry && p.status === 'Draft') ||
         (statusFilter === 'Hidden Unrelated' && !isJewelry);
       const matchesFeatured =
@@ -111,7 +114,7 @@ export default function AdminProductsPage() {
               className="rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs font-medium text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
             >
               <option value="All Records">All Records</option>
-              <option value="Active Women’s Jewelry">Active Women’s Jewelry</option>
+              <option value="Active Jewelry">Active Jewelry</option>
               <option value="Inactive Jewelry">Inactive Jewelry</option>
               <option value="Hidden Unrelated">Hidden Unrelated</option>
             </select>
@@ -243,7 +246,7 @@ export default function AdminProductsPage() {
                           checked={product.isFeatured === true}
                           disabled={
                             !(product.status === 'Published' &&
-                              isWomensJewelryProduct(
+                              isStorefrontJewelryProduct(
                                 product.gender,
                                 product.categorySlug ?? slugify(product.category)
                               )) &&
@@ -268,7 +271,7 @@ export default function AdminProductsPage() {
                       </label>
                     </td>
                     <td className="py-3 pr-3">
-                      {isWomensJewelryProduct(
+                      {isStorefrontJewelryProduct(
                         product.gender,
                         product.categorySlug ?? slugify(product.category)
                       ) ? (

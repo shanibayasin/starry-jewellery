@@ -1,6 +1,9 @@
 import { CUSTOMER_REVIEWS, getDiscountPercent } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
-import { getActiveWomensJewelryCategorySlugs } from '@/lib/catalogRules';
+import {
+  getActiveWomensJewelryCategorySlugs,
+  STOREFRONT_JEWELRY_GENDERS,
+} from '@/lib/catalogRules';
 import { ReviewModel } from '@/models/Review';
 import { ProductModel } from '@/models/Product';
 import { CategoryModel } from '@/models/Category';
@@ -32,7 +35,7 @@ export default async function HomePage() {
       const activeCategorySlugs = await getActiveWomensJewelryCategorySlugs(CategoryModel);
       const eligibleProductIds = await ProductModel.distinct('_id', {
         isActive: true,
-        gender: 'Women',
+        gender: { $in: [...STOREFRONT_JEWELRY_GENDERS] },
         categorySlug: { $in: activeCategorySlugs },
       });
       const docs = await ReviewModel.find({

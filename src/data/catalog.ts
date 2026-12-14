@@ -5,7 +5,10 @@ import type {
   Product,
   ReviewItem,
 } from '../types/store';
-import { isWomensJewelryCategorySlug, isWomensJewelryProduct } from '../lib/catalogRules';
+import {
+  isWomensJewelryCategorySlug,
+  isStorefrontJewelryProduct,
+} from '../lib/catalogRules';
 
 export const IMAGES = {
   starryHeroBridal: '/images/starry_hero_bridal_1796748249334.jpg',
@@ -677,7 +680,7 @@ export const PRODUCTS: Product[] = RAW_PRODUCTS.map((p) => ({
   featured: Boolean(p.isBestSeller),
   isFeatured: false,
   isActive: true,
-})).filter((product) => isWomensJewelryProduct(product.gender, product.category));
+})).filter((product) => isStorefrontJewelryProduct(product.gender, product.category));
 
 export const CUSTOMER_REVIEWS: ReviewItem[] = [
   {

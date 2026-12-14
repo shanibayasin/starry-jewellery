@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { PRODUCTS } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
-import { isWomensJewelryProduct } from '@/lib/catalogRules';
+import { isStorefrontJewelryProduct } from '@/lib/catalogRules';
 import { CouponModel } from '@/models/Coupon';
 import { OrderModel, type IOrder } from '@/models/Order';
 import { ProductModel } from '@/models/Product';
@@ -166,7 +166,7 @@ export async function createOrderFromInput(
     if (
       !productDoc ||
       productDoc.isActive !== true ||
-      !isWomensJewelryProduct(productDoc.gender, productDoc.categorySlug) ||
+      !isStorefrontJewelryProduct(productDoc.gender, productDoc.categorySlug) ||
       !(await CategoryModel.exists({
         slug: productDoc.categorySlug,
         isActive: true,

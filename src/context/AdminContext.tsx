@@ -2,8 +2,10 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { slugify } from '@/lib/validators';
-import { isWomensJewelryProduct } from '@/lib/catalogRules';
-import { isWomensJewelryCategorySlug } from '@/lib/catalogRules';
+import {
+  isStorefrontJewelryProduct,
+  isWomensJewelryCategorySlug,
+} from '@/lib/catalogRules';
 import {
   INITIAL_ADMIN_CATEGORIES,
   INITIAL_ADMIN_COLLECTIONS,
@@ -145,7 +147,7 @@ function toAdminProduct(product: StoreProduct): AdminProduct {
     ),
     status:
       product.isActive &&
-      isWomensJewelryProduct(product.gender, product.category)
+      isStorefrontJewelryProduct(product.gender, product.category)
         ? 'Published'
         : 'Draft',
     soldCount: product.salesRank,
@@ -462,7 +464,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         shortDescription: input.description.slice(0, 150),
         category: categorySlug,
         collectionSlug: input.collectionSlug,
-        gender: 'Women',
+        gender: input.gender === 'Girls' ? 'Girls' : 'Women',
         productType,
         price: input.price,
         discountPrice: input.salePrice,
@@ -509,6 +511,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...(typeof updates.name === 'string' ? { name: updates.name } : {}),
         ...(typeof updates.slug === 'string' ? { slug: updates.slug } : {}),
         ...(typeof updates.description === 'string' ? { description: updates.description } : {}),
+        ...(updates.gender === 'Women' || updates.gender === 'Girls'
+          ? { gender: updates.gender }
+          : {}),
         ...(categorySlug ? { category: categorySlug } : {}),
         ...(typeof updates.collectionSlug === 'string'
           ? { collectionSlug: updates.collectionSlug }

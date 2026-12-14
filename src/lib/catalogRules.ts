@@ -51,6 +51,8 @@ export const WOMENS_JEWELRY_CATEGORY_SLUGS = [
   'bridal-hair-accessories',
 ] as const;
 
+export const STOREFRONT_JEWELRY_GENDERS = ['Women', 'Girls'] as const;
+
 const womensJewelryCategorySlugs = new Set<string>(WOMENS_JEWELRY_CATEGORY_SLUGS);
 
 export function isWomensJewelryCategorySlug(slug: string | null | undefined): boolean {
@@ -62,6 +64,16 @@ export function isWomensJewelryProduct(
   categorySlug: string | null | undefined
 ): boolean {
   return gender === 'Women' && isWomensJewelryCategorySlug(categorySlug);
+}
+
+export function isStorefrontJewelryProduct(
+  gender: string | null | undefined,
+  categorySlug: string | null | undefined
+): boolean {
+  return (
+    (gender === 'Women' || gender === 'Girls') &&
+    isWomensJewelryCategorySlug(categorySlug)
+  );
 }
 
 export async function getActiveWomensJewelryCategorySlugs(

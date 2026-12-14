@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { isWomensJewelryProduct } from '@/lib/catalogRules';
+import { isStorefrontJewelryProduct } from '@/lib/catalogRules';
 import type { AuthUser, CartItem, OrderSummary, Product } from '@/types/store';
 
 interface ToastMessage {
@@ -103,7 +103,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           savedItems.filter(
             (item) =>
               item?.product?.isActive !== false &&
-              isWomensJewelryProduct(item?.product?.gender, item?.product?.category)
+              isStorefrontJewelryProduct(item?.product?.gender, item?.product?.category)
           )
         );
       }
