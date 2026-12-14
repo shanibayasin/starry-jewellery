@@ -46,7 +46,11 @@ export async function GET(request: NextRequest) {
       if (
         !canViewAll &&
         (product.isActive !== true ||
-          !isStorefrontJewelryProduct(product.gender, product.categorySlug) ||
+          !isStorefrontJewelryProduct(
+            product.gender,
+            product.categorySlug,
+            new Set([product.categorySlug])
+          ) ||
           !(await CategoryModel.exists({
             slug: product.categorySlug,
             isActive: true,
@@ -119,7 +123,11 @@ export async function POST(request: NextRequest) {
     if (
       !productDoc ||
       productDoc.isActive !== true ||
-      !isStorefrontJewelryProduct(productDoc.gender, productDoc.categorySlug) ||
+      !isStorefrontJewelryProduct(
+        productDoc.gender,
+        productDoc.categorySlug,
+        new Set([productDoc.categorySlug])
+      ) ||
       !(await CategoryModel.exists({
         slug: productDoc.categorySlug,
         isActive: true,

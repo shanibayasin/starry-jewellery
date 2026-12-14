@@ -44,6 +44,8 @@ export interface CategoryInfo {
   };
   parentCategorySlug?: string | null;
   subcategories?: string[];
+  showInMenu?: boolean;
+  menuOrder?: number;
   image: string;
   imagePosition?: string;
   isActive?: boolean;

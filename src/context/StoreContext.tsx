@@ -103,7 +103,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           savedItems.filter(
             (item) =>
               item?.product?.isActive !== false &&
-              isStorefrontJewelryProduct(item?.product?.gender, item?.product?.category)
+              isStorefrontJewelryProduct(
+                item?.product?.gender,
+                item?.product?.category,
+                item?.product?.categoryId
+                  ? new Set([item.product.category])
+                  : undefined
+              )
           )
         );
       }

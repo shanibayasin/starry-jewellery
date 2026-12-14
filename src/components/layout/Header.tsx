@@ -19,7 +19,18 @@ import { CATEGORIES, HOME_CATEGORY_SLUGS, PRODUCTS, formatPkr } from '@/data/cat
 import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
+import type { MenuData } from '@/types/menu';
 import type { Product } from '@/types/store';
+
+const FALLBACK_MENU_LINKS = [
+  { id: 'home', label: 'Home', href: '/' },
+  { id: 'shop-all', label: 'Shop All Jewellery', href: '/shop' },
+  { id: 'new-arrivals', label: 'New Arrivals', href: '/shop?filter=new' },
+  { id: 'featured', label: 'Featured', href: '/featured-products' },
+  { id: 'best-sellers', label: 'Best Sellers', href: '/shop?sort=best-selling' },
+  { id: 'bridal', label: 'Bridal Collection', href: '/collections/bridal-atelier' },
+  { id: 'sale', label: '12.12 Sale', href: '/shop?discount=discounted' },
+];
 
 function SplitFlapDigit({ digit }: { digit: string }) {
   const [displayDigit, setDisplayDigit] = useState(digit);
@@ -125,6 +136,8 @@ export function Header() {
   const [drawerCatsExpanded, setDrawerCatsExpanded] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [quickResults, setQuickResults] = useState<Product[]>([]);
+  const [menuData, setMenuData] = useState<MenuData | null>(null);
+  const [menuDataError, setMenuDataError] = useState<string | null>(null);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(
     7 * 86400 + 7 * 3600 + 54 * 60 + 53
@@ -136,6 +149,34 @@ export function Header() {
     ? activeStoreCategories
     : HOME_CATEGORY_SLUGS.map((slug) => CATEGORIES.find((category) => category.slug === slug))
         .filter((category): category is NonNullable<typeof category> => Boolean(category));
+  const menuCategories = menuData
+    ? menuData.categories.filter(
+        (category) => category.isActive !== false && category.showInMenu !== false
+      )
+    : homeCategories;
+  const menuLinks = menuData?.quickLinks ?? FALLBACK_MENU_LINKS;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/api/menu', { cache: 'no-store', signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Menu request failed with HTTP ${response.status}.`);
+        return (await response.json()) as MenuData;
+      })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setMenuData(data);
+          setMenuDataError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setMenuDataError(
+          error instanceof Error ? error.message : 'Could not load storefront menu.'
+        );
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -464,6 +505,8 @@ export function Header() {
             </div>
 
             <div className="flex-1 space-y-6 p-5">
+              {menuData?.settings.isEnabled !== false &&
+                (menuData?.settings.showSearch ?? true) && (
               <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
                 <div className="relative flex-1">
                   <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7A5B4C]" />
@@ -483,19 +526,19 @@ export function Header() {
                   Search
                 </button>
               </form>
+              )}
 
-              <nav className="flex flex-col divide-y divide-[#EFE7DC] text-[14px] font-medium text-[#2A1D17]">
-                {[
-                  { label: 'Home', href: '/' },
-                  { label: 'Shop All Jewellery', href: '/shop' },
-                  { label: 'New Arrivals', href: '/shop?filter=new' },
-                  { label: 'Featured', href: '/featured-products' },
-                  { label: 'Best Sellers', href: '/shop?sort=best-selling' },
-                  { label: 'Bridal Collection', href: '/collections/bridal-atelier' },
-                  { label: '12.12 Sale', href: '/shop?discount=discounted' },
-                ].map((item) => (
+              {menuData?.settings.isEnabled === false ? (
+                <p className="rounded-[4px] bg-[#F7F1E6] px-3 py-3 text-xs text-[#7A5B4C]">
+                  The store menu is temporarily unavailable.
+                </p>
+              ) : (
+              <>
+              {menuData?.settings.showQuickLinks !== false && (
+              <nav aria-label="Quick links" className="flex flex-col divide-y divide-[#EFE7DC] text-[14px] font-medium text-[#2A1D17]">
+                {menuLinks.map((item) => (
                   <Link
-                    key={item.label}
+                    key={item.id}
                     href={item.href}
                     onClick={() => setDrawerOpen(false)}
                     className="flex items-center justify-between py-3 transition-colors hover:text-[#7A2021]"
@@ -505,8 +548,9 @@ export function Header() {
                   </Link>
                 ))}
               </nav>
+              )}
 
-              <div>
+              {menuData?.settings.showCategories !== false && <div>
                 <button
                   type="button"
                   onClick={() => setDrawerCatsExpanded((expanded) => !expanded)}
@@ -522,7 +566,7 @@ export function Header() {
                 </button>
                 {drawerCatsExpanded && (
                   <div className="grid grid-cols-2 gap-2">
-                    {homeCategories.slice(0, 12).map((category) => (
+                    {menuCategories.slice(0, 12).map((category) => (
                       <Link
                         key={category.slug}
                         href={`/category/${category.slug}`}
@@ -541,7 +585,15 @@ export function Header() {
                     </Link>
                   </div>
                 )}
-              </div>
+              </div>}
+              </>
+              )}
+
+              {menuDataError && (
+                <p role="status" className="text-[11px] text-[#8C6D5E]">
+                  Showing the default menu while the saved menu is unavailable.
+                </p>
+              )}
 
               <div className="space-y-2 border-t border-[#EAE0D2] pt-4 text-xs text-[#5C4A40]">
                 <Link

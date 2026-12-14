@@ -41,6 +41,7 @@ const NAV_ITEMS = [
   { label: 'Featured Products', href: '/admin/featured-products', icon: Sparkles },
   { label: 'Shaadi Season', href: '/admin/shaadi-season', icon: Sparkles },
   { label: 'Categories', href: '/admin/categories', icon: FolderOpen },
+  { label: 'Menu Management', href: '/admin/menu-management', icon: Menu },
   { label: 'Collections', href: '/admin/collections', icon: Layers },
   { label: 'Orders', href: '/admin/orders', icon: ShoppingCart },
   { label: 'Customers', href: '/admin/customers', icon: Users },

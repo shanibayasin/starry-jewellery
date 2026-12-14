@@ -234,7 +234,7 @@ export function adminCategoryToCategoryInfo(
     slug: cat.slug,
     name: cat.name,
     tagline: cat.description || staticFallback?.tagline || 'Curated luxury pieces',
-    audience: cat.slug === 'gift-collections' ? 'Curated' : 'Women',
+    audience: cat.audience ?? (cat.slug === 'gift-collections' ? 'Curated' : 'Women'),
     parentCategory: cat.parentCategory
       ? {
           slug: slugifyValue(cat.parentCategory),
@@ -243,6 +243,7 @@ export function adminCategoryToCategoryInfo(
       : undefined,
     parentCategorySlug: cat.parentCategory ? slugifyValue(cat.parentCategory) : null,
     image: cat.image,
+    showInMenu: true,
     isActive: cat.isActive,
     productCount: publishedMatching.length > 0 ? publishedMatching.length : cat.productCount,
   };

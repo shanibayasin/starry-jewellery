@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import { ADMIN_IMAGES } from '@/data/adminMockData';
-import { isWomensJewelryCategorySlug } from '@/lib/catalogRules';
 import type { AdminCategory } from '@/types/admin';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
 
@@ -215,7 +214,7 @@ export default function AdminCategoriesPage() {
                 />
 
                 {/* Status Badge Top Left */}
-                {isWomensJewelryCategorySlug(cat.slug) ? (
+                {cat.audience === 'Women' ? (
                   <button
                     type="button"
                     onClick={() =>

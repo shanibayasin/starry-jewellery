@@ -13,6 +13,15 @@ const PAGE_SIZE = 6;
 
 export default function AdminProductsPage() {
   const { products, categories, updateProduct, deleteProduct, notify, openConfirm } = useAdmin();
+  const activeCategorySlugs = useMemo(
+    () =>
+      new Set(
+        categories
+          .filter((category) => category.isActive && category.audience === 'Women')
+          .map((category) => category.slug)
+      ),
+    [categories]
+  );
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('All Categories');
   const [statusFilter, setStatusFilter] = useState('All Records');
@@ -31,7 +40,8 @@ export default function AdminProductsPage() {
         categoryFilter === 'All Categories' || p.category === categoryFilter;
       const isJewelry = isStorefrontJewelryProduct(
         p.gender,
-        p.categorySlug ?? slugify(p.category)
+        p.categorySlug ?? slugify(p.category),
+        activeCategorySlugs
       );
       const matchesStatus =
         statusFilter === 'All Records' ||
@@ -44,7 +54,7 @@ export default function AdminProductsPage() {
         (featuredFilter === 'Not Featured' && p.isFeatured !== true);
       return matchesSearch && matchesCategory && matchesStatus && matchesFeatured;
     });
-  }, [products, search, categoryFilter, statusFilter, featuredFilter]);
+  }, [products, activeCategorySlugs, search, categoryFilter, statusFilter, featuredFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -248,7 +258,8 @@ export default function AdminProductsPage() {
                             !(product.status === 'Published' &&
                               isStorefrontJewelryProduct(
                                 product.gender,
-                                product.categorySlug ?? slugify(product.category)
+                                product.categorySlug ?? slugify(product.category),
+                                activeCategorySlugs
                               )) &&
                             product.isFeatured !== true
                           }
@@ -273,7 +284,8 @@ export default function AdminProductsPage() {
                     <td className="py-3 pr-3">
                       {isStorefrontJewelryProduct(
                         product.gender,
-                        product.categorySlug ?? slugify(product.category)
+                        product.categorySlug ?? slugify(product.category),
+                        activeCategorySlugs
                       ) ? (
                         <button
                           type="button"

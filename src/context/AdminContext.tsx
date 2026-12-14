@@ -4,7 +4,6 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { slugify } from '@/lib/validators';
 import {
   isStorefrontJewelryProduct,
-  isWomensJewelryCategorySlug,
 } from '@/lib/catalogRules';
 import {
   INITIAL_ADMIN_CATEGORIES,
@@ -87,15 +86,13 @@ function toAdminCategory(
     id: category.id ?? category.slug,
     name: category.name,
     slug: category.slug,
+    audience: category.audience,
     parentCategory: parentName,
     subcategories: category.subcategories ?? [],
     description: category.tagline,
     image: category.image,
     displayOrder,
-    isActive:
-      category.isActive === true &&
-      category.audience === 'Women' &&
-      isWomensJewelryCategorySlug(category.slug),
+    isActive: category.isActive === true && category.audience === 'Women',
     productCount: category.productCount ?? 0,
   };
 }
@@ -147,7 +144,7 @@ function toAdminProduct(product: StoreProduct): AdminProduct {
     ),
     status:
       product.isActive &&
-      isStorefrontJewelryProduct(product.gender, product.category)
+      isStorefrontJewelryProduct(product.gender, product.category, new Set([product.category]))
         ? 'Published'
         : 'Draft',
     soldCount: product.salesRank,
@@ -643,6 +640,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify({
         ...(typeof updates.name === 'string' ? { name: updates.name } : {}),
         ...(typeof updates.slug === 'string' ? { slug: updates.slug } : {}),
+        ...(updates.audience ? { audience: updates.audience } : {}),
         ...(typeof updates.description === 'string' ? { tagline: updates.description } : {}),
         ...(typeof updates.image === 'string' ? { image: updates.image } : {}),
         ...(typeof updates.isActive === 'boolean' ? { isActive: updates.isActive } : {}),

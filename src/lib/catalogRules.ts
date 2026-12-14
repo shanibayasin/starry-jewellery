@@ -68,11 +68,13 @@ export function isWomensJewelryProduct(
 
 export function isStorefrontJewelryProduct(
   gender: string | null | undefined,
-  categorySlug: string | null | undefined
+  categorySlug: string | null | undefined,
+  additionalCategorySlugs: ReadonlySet<string> = new Set()
 ): boolean {
   return (
     (gender === 'Women' || gender === 'Girls') &&
-    isWomensJewelryCategorySlug(categorySlug)
+    (isWomensJewelryCategorySlug(categorySlug) ||
+      (typeof categorySlug === 'string' && additionalCategorySlugs.has(categorySlug)))
   );
 }
 
@@ -84,7 +86,6 @@ export async function getActiveWomensJewelryCategorySlugs(
   const slugs = await Category.distinct('slug', {
     isActive: true,
     audience: 'Women',
-    slug: { $in: [...WOMENS_JEWELRY_CATEGORY_SLUGS] },
   });
   return slugs.filter((slug): slug is string => typeof slug === 'string');
 }

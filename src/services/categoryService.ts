@@ -5,7 +5,6 @@ import { normalizeStarryBrand } from '@/lib/brand';
 import {
   isWomensJewelryCategorySlug,
   STOREFRONT_JEWELRY_GENDERS,
-  WOMENS_JEWELRY_CATEGORY_SLUGS,
 } from '@/lib/catalogRules';
 import { escapeRegex, slugify } from '@/lib/validators';
 import { CategoryModel, type ICategory } from '@/models/Category';
@@ -33,9 +32,11 @@ export function mapCategoryDoc(
       : undefined,
     image: normalizeStarryBrand(String(doc.image)),
     imagePosition: (doc.imagePosition as string | undefined) ?? 'center center',
-      subcategories: Array.isArray(doc.subcategories)
-        ? doc.subcategories.map((subcategory) => normalizeStarryBrand(String(subcategory)))
-        : [],
+    subcategories: Array.isArray(doc.subcategories)
+      ? doc.subcategories.map((subcategory) => normalizeStarryBrand(String(subcategory)))
+      : [],
+    showInMenu: doc.showInMenu !== false,
+    menuOrder: Number(doc.menuOrder ?? 100),
     isActive: doc.isActive !== false,
     productCount,
   };
@@ -58,13 +59,12 @@ export async function listCategories(options?: {
 
   await connectDB();
   const docs = options?.includeInactive
-    ? await CategoryModel.find({}).sort({ createdAt: 1 }).lean()
+    ? await CategoryModel.find({}).sort({ menuOrder: 1, createdAt: 1 }).lean()
     : await CategoryModel.find({
         isActive: true,
         audience: 'Women',
-        slug: { $in: [...WOMENS_JEWELRY_CATEGORY_SLUGS] },
       })
-        .sort({ createdAt: 1 })
+        .sort({ menuOrder: 1, createdAt: 1 })
         .lean();
 
   if ((await CategoryModel.estimatedDocumentCount()) === 0) {
@@ -110,9 +110,9 @@ export async function listCategories(options?: {
 
 export async function getCategoryBySlug(slug: string): Promise<CategoryInfo | null> {
   const normalized = slug === 'gifts' ? 'gift-collection' : slug.toLowerCase().trim();
-  if (!isWomensJewelryCategorySlug(normalized)) return null;
 
   if (!isMongoConfigured()) {
+    if (!isWomensJewelryCategorySlug(normalized)) return null;
     const cat = CATEGORIES.find((c) => c.slug === normalized);
     return cat ? { ...cat, id: cat.slug, isActive: true } : null;
   }
@@ -127,7 +127,9 @@ export async function getCategoryBySlug(slug: string): Promise<CategoryInfo | nu
     return mapCategoryDoc(doc);
   }
   const fallback = CATEGORIES.find((c) => c.slug === normalized);
-  return (await CategoryModel.estimatedDocumentCount()) === 0 && fallback
+  return (await CategoryModel.estimatedDocumentCount()) === 0 &&
+    isWomensJewelryCategorySlug(normalized) &&
+    fallback
     ? { ...fallback, id: fallback.slug, isActive: true }
     : null;
 }
@@ -142,6 +144,8 @@ export async function createCategory(input: {
   parentCategorySlug?: string | null;
   isActive?: boolean;
   subcategories?: string[];
+  showInMenu?: boolean;
+  menuOrder?: number;
 }): Promise<CategoryInfo> {
   await connectDB();
   const slug = slugify(input.slug?.trim() || input.name);
@@ -154,6 +158,10 @@ export async function createCategory(input: {
     throw new Error('A category with this name or slug already exists.');
   }
 
+  const highestMenuOrder = await CategoryModel.findOne()
+    .sort({ menuOrder: -1 })
+    .select('menuOrder')
+    .lean();
   const doc = await CategoryModel.create({
     name: input.name,
     slug,
@@ -163,6 +171,8 @@ export async function createCategory(input: {
     imagePosition: input.imagePosition || 'center center',
     parentCategorySlug: input.parentCategorySlug || null,
     subcategories: input.subcategories?.length ? input.subcategories : [],
+    showInMenu: input.showInMenu ?? true,
+    menuOrder: input.menuOrder ?? Number(highestMenuOrder?.menuOrder ?? 0) + 1,
     isActive: input.isActive ?? true,
   });
 
@@ -181,10 +191,14 @@ export async function updateCategory(
     parentCategorySlug?: string | null;
     isActive: boolean;
     subcategories?: string[];
+    showInMenu?: boolean;
+    menuOrder?: number;
   }>
 ): Promise<CategoryInfo | null> {
   await connectDB();
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
+  const previous = await CategoryModel.findById(id).select('slug').lean();
+  if (!previous) return null;
 
   const updates: Record<string, unknown> = {};
   if (input.name !== undefined) updates.name = input.name;
@@ -196,11 +210,35 @@ export async function updateCategory(
   if (input.parentCategorySlug !== undefined) updates.parentCategorySlug = input.parentCategorySlug;
   if (input.isActive !== undefined) updates.isActive = input.isActive;
   if (input.subcategories !== undefined) updates.subcategories = input.subcategories;
+  if (input.showInMenu !== undefined) updates.showInMenu = input.showInMenu;
+  if (input.menuOrder !== undefined) updates.menuOrder = input.menuOrder;
 
   const updated = await CategoryModel.findByIdAndUpdate(id, updates, {
     new: true,
     runValidators: true,
   }).lean();
+
+  if (updated && (updated.slug !== previous.slug || input.name !== undefined)) {
+    await Promise.all([
+      ProductModel.updateMany(
+        { $or: [{ category: id }, { categorySlug: previous.slug }] },
+        { $set: { categorySlug: updated.slug, categoryLabel: updated.name } }
+      ),
+      ...(updated.slug !== previous.slug
+        ? [
+            CategoryModel.updateMany(
+              { parentCategorySlug: previous.slug },
+              { $set: { parentCategorySlug: updated.slug } }
+            ),
+            ProductModel.updateMany(
+              { secondaryCategories: previous.slug },
+              { $set: { 'secondaryCategories.$[matched]': updated.slug } },
+              { arrayFilters: [{ matched: previous.slug }] }
+            ),
+          ]
+        : []),
+    ]);
+  }
 
   return updated ? mapCategoryDoc(updated) : null;
 }
@@ -209,7 +247,11 @@ export async function deleteCategory(id: string): Promise<boolean> {
   await connectDB();
   if (!mongoose.Types.ObjectId.isValid(id)) return false;
 
-  const linkedProducts = await ProductModel.countDocuments({ category: id });
+  const category = await CategoryModel.findById(id).select('slug').lean();
+  if (!category) return false;
+  const linkedProducts = await ProductModel.countDocuments({
+    $or: [{ category: id }, { categorySlug: category.slug }],
+  });
   if (linkedProducts > 0) {
     throw new Error(
       `Cannot delete category while ${linkedProducts} product(s) are assigned to it.`

@@ -111,6 +111,8 @@ export const categoryInputSchema = z.object({
   imagePosition: z.string().trim().max(40).optional(),
   parentCategorySlug: z.string().trim().max(100).optional().nullable(),
   subcategories: z.array(z.string().trim().min(1).max(100)).optional().default([]),
+  showInMenu: z.boolean().optional().default(true),
+  menuOrder: z.coerce.number().int().min(0).max(999999).optional(),
   isActive: z.boolean().optional().default(true),
 });
 

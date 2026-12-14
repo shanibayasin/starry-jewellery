@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { Plus, Trash2, UploadCloud, X } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import { ADMIN_IMAGES } from '@/data/adminMockData';
-import { isWomensJewelryCategorySlug } from '@/lib/catalogRules';
 import { isSafeImageUrl } from '@/lib/validators';
 import type { AdminProduct, AdminProductStatus, AdminProductVariation } from '@/types/admin';
 import { AdminPageHeader } from './AdminUi';
@@ -37,7 +36,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
     () =>
       categories.filter(
         (item) =>
-          (item.isActive && isWomensJewelryCategorySlug(item.slug)) ||
+          (item.isActive && item.audience === 'Women') ||
           item.name === existingProduct?.category
       ),
     [categories, existingProduct]

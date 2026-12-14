@@ -9,6 +9,8 @@ export interface ICategory extends Document {
   imagePosition?: string;
   parentCategorySlug?: string | null;
   subcategories: string[];
+  showInMenu: boolean;
+  menuOrder: number;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -28,6 +30,8 @@ const CategorySchema = new Schema<ICategory>(
     imagePosition: { type: String, default: 'center center' },
     parentCategorySlug: { type: String, default: null },
     subcategories: { type: [String], default: [] },
+    showInMenu: { type: Boolean, default: true },
+    menuOrder: { type: Number, default: 100 },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }

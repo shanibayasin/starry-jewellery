@@ -9,9 +9,18 @@ import { isStorefrontJewelryProduct } from '@/lib/catalogRules';
 import { slugify } from '@/lib/validators';
 
 export default function AdminFeaturedProductsPage() {
-  const { products, setProductFeatured, notify } = useAdmin();
+  const { products, categories, setProductFeatured, notify } = useAdmin();
   const [search, setSearch] = useState('');
   const [pendingIds, setPendingIds] = useState<string[]>([]);
+  const activeCategorySlugs = useMemo(
+    () =>
+      new Set(
+        categories
+          .filter((category) => category.isActive && category.audience === 'Women')
+          .map((category) => category.slug)
+      ),
+    [categories]
+  );
 
   const filteredProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -92,7 +101,8 @@ export default function AdminFeaturedProductsPage() {
                 product.status === 'Published' &&
                 isStorefrontJewelryProduct(
                   product.gender,
-                  product.categorySlug ?? slugify(product.category)
+                  product.categorySlug ?? slugify(product.category),
+                  activeCategorySlugs
                 );
               const isPending = pendingIds.includes(product.id);
               const stockStatus =

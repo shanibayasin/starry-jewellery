@@ -4,7 +4,6 @@ import { connectDB, isMongoConfigured } from '@/lib/db';
 import { normalizeStarryBrand } from '@/lib/brand';
 import {
   getActiveWomensJewelryCategorySlugs,
-  isWomensJewelryCategorySlug,
   isStorefrontJewelryProduct,
   STOREFRONT_JEWELRY_GENDERS,
   WOMENS_JEWELRY_CATEGORY_SLUGS,
@@ -557,7 +556,7 @@ export async function createProduct(input: {
     throw new Error('Selected category was not found.');
   }
   if (
-    !isWomensJewelryCategorySlug(categoryDoc.slug) ||
+    !isStorefrontJewelryProduct(input.gender, categoryDoc.slug, new Set([categoryDoc.slug])) ||
     categoryDoc.isActive !== true ||
     categoryDoc.audience !== 'Women'
   ) {
@@ -656,7 +655,14 @@ export async function updateProduct(
   const nextActive =
     typeof input.isActive === 'boolean' ? input.isActive : existing.isActive !== false;
   const nextCategorySlug = categoryDoc?.slug ?? existing.categorySlug;
-  if (nextActive && !isStorefrontJewelryProduct(nextGender, nextCategorySlug)) {
+  if (
+    nextActive &&
+    !isStorefrontJewelryProduct(
+      nextGender,
+      nextCategorySlug,
+      categoryDoc ? new Set([categoryDoc.slug]) : undefined
+    )
+  ) {
     throw new Error('Only women’s and girls’ jewelry can be active in the storefront.');
   }
   if (
@@ -668,7 +674,11 @@ export async function updateProduct(
   if (
     input.isFeatured === true &&
     (!nextActive ||
-      !isStorefrontJewelryProduct(nextGender, nextCategorySlug) ||
+      !isStorefrontJewelryProduct(
+        nextGender,
+        nextCategorySlug,
+        categoryDoc ? new Set([categoryDoc.slug]) : undefined
+      ) ||
       categoryDoc?.isActive !== true ||
       categoryDoc.audience !== 'Women')
   ) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
+import type { MenuData } from '@/types/menu';
 
 interface FooterLink {
   label: string;
@@ -57,7 +58,7 @@ function FooterLinkGroup({
         className={`${expanded ? 'block' : 'hidden'} space-y-3 pb-5 text-[14px] text-[#625D55] lg:block lg:space-y-4 lg:pb-0`}
       >
         {links.map((link) => (
-          <li key={link.label}>
+          <li key={`${link.label}-${link.href}`}>
             <Link href={link.href} className="transition-colors hover:text-[#8A5E19]">
               {link.label}
             </Link>
@@ -75,6 +76,25 @@ export function Footer() {
   const [waMessage, setWaMessage] = useState('');
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
   const [cityLinksOpen, setCityLinksOpen] = useState(false);
+  const [menuData, setMenuData] = useState<MenuData | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch('/api/menu', { cache: 'no-store', signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`Menu request failed with HTTP ${response.status}.`);
+        return (await response.json()) as MenuData;
+      })
+      .then((data) => {
+        if (!controller.signal.aborted) setMenuData(data);
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          console.error('Failed to load managed footer links.', error);
+        }
+      });
+    return () => controller.abort();
+  }, []);
 
   const conciergePhone = settings.general.phoneNumber || '+92 300 842 9104';
   const footerGroups: Array<{ id: string; title: string; links: FooterLink[] }> = [
@@ -114,6 +134,25 @@ export function Footer() {
       ],
     },
   ];
+  const displayedFooterGroups = menuData
+    ? menuData.settings.isEnabled && menuData.settings.showFooterLinks
+      ? [...new Set(menuData.footerLinks.map((link) => link.groupLabel).filter(Boolean))]
+          .sort((left, right) => {
+            const preferred = ['Shop jewellery', 'Customer care', 'About starry'];
+            const leftIndex = preferred.indexOf(left);
+            const rightIndex = preferred.indexOf(right);
+            return (leftIndex < 0 ? preferred.length : leftIndex) -
+              (rightIndex < 0 ? preferred.length : rightIndex) || left.localeCompare(right);
+          })
+          .map((group) => ({
+            id: group.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            title: group,
+            links: menuData.footerLinks
+              .filter((link) => link.groupLabel === group)
+              .map(({ label, href }) => ({ label, href })),
+          }))
+      : []
+    : footerGroups;
 
   const shippingZones = settings.shipping.zones.filter((zone) => zone.enabled);
   const socialLinks = [
@@ -234,7 +273,7 @@ export function Footer() {
             </div>
           </div>
 
-          {footerGroups.map((group) => (
+          {displayedFooterGroups.map((group) => (
             <FooterLinkGroup
               key={group.id}
               {...group}

@@ -42,6 +42,7 @@ export interface AdminCategory {
   id: string;
   name: string;
   slug: string;
+  audience?: 'Women' | 'Men' | 'Youth' | 'Curated';
   parentCategory: string | null;
   subcategories: string[];
   description: string;

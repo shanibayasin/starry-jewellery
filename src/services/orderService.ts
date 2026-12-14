@@ -166,7 +166,11 @@ export async function createOrderFromInput(
     if (
       !productDoc ||
       productDoc.isActive !== true ||
-      !isStorefrontJewelryProduct(productDoc.gender, productDoc.categorySlug) ||
+      !isStorefrontJewelryProduct(
+        productDoc.gender,
+        productDoc.categorySlug,
+        new Set([productDoc.categorySlug])
+      ) ||
       !(await CategoryModel.exists({
         slug: productDoc.categorySlug,
         isActive: true,

@@ -11,7 +11,6 @@ import {
   loadCmsSnapshot,
 } from '@/lib/storefrontSync';
 import {
-  isWomensJewelryCategorySlug,
   isStorefrontJewelryProduct,
 } from '@/lib/catalogRules';
 import type {
@@ -98,11 +97,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       try {
         const products = await loadProducts();
         if (active) {
-          setMongoProducts(
-            products.filter((product) =>
-              isStorefrontJewelryProduct(product.gender, product.category)
-            )
-          );
+          setMongoProducts(products);
           setCatalogError(null);
         }
       } catch (error: unknown) {
@@ -202,15 +197,13 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         ? mongoCategories.filter(
             (category) =>
               category.isActive === true &&
-              category.audience === 'Women' &&
-              isWomensJewelryCategorySlug(category.slug)
+              category.audience === 'Women'
           )
         : activeCategories.map((category) =>
             adminCategoryToCategoryInfo(category, snapshot.products)
           ).filter(
             (category) =>
-              category.audience === 'Women' &&
-              isWomensJewelryCategorySlug(category.slug)
+              category.audience === 'Women'
           );
 
     const collectionSource =
@@ -237,13 +230,21 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
 
     const publishedProducts = mongoProducts;
     const approvedReviews = getApprovedReviews(snapshot);
+    const dynamicCategorySlugs = new Set(
+      mongoCategories
+        .filter((category) => category.isActive === true && category.audience === 'Women')
+        .map((category) => category.slug)
+    );
+    const storefrontProducts = publishedProducts.filter((product) =>
+      isStorefrontJewelryProduct(product.gender, product.category, dynamicCategorySlugs)
+    );
 
     return {
       snapshot,
       hydrated,
       catalogLoading,
       catalogError,
-      publishedProducts,
+      publishedProducts: storefrontProducts,
       activeCategories,
       activeStoreCategories,
       activeCollections,
