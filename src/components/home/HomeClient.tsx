@@ -126,15 +126,29 @@ export function HomeClient({
       )
   );
 
-  const newArrivals = useMemo(() => {
-    const arrivals = sourceProducts.filter((p) => p.isNewArrival);
-    return arrivals.slice(0, 5);
-  }, [sourceProducts]);
+  const newArrivals = useMemo(
+    () => sourceProducts.filter((product) => product.isNewArrival).slice(0, 4),
+    [sourceProducts]
+  );
 
   const bestSellers = useMemo(() => {
-    const best = sourceProducts.filter((p) => p.isBestSeller || p.featured);
-    return (best.length >= 5 ? best : sourceProducts.slice(5)).slice(0, 5);
-  }, [sourceProducts]);
+    const newArrivalIds = new Set(newArrivals.map((product) => product.id));
+    return sourceProducts
+      .filter(
+        (product) =>
+          (product.isBestSeller || product.featured) && !newArrivalIds.has(product.id)
+      )
+      .slice(0, 4);
+  }, [sourceProducts, newArrivals]);
+
+  const featuredHomepageProducts = useMemo(() => {
+    const alreadyShownIds = new Set(
+      [...newArrivals, ...bestSellers].map((product) => product.id)
+    );
+    return featuredProducts
+      .filter((product) => !alreadyShownIds.has(product.id))
+      .slice(0, 1);
+  }, [bestSellers, featuredProducts, newArrivals]);
 
   const sectionOrder: HomepageSectionKey[] =
     homepageConfig.sectionOrder?.length > 0
@@ -172,14 +186,9 @@ export function HomeClient({
                 </Link>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-5">
-                {newArrivals.map((product, index) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    showBadge
-                    mobileHidden={index >= 4}
-                  />
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+                {newArrivals.map((product) => (
+                  <ProductCard key={product.id} product={product} showBadge />
                 ))}
               </div>
             </div>
@@ -223,14 +232,9 @@ export function HomeClient({
                 </Link>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-5">
-                {bestSellers.map((product, index) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    showBadge={false}
-                    mobileHidden={index >= 4}
-                  />
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+                {bestSellers.map((product) => (
+                  <ProductCard key={product.id} product={product} showBadge={false} />
                 ))}
               </div>
             </div>
@@ -281,14 +285,13 @@ export function HomeClient({
           >
             Featured products could not be loaded. {featuredError}
           </p>
-        ) : featuredProducts.length > 0 ? (
+        ) : featuredHomepageProducts.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {featuredProducts.map((product, index) => (
+            {featuredHomepageProducts.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}
                 showBadge
-                mobileHidden={index >= 4}
               />
             ))}
           </div>
