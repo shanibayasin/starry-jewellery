@@ -147,7 +147,7 @@ export function HomeClient({
     );
     return featuredProducts
       .filter((product) => !alreadyShownIds.has(product.id))
-      .slice(0, 1);
+      .slice(0, 5);
   }, [bestSellers, featuredProducts, newArrivals]);
 
   const sectionOrder: HomepageSectionKey[] =
@@ -286,7 +286,7 @@ export function HomeClient({
             Featured products could not be loaded. {featuredError}
           </p>
         ) : featuredHomepageProducts.length > 0 ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-5">
             {featuredHomepageProducts.map((product) => (
               <ProductCard
                 key={product.id}
