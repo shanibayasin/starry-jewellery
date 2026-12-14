@@ -201,6 +201,7 @@ export default function CategoryListingPage() {
               <option value="Polki & Kundan">Polki &amp; Kundan</option>
               <option value="Diamond & Gemstone">Diamond &amp; Gemstone</option>
               <option value="Pearl">Pearl</option>
+              <option value="Fashion Jewelry">Fashion Jewelry</option>
             </select>
 
             <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3B2117] cursor-pointer">

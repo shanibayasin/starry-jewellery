@@ -29,7 +29,8 @@ export type ProductType =
   | '18K Gold'
   | 'Polki & Kundan'
   | 'Diamond & Gemstone'
-  | 'Pearl';
+  | 'Pearl'
+  | 'Fashion Jewelry';
 
 export interface CategoryInfo {
   id?: string;

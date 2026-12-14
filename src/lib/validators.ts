@@ -58,7 +58,14 @@ export const productInputSchema = z.object({
   category: z.string().trim().min(1, 'Category is required'),
   gender: z.enum(['Women', 'Men', 'Girls', 'Boys', 'Unisex']),
   productType: z
-    .enum(['22K Gold', '18K Gold', 'Polki & Kundan', 'Diamond & Gemstone', 'Pearl'])
+    .enum([
+      '22K Gold',
+      '18K Gold',
+      'Polki & Kundan',
+      'Diamond & Gemstone',
+      'Pearl',
+      'Fashion Jewelry',
+    ])
     .optional()
     .default('22K Gold'),
   price: z.coerce.number().finite().positive('Price in PKR must be greater than 0'),

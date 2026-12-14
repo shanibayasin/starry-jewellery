@@ -16,7 +16,13 @@ export interface IProduct extends Document {
   cloudinaryPublicIds: string[];
   showOnHomepage: boolean;
   gender: 'Women' | 'Men' | 'Girls' | 'Boys' | 'Unisex';
-  productType: '22K Gold' | '18K Gold' | 'Polki & Kundan' | 'Diamond & Gemstone' | 'Pearl';
+  productType:
+    | '22K Gold'
+    | '18K Gold'
+    | 'Polki & Kundan'
+    | 'Diamond & Gemstone'
+    | 'Pearl'
+    | 'Fashion Jewelry';
   price: number;
   discountPrice?: number | null;
   images: string[];
@@ -64,7 +70,14 @@ const ProductSchema = new Schema<IProduct>(
     },
     productType: {
       type: String,
-      enum: ['22K Gold', '18K Gold', 'Polki & Kundan', 'Diamond & Gemstone', 'Pearl'],
+      enum: [
+        '22K Gold',
+        '18K Gold',
+        'Polki & Kundan',
+        'Diamond & Gemstone',
+        'Pearl',
+        'Fashion Jewelry',
+      ],
       default: '22K Gold',
     },
     price: { type: Number, required: true, min: 0 },

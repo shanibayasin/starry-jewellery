@@ -33,6 +33,7 @@ const PRODUCT_TYPES: ProductType[] = [
   'Polki & Kundan',
   'Diamond & Gemstone',
   'Pearl',
+  'Fashion Jewelry',
 ];
 
 const PAGE_SIZE = 24;

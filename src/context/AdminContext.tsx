@@ -447,13 +447,16 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       categories.find((category) => category.name === input.category)?.slug ??
       slugify(input.category);
     const material = input.material.toLowerCase();
-    const productType = material.includes('pearl')
-      ? 'Pearl'
-      : material.includes('kundan')
-      ? 'Polki & Kundan'
-      : material.includes('zircon') || material.includes('stone')
-      ? 'Diamond & Gemstone'
-      : '18K Gold';
+    const productType =
+      input.gender === 'Girls'
+        ? 'Fashion Jewelry'
+        : material.includes('pearl')
+          ? 'Pearl'
+          : material.includes('kundan')
+            ? 'Polki & Kundan'
+            : material.includes('zircon') || material.includes('stone')
+              ? 'Diamond & Gemstone'
+              : '18K Gold';
     const response = await fetch('/api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
