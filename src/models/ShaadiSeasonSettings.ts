@@ -16,7 +16,7 @@ const ShaadiSeasonSettingsSchema = new Schema<IShaadiSeasonSettings>(
     title: { type: String, default: 'From Dholki to Walima', trim: true },
     description: {
       type: String,
-      default: 'Ready-made jewelry deals for each day of the wedding. Scroll through the functions.',
+      default: 'Ready-made jewellery deals for each day of the wedding. Scroll through the functions.',
       trim: true,
     },
   },

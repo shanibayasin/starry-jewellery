@@ -20,8 +20,8 @@ export default function CategoriesPage() {
             Explore All Categories
           </h1>
           <p className="text-sm sm:text-base text-[#7A5B4C] max-w-2xl">
-            Explore {categories.length} categories of women’s jewelry, from everyday pieces to
-            bridal and statement designs.
+            Explore {categories.length} jewellery categories for Women and Men, from everyday
+            pieces to bridal and statement designs.
           </p>
         </div>
       </div>

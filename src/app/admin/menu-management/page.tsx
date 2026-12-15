@@ -131,7 +131,7 @@ export default function MenuManagementPage() {
   const categories = useMemo(
     () =>
       sortMenuCategories((menu?.categories ?? []) as MenuCategory[]).filter(
-        (category) => category.audience === 'Women'
+        (category) => category.audience === 'Women' || category.audience === 'Men'
       ),
     [menu?.categories]
   );

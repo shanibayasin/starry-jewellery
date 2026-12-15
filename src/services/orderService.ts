@@ -174,7 +174,12 @@ export async function createOrderFromInput(
       !(await CategoryModel.exists({
         slug: productDoc.categorySlug,
         isActive: true,
-        audience: 'Women',
+        audience:
+          productDoc.gender === 'Men'
+            ? 'Men'
+            : productDoc.gender === 'Unisex'
+              ? { $in: ['Women', 'Men'] }
+              : 'Women',
       }))
     ) {
       throw new Error(`One or more items in your bag are no longer available.`);

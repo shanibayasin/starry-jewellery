@@ -3,41 +3,33 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import type { CategoryInfo } from '@/types/store';
-import { HOME_CATEGORY_SLUGS } from '@/data/catalog';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 
 interface CategoryShowcaseProps {
   categories: CategoryInfo[];
+  categorySource: 'mongodb' | 'static';
 }
 
-export function CategoryShowcase({ categories }: CategoryShowcaseProps) {
-  const { hydrated, homepageConfig, activeStoreCategories } = useStorefrontCms();
+export function CategoryShowcase({ categories, categorySource }: CategoryShowcaseProps) {
+  const { hydrated, homepageConfig, mongoStoreCategories } = useStorefrontCms();
 
   if (hydrated && !homepageConfig.showCategories) {
     return null;
   }
 
-  let displayCategories: CategoryInfo[];
-
-  if (hydrated && activeStoreCategories.length > 0) {
-    const selectedById = homepageConfig.featuredCategoryIds
-      .map((id) => activeStoreCategories.find((c) => c.id === id))
-      .filter((c): c is CategoryInfo => Boolean(c));
-
-    if (selectedById.length > 0) {
-      displayCategories = selectedById.slice(0, 8);
-    } else {
-      displayCategories = activeStoreCategories.slice(0, 8);
-    }
-  } else {
-    const orderedCategories = HOME_CATEGORY_SLUGS.map((slug) =>
-      categories.find((c) => c.slug === slug)
-    ).filter((c): c is CategoryInfo => Boolean(c));
-
-    displayCategories =
-      orderedCategories.length >= 6 ? orderedCategories : categories.slice(0, 8);
-  }
+  const mongoCategories =
+    mongoStoreCategories.length > 0
+      ? mongoStoreCategories
+      : categorySource === 'mongodb'
+        ? categories
+        : [];
+  const selectedById = homepageConfig.featuredCategoryIds
+    .map((id) => mongoCategories.find((category) => category.id === id))
+    .filter((category): category is CategoryInfo => Boolean(category));
+  const displayCategories = (
+    selectedById.length > 0 ? selectedById : mongoCategories
+  ).slice(0, 8);
 
   if (displayCategories.length === 0) return null;
 

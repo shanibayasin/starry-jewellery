@@ -6,7 +6,6 @@ import {
   CMS_SYNC_EVENT,
   adminCategoryToCategoryInfo,
   adminCollectionToCollectionInfo,
-  getApprovedReviews,
   getDefaultCmsSnapshot,
   loadCmsSnapshot,
 } from '@/lib/storefrontSync';
@@ -21,7 +20,7 @@ import type {
   AdminSettings,
   StorefrontCmsSnapshot,
 } from '@/types/admin';
-import type { CategoryInfo, CollectionInfo, Product, ReviewItem } from '@/types/store';
+import type { CategoryInfo, CollectionInfo, Product } from '@/types/store';
 
 interface StorefrontCmsContextValue {
   snapshot: StorefrontCmsSnapshot;
@@ -31,9 +30,9 @@ interface StorefrontCmsContextValue {
   publishedProducts: Product[];
   activeCategories: AdminCategory[];
   activeStoreCategories: CategoryInfo[];
+  mongoStoreCategories: CategoryInfo[];
   activeCollections: AdminCollection[];
   activeStoreCollections: CollectionInfo[];
-  approvedReviews: ReviewItem[];
   homepageConfig: AdminHomepageConfig;
   contentPages: AdminContentPage[];
   settings: AdminSettings;
@@ -197,14 +196,21 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         ? mongoCategories.filter(
             (category) =>
               category.isActive === true &&
-              category.audience === 'Women'
+              (category.audience === 'Women' || category.audience === 'Men')
           )
         : activeCategories.map((category) =>
             adminCategoryToCategoryInfo(category, snapshot.products)
           ).filter(
             (category) =>
-              category.audience === 'Women'
+              category.audience === 'Women' || category.audience === 'Men'
           );
+    const mongoStoreCategories = mongoCategories
+      .filter(
+        (category) =>
+          category.isActive === true &&
+          (category.audience === 'Women' || category.audience === 'Men')
+      )
+      .sort((a, b) => (a.menuOrder ?? 0) - (b.menuOrder ?? 0));
 
     const collectionSource =
       mongoCollections.length > 0 ? mongoCollections : snapshot.collections;
@@ -229,10 +235,13 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
     const activeStoreCollections = activeCollections.map(adminCollectionToCollectionInfo);
 
     const publishedProducts = mongoProducts;
-    const approvedReviews = getApprovedReviews(snapshot);
     const dynamicCategorySlugs = new Set(
       mongoCategories
-        .filter((category) => category.isActive === true && category.audience === 'Women')
+        .filter(
+          (category) =>
+            category.isActive === true &&
+            (category.audience === 'Women' || category.audience === 'Men')
+        )
         .map((category) => category.slug)
     );
     const storefrontProducts = publishedProducts.filter((product) =>
@@ -247,9 +256,9 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       publishedProducts: storefrontProducts,
       activeCategories,
       activeStoreCategories,
+      mongoStoreCategories,
       activeCollections,
       activeStoreCollections,
-      approvedReviews,
       homepageConfig: snapshot.homepageConfig,
       contentPages: snapshot.contentPages,
       settings: snapshot.settings,

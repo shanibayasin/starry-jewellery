@@ -7,7 +7,7 @@ export default function FeaturedProductsLoading() {
       <p className="font-serif text-2xl font-semibold text-[#3B2117]">
         Loading Featured Products...
       </p>
-      <p className="mt-2 text-sm">Gathering our women’s jewelry collection.</p>
+      <p className="mt-2 text-sm">Gathering our jewellery collection.</p>
     </main>
   );
 }

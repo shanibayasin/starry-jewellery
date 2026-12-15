@@ -31,7 +31,7 @@ function evaluateLocalCoupon(code: string, subtotal: number) {
   if (upper === 'EID20') {
     return { valid: true, discountAmount: Math.round(subtotal * 0.2), message: '20% discount applied (EID20).' };
   }
-  if (upper === 'ZARZA10' || upper === 'LUXEORA10') {
+  if (upper === 'ZARZA10' || upper === 'STARRY10') {
     return { valid: true, discountAmount: Math.round(subtotal * 0.1), message: `10% discount applied (${upper}).` };
   }
   if (upper === 'BRIDAL1000' && subtotal >= 4000) {

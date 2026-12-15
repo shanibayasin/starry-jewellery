@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
 import { CATEGORIES, PRODUCTS } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
-import { normalizeStarryBrand } from '@/lib/brand';
+import { normalizeJewellerySpelling, normalizeStarryBrand } from '@/lib/brand';
 import {
-  isWomensJewelryCategorySlug,
+  isStorefrontJewelryCategorySlug,
   STOREFRONT_JEWELRY_GENDERS,
 } from '@/lib/catalogRules';
 import { escapeRegex, slugify } from '@/lib/validators';
@@ -23,17 +23,19 @@ export function mapCategoryDoc(
   return {
     id: String(doc._id),
     slug: String(doc.slug),
-    name: normalizeStarryBrand(String(doc.name)),
-    tagline: normalizeStarryBrand(String(doc.tagline)),
+    name: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.name))),
+    tagline: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.tagline))),
     audience: (doc.audience as CategoryInfo['audience']) ?? 'Women',
     parentCategorySlug: parentSlug,
     parentCategory: parentMeta
       ? { slug: parentMeta.slug, name: parentMeta.name }
       : undefined,
-    image: normalizeStarryBrand(String(doc.image)),
+    image: typeof doc.image === 'string' ? normalizeStarryBrand(doc.image).trim() : '',
     imagePosition: (doc.imagePosition as string | undefined) ?? 'center center',
     subcategories: Array.isArray(doc.subcategories)
-      ? doc.subcategories.map((subcategory) => normalizeStarryBrand(String(subcategory)))
+      ? doc.subcategories.map((subcategory) =>
+          normalizeJewellerySpelling(normalizeStarryBrand(String(subcategory)))
+        )
       : [],
     showInMenu: doc.showInMenu !== false,
     menuOrder: Number(doc.menuOrder ?? 100),
@@ -62,7 +64,7 @@ export async function listCategories(options?: {
     ? await CategoryModel.find({}).sort({ menuOrder: 1, createdAt: 1 }).lean()
     : await CategoryModel.find({
         isActive: true,
-        audience: 'Women',
+      audience: { $in: ['Women', 'Men'] },
       })
         .sort({ menuOrder: 1, createdAt: 1 })
         .lean();
@@ -86,7 +88,35 @@ export async function listCategories(options?: {
       $match: {
         isActive: true,
         gender: { $in: [...STOREFRONT_JEWELRY_GENDERS] },
-        categorySlug: { $in: docs.map((category) => category.slug) },
+        $or: [
+          {
+            gender: { $in: ['Women', 'Girls'] },
+            categorySlug: {
+              $in: docs
+                .filter((category) => category.audience === 'Women')
+                .map((category) => category.slug),
+            },
+          },
+          {
+            gender: 'Men',
+            categorySlug: {
+              $in: docs
+                .filter((category) => category.audience === 'Men')
+                .map((category) => category.slug),
+            },
+          },
+          {
+            gender: 'Unisex',
+            categorySlug: {
+              $in: docs
+                .filter(
+                  (category) =>
+                    category.audience === 'Women' || category.audience === 'Men'
+                )
+                .map((category) => category.slug),
+            },
+          },
+        ],
       },
     },
     {
@@ -112,7 +142,7 @@ export async function getCategoryBySlug(slug: string): Promise<CategoryInfo | nu
   const normalized = slug === 'gifts' ? 'gift-collection' : slug.toLowerCase().trim();
 
   if (!isMongoConfigured()) {
-    if (!isWomensJewelryCategorySlug(normalized)) return null;
+    if (!isStorefrontJewelryCategorySlug(normalized)) return null;
     const cat = CATEGORIES.find((c) => c.slug === normalized);
     return cat ? { ...cat, id: cat.slug, isActive: true } : null;
   }
@@ -121,14 +151,14 @@ export async function getCategoryBySlug(slug: string): Promise<CategoryInfo | nu
   const doc = await CategoryModel.findOne({
     slug: normalized,
     isActive: true,
-    audience: 'Women',
+    audience: { $in: ['Women', 'Men'] },
   }).lean();
   if (doc) {
     return mapCategoryDoc(doc);
   }
   const fallback = CATEGORIES.find((c) => c.slug === normalized);
   return (await CategoryModel.estimatedDocumentCount()) === 0 &&
-    isWomensJewelryCategorySlug(normalized) &&
+    isStorefrontJewelryCategorySlug(normalized) &&
     fallback
     ? { ...fallback, id: fallback.slug, isActive: true }
     : null;
@@ -148,6 +178,10 @@ export async function createCategory(input: {
   menuOrder?: number;
 }): Promise<CategoryInfo> {
   await connectDB();
+  const image = input.image.trim();
+  if ((input.isActive ?? true) && !image) {
+    throw new Error('An image is required before activating a category.');
+  }
   const slug = slugify(input.slug?.trim() || input.name);
 
   const existing = await CategoryModel.findOne({
@@ -167,7 +201,7 @@ export async function createCategory(input: {
     slug,
     tagline: input.tagline,
     audience: input.audience,
-    image: input.image,
+    image,
     imagePosition: input.imagePosition || 'center center',
     parentCategorySlug: input.parentCategorySlug || null,
     subcategories: input.subcategories?.length ? input.subcategories : [],
@@ -197,8 +231,14 @@ export async function updateCategory(
 ): Promise<CategoryInfo | null> {
   await connectDB();
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
-  const previous = await CategoryModel.findById(id).select('slug').lean();
+  const previous = await CategoryModel.findById(id).select('slug image isActive').lean();
   if (!previous) return null;
+
+  const nextImage = input.image ?? previous.image;
+  const nextIsActive = input.isActive ?? previous.isActive;
+  if (nextIsActive && (typeof nextImage !== 'string' || !nextImage.trim())) {
+    throw new Error('An image is required before activating a category.');
+  }
 
   const updates: Record<string, unknown> = {};
   if (input.name !== undefined) updates.name = input.name;

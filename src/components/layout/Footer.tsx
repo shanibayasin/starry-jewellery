@@ -91,45 +91,8 @@ export function Footer() {
     return () => controller.abort();
   }, []);
 
-  const footerGroups: Array<{ id: string; title: string; links: FooterLink[] }> = [
-    {
-      id: 'shop',
-      title: 'Shop jewellery',
-      links: [
-        { label: 'New arrivals', href: '/shop?filter=new' },
-        { label: 'Best sellers', href: '/shop?sort=popular' },
-        { label: 'Necklace sets', href: '/category/jewellery-sets' },
-        { label: 'Earrings', href: '/category/earrings' },
-        { label: 'Bridal jewellery', href: '/collections/bridal' },
-        { label: 'Shop all jewellery', href: '/shop' },
-      ],
-    },
-    {
-      id: 'customer-care',
-      title: 'Customer care',
-      links: [
-        { label: 'Track your order', href: '/account' },
-        { label: 'How to order', href: '/shop' },
-        { label: 'Shipping rates', href: '/contact' },
-        { label: 'FAQs', href: '/contact' },
-        { label: 'Store locations & contact', href: '/contact' },
-        { label: 'International shopping', href: '/contact' },
-      ],
-    },
-    {
-      id: 'about',
-      title: 'About starry',
-      links: [
-        { label: 'Our story', href: '/about' },
-        { label: 'Our founder', href: '/about' },
-        { label: 'Customer reviews', href: '/about' },
-        { label: 'Journal', href: '/blog' },
-        { label: 'Our responsibility', href: '/about' },
-      ],
-    },
-  ];
-  const displayedFooterGroups = menuData
-    ? menuData.settings.isEnabled && menuData.settings.showFooterLinks
+  const displayedFooterGroups =
+    menuData?.settings.isEnabled && menuData.settings.showFooterLinks
       ? [...new Set(menuData.footerLinks.map((link) => link.groupLabel).filter(Boolean))]
           .sort((left, right) => {
             const preferred = ['Shop jewellery', 'Customer care', 'About starry'];
@@ -145,8 +108,7 @@ export function Footer() {
               .filter((link) => link.groupLabel === group)
               .map(({ label, href }) => ({ label, href })),
           }))
-      : []
-    : footerGroups;
+      : [];
 
   const shippingZones = settings.shipping.zones.filter((zone) => zone.enabled);
   const socialLinks = [
@@ -295,41 +257,7 @@ export function Footer() {
                 </span>
               ))}
             </div>
-            <Link
-              href="/contact"
-              className="mt-4 inline-block font-medium text-[#51493E] underline underline-offset-4 hover:text-[#8A5E19]"
-            >
-              Contact us about your area
-            </Link>
           </div>
-        </section>
-
-        <section className="flex flex-col gap-5 border-b border-[#D8D0BE] py-6 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <h2 className="font-sans text-[16px] font-semibold text-[#29251F]">
-              Customer information
-            </h2>
-            <p className="mt-1 text-[14px] text-[#777166]">
-              Clear policies, secure shopping and support.
-            </p>
-          </div>
-          <nav
-            aria-label="Customer information"
-            className="flex flex-wrap gap-x-5 gap-y-3 text-[14px] text-[#625D55]"
-          >
-            <Link href="/account" className="hover:text-[#8A5E19]">
-              Track your order
-            </Link>
-            <Link href="/contact" className="hover:text-[#8A5E19]">
-              Shipping &amp; returns
-            </Link>
-            <Link href="/contact" className="hover:text-[#8A5E19]">
-              Contact support
-            </Link>
-            <Link href="/about" className="hover:text-[#8A5E19]">
-              About starry
-            </Link>
-          </nav>
         </section>
 
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pt-5 text-[13px] text-[#777166]">

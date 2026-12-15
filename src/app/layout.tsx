@@ -3,6 +3,7 @@ import { Alex_Brush, Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/goo
 import { StorefrontCmsProvider } from '@/context/StorefrontCmsContext';
 import { StoreProvider } from '@/context/StoreContext';
 import { Layout } from '@/components/layout/Layout';
+import { SITE_URL } from '@/lib/seo';
 import './globals.css';
 
 const cormorant = Cormorant_Garamond({
@@ -25,13 +26,12 @@ const alexBrush = Alex_Brush({
 });
 
 export const metadata: Metadata = {
-  title: 'starry Women’s Jewelry — Timeless Elegance in Every Detail',
-  description:
-    'Discover starry women’s jewelry: Pakistani bridal sets, pearl jhumkas, necklaces, rings, bangles, and hand-finished everyday pieces.',
+  metadataBase: SITE_URL,
+  title: 'starry Jewellery — Women & Men',
+  description: 'starry Jewellery — Women & Men',
   openGraph: {
-    title: 'starry Women’s Jewelry — Timeless Elegance in Every Detail',
-    description:
-      'Discover starry women’s jewelry: Pakistani bridal sets, pearl jhumkas, necklaces, rings, bangles, and hand-finished everyday pieces.',
+    title: 'starry Jewellery — Women & Men',
+    description: 'starry Jewellery — Women & Men',
     type: 'website',
   },
   twitter: {

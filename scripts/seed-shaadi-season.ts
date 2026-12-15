@@ -57,7 +57,7 @@ async function main() {
         isEnabled: true,
         title: 'From Dholki to Walima',
         description:
-          'Ready-made jewelry deals for each day of the wedding. Scroll through the functions.',
+          'Ready-made jewellery deals for each day of the wedding. Scroll through the functions.',
       },
     },
     { upsert: true, setDefaultsOnInsert: true, runValidators: true }

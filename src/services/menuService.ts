@@ -25,25 +25,25 @@ const DEFAULT_QUICK_LINKS = [
   { label: 'Featured', href: '/featured-products' },
   { label: 'Best Sellers', href: '/shop?sort=best-selling' },
   { label: 'Bridal Collection', href: '/collections/bridal-atelier' },
-  { label: '12.12 Sale', href: '/shop?discount=discounted' },
+  { label: 'Sale', href: '/sale' },
 ];
 
 const DEFAULT_FOOTER_LINKS = [
   { groupLabel: 'Shop jewellery', label: 'New arrivals', href: '/shop?filter=new' },
   { groupLabel: 'Shop jewellery', label: 'Best sellers', href: '/shop?sort=popular' },
-  { groupLabel: 'Shop jewellery', label: 'Necklace sets', href: '/category/jewellery-sets' },
+  { groupLabel: 'Shop jewellery', label: 'Necklace sets', href: '/category/jewelry-sets' },
   { groupLabel: 'Shop jewellery', label: 'Earrings', href: '/category/earrings' },
-  { groupLabel: 'Shop jewellery', label: 'Bridal jewellery', href: '/collections/bridal' },
+  { groupLabel: 'Shop jewellery', label: 'Bridal jewellery', href: '/collections/bridal-atelier' },
   { groupLabel: 'Shop jewellery', label: 'Shop all jewellery', href: '/shop' },
-  { groupLabel: 'Customer care', label: 'Track your order', href: '/account' },
-  { groupLabel: 'Customer care', label: 'How to order', href: '/shop' },
-  { groupLabel: 'Customer care', label: 'Shipping rates', href: '/contact' },
-  { groupLabel: 'Customer care', label: 'FAQs', href: '/contact' },
+  { groupLabel: 'Customer care', label: 'Track your order', href: '/track-order' },
+  { groupLabel: 'Customer care', label: 'How to order', href: '/faq' },
+  { groupLabel: 'Customer care', label: 'Shipping rates', href: '/shipping-returns' },
+  { groupLabel: 'Customer care', label: 'FAQs', href: '/faq' },
   { groupLabel: 'Customer care', label: 'Store locations & contact', href: '/contact' },
-  { groupLabel: 'Customer care', label: 'International shopping', href: '/contact' },
+  { groupLabel: 'Customer care', label: 'International shopping', href: '/shipping-returns' },
   { groupLabel: 'About starry', label: 'Our story', href: '/about' },
   { groupLabel: 'About starry', label: 'Our founder', href: '/about' },
-  { groupLabel: 'About starry', label: 'Customer reviews', href: '/about' },
+  { groupLabel: 'About starry', label: 'Customer reviews', href: '/#customer-reviews' },
   { groupLabel: 'About starry', label: 'Journal', href: '/blog' },
   { groupLabel: 'About starry', label: 'Our responsibility', href: '/about' },
 ];
@@ -59,11 +59,32 @@ function mapSettings(doc?: IMenuSettings | null): MenuSettings {
 }
 
 function mapLink(doc: IMenuLink | (Record<string, unknown> & { _id: unknown })): MenuLink {
+  const label = String(doc.label);
+  const savedHref = String(doc.href);
+  const normalizedLabel = label.toLowerCase();
+  let href = savedHref;
+  if (normalizedLabel.includes('track')) {
+    href = '/track-order';
+  } else if (normalizedLabel.includes('faq') || normalizedLabel.includes('how to order')) {
+    href = '/faq';
+  } else if (
+    normalizedLabel.includes('shipping') ||
+    normalizedLabel.includes('international')
+  ) {
+    href = '/shipping-returns';
+  } else if (normalizedLabel.includes('customer review')) {
+    href = '/#customer-reviews';
+  } else if (savedHref === '/category/jewellery-sets') {
+    href = '/category/jewelry-sets';
+  } else if (savedHref === '/collections/bridal' || savedHref === '/collections/bridal/') {
+    href = '/collections/bridal-atelier';
+  }
+
   return {
     id: String(doc._id),
     kind: doc.kind === 'footer' ? 'footer' : 'quick',
-    label: String(doc.label),
-    href: String(doc.href),
+    label,
+    href,
     groupLabel: String(doc.groupLabel ?? ''),
     sortOrder: Number(doc.sortOrder ?? 100),
     isActive: doc.isActive !== false,
@@ -88,7 +109,11 @@ function mapDefaultLinks(
 async function getMenuCategories(activeOnly: boolean): Promise<CategoryInfo[]> {
   const docs = await CategoryModel.find({
     ...(activeOnly
-      ? { isActive: true, showInMenu: { $ne: false }, audience: 'Women' }
+      ? {
+          isActive: true,
+          showInMenu: { $ne: false },
+          audience: { $in: ['Women', 'Men'] },
+        }
       : {}),
   })
     .sort({ menuOrder: 1, createdAt: 1 })
@@ -106,7 +131,7 @@ export async function getPublicMenuData(): Promise<MenuData> {
         showInMenu: true,
       })),
       quickLinks: mapDefaultLinks('quick', DEFAULT_QUICK_LINKS),
-      footerLinks: mapDefaultLinks('footer', DEFAULT_FOOTER_LINKS),
+      footerLinks: [],
     };
   }
 
@@ -129,9 +154,7 @@ export async function getPublicMenuData(): Promise<MenuData> {
     quickLinks: quickDocs.length || defaultsLoaded
       ? quickDocs.map((doc) => mapLink(doc))
       : mapDefaultLinks('quick', DEFAULT_QUICK_LINKS),
-    footerLinks: footerDocs.length || defaultsLoaded
-      ? footerDocs.map((doc) => mapLink(doc))
-      : mapDefaultLinks('footer', DEFAULT_FOOTER_LINKS),
+    footerLinks: footerDocs.map((doc) => mapLink(doc)),
   };
 }
 

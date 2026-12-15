@@ -1,12 +1,13 @@
 import mongoose from 'mongoose';
 import { CATEGORIES, PRODUCTS, getDiscountPercent } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
-import { normalizeStarryBrand } from '@/lib/brand';
+import { normalizeJewellerySpelling, normalizeStarryBrand } from '@/lib/brand';
 import {
-  getActiveWomensJewelryCategorySlugs,
+  getActiveStorefrontJewelryCategorySlugs,
+  isCategoryAudienceCompatible,
+  matchesStorefrontGenderFilter,
   isStorefrontJewelryProduct,
   STOREFRONT_JEWELRY_GENDERS,
-  WOMENS_JEWELRY_CATEGORY_SLUGS,
 } from '@/lib/catalogRules';
 import { escapeRegex, slugify } from '@/lib/validators';
 import { CategoryModel } from '@/models/Category';
@@ -40,6 +41,7 @@ function inferAudienceFromGender(
   if (categorySlug === 'couple-jewellery') return 'couple';
   if (categorySlug === 'gift-collection') return 'gift';
   if (gender === 'Men') return 'him';
+  if (gender === 'Unisex') return 'unisex';
   if (gender === 'Boys') return 'boys';
   if (gender === 'Girls') return 'girls';
   return 'her';
@@ -68,6 +70,20 @@ export function normalizeStaticProduct(
   const imgs = p.images?.length ? p.images : p.gallery?.length ? p.gallery : [p.image];
   return {
     ...p,
+    name: normalizeJewellerySpelling(normalizeStarryBrand(p.name)),
+    categoryLabel: p.categoryLabel
+      ? normalizeJewellerySpelling(normalizeStarryBrand(p.categoryLabel))
+      : p.categoryLabel,
+    subcategory: p.subcategory
+      ? normalizeJewellerySpelling(normalizeStarryBrand(p.subcategory))
+      : p.subcategory,
+    shortDescription: p.shortDescription
+      ? normalizeJewellerySpelling(normalizeStarryBrand(p.shortDescription))
+      : p.shortDescription,
+    description: p.description
+      ? normalizeJewellerySpelling(normalizeStarryBrand(p.description))
+      : p.description,
+    tag: p.tag ? normalizeJewellerySpelling(normalizeStarryBrand(p.tag)) : p.tag,
     pricePkr: effectivePrice,
     oldPricePkr: originalPrice,
     price: originalPrice ?? effectivePrice,
@@ -109,14 +125,16 @@ export function mapProductDoc(
   return {
     id: String(doc._id),
     slug: String(doc.slug),
-    name: normalizeStarryBrand(String(doc.name)),
+    name: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.name))),
     category: categorySlug,
     categoryId: doc.category ? String(doc.category) : undefined,
-    categoryLabel: normalizeStarryBrand(String(doc.categoryLabel || categorySlug)),
+    categoryLabel: normalizeJewellerySpelling(
+      normalizeStarryBrand(String(doc.categoryLabel || categorySlug))
+    ),
     secondaryCategories: Array.isArray(doc.secondaryCategories)
       ? doc.secondaryCategories.map(String)
       : [],
-    subcategory: normalizeStarryBrand(String(doc.subcategory || '')),
+    subcategory: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.subcategory || ''))),
     colors: Array.isArray(doc.colors) ? doc.colors.map(String) : [],
     occasions: Array.isArray(doc.occasions) ? doc.occasions.map(String) : [],
     cloudinaryPublicIds: Array.isArray(doc.cloudinaryPublicIds)
@@ -152,9 +170,9 @@ export function mapProductDoc(
         ? doc.sizeOptions.map(String)
         : ['Standard'],
     shortDescription:
-      normalizeStarryBrand(String(doc.shortDescription || '')).trim() ||
-      normalizeStarryBrand(String(doc.description || '')).slice(0, 150),
-    description: normalizeStarryBrand(String(doc.description || '')),
+      normalizeJewellerySpelling(normalizeStarryBrand(String(doc.shortDescription || ''))).trim() ||
+      normalizeJewellerySpelling(normalizeStarryBrand(String(doc.description || ''))).slice(0, 150),
+    description: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.description || ''))),
     craftsmanshipNotes: Array.isArray(doc.craftsmanshipNotes)
       ? doc.craftsmanshipNotes.map(String)
       : [],
@@ -165,7 +183,9 @@ export function mapProductDoc(
     isNewArrival: Boolean(doc.isNewArrival),
     inStock: stock > 0,
     isActive: doc.isActive !== false,
-    tag: doc.tag ? normalizeStarryBrand(String(doc.tag)) : undefined,
+    tag: doc.tag
+      ? normalizeJewellerySpelling(normalizeStarryBrand(String(doc.tag)))
+      : undefined,
     createdAt: doc.createdAt ? new Date(String(doc.createdAt)).toISOString() : undefined,
     updatedAt: doc.updatedAt ? new Date(String(doc.updatedAt)).toISOString() : undefined,
   };
@@ -198,19 +218,32 @@ function queryStaticProducts(params: ProductQueryParams): {
       if (!haystack.includes(q)) return false;
     }
 
-    if (params.category && params.category !== 'all') {
-      const catSlug = params.category === 'gifts' ? 'gift-collection' : params.category;
-      const matchesCat =
-        p.category === catSlug || p.secondaryCategories?.includes(catSlug);
-      if (!matchesCat) return false;
-    }
-
     if (params.collection && params.collection !== 'all' && p.collection !== params.collection) {
       return false;
     }
 
-    if (params.gender && params.gender !== 'all' && p.gender !== params.gender) {
+    const categoryGender =
+      params.gender ??
+      (params.category === 'mens-jewellery'
+        ? 'men'
+        : params.category === 'womens-jewellery'
+          ? 'women'
+          : undefined);
+    if (!matchesStorefrontGenderFilter(p.gender, categoryGender)) {
       return false;
+    }
+
+    if (params.category && params.category !== 'all') {
+      const catSlug = params.category === 'gifts' ? 'gift-collection' : params.category;
+      if (
+        catSlug !== 'jewelry' &&
+        catSlug !== 'womens-jewellery' &&
+        catSlug !== 'mens-jewellery'
+      ) {
+        const matchesCat =
+          p.category === catSlug || p.secondaryCategories?.includes(catSlug);
+        if (!matchesCat) return false;
+      }
     }
 
     if (
@@ -290,11 +323,14 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
   }
 
   await connectDB();
-  const [totalExisting, activeCategorySlugs] = await Promise.all([
+  const [totalExisting, activeCategorySlugsByAudience] = await Promise.all([
     ProductModel.estimatedDocumentCount(),
     params.includeInactive
-      ? Promise.resolve<string[]>([])
-      : getActiveWomensJewelryCategorySlugs(CategoryModel),
+      ? Promise.resolve({ Women: [] as string[], Men: [] as string[] })
+      : Promise.all([
+          getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Women']),
+          getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Men']),
+        ]).then(([Women, Men]) => ({ Women, Men })),
   ]);
   if (totalExisting === 0) {
     return queryStaticProducts(params);
@@ -329,7 +365,11 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
 
   if (params.category && params.category !== 'all') {
     const catSlug = params.category === 'gifts' ? 'gift-collection' : params.category;
-    if (catSlug !== 'jewelry' && catSlug !== 'womens-jewellery') {
+    if (
+      catSlug !== 'jewelry' &&
+      catSlug !== 'womens-jewellery' &&
+      catSlug !== 'mens-jewellery'
+    ) {
       filter.$and = [
         ...(Array.isArray(filter.$and) ? (filter.$and as Record<string, unknown>[]) : []),
         {
@@ -345,15 +385,64 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
 
   if (!params.includeInactive) {
     filter.isActive = true;
-    filter.gender =
-      params.gender === 'Women' || params.gender === 'Girls'
-        ? params.gender
-        : params.gender && params.gender !== 'all'
-          ? { $in: [] }
-          : { $in: [...STOREFRONT_JEWELRY_GENDERS] };
-    filter.categorySlug = { $in: activeCategorySlugs };
+    const categoryGender =
+      params.gender ??
+      (params.category === 'mens-jewellery'
+        ? 'men'
+        : params.category === 'womens-jewellery'
+          ? 'women'
+          : undefined);
+    const normalizedGender = categoryGender?.toLowerCase();
+    const unisexCategorySlugs = [
+      ...activeCategorySlugsByAudience.Women,
+      ...activeCategorySlugsByAudience.Men,
+    ];
+    const categoryGroups =
+      normalizedGender === 'men'
+        ? [
+            { gender: 'Men', categorySlugs: activeCategorySlugsByAudience.Men },
+            { gender: 'Unisex', categorySlugs: unisexCategorySlugs },
+          ]
+        : normalizedGender === 'women'
+          ? [
+              { gender: 'Women', categorySlugs: activeCategorySlugsByAudience.Women },
+              { gender: 'Girls', categorySlugs: activeCategorySlugsByAudience.Women },
+              { gender: 'Unisex', categorySlugs: unisexCategorySlugs },
+            ]
+          : normalizedGender === 'girls'
+            ? [{ gender: 'Girls', categorySlugs: activeCategorySlugsByAudience.Women }]
+            : normalizedGender === 'unisex'
+              ? [{ gender: 'Unisex', categorySlugs: unisexCategorySlugs }]
+              : !normalizedGender || normalizedGender === 'all'
+                ? [
+                    { gender: 'Women', categorySlugs: activeCategorySlugsByAudience.Women },
+                    { gender: 'Girls', categorySlugs: activeCategorySlugsByAudience.Women },
+                    { gender: 'Men', categorySlugs: activeCategorySlugsByAudience.Men },
+                    { gender: 'Unisex', categorySlugs: unisexCategorySlugs },
+                  ]
+                : [];
+    if (categoryGroups.length > 0) {
+      filter.$or = categoryGroups.map((group) => ({
+        gender: group.gender,
+        categorySlug: { $in: group.categorySlugs },
+      }));
+    } else {
+      filter._id = { $in: [] };
+    }
   } else if (params.gender && params.gender !== 'all') {
-    filter.gender = params.gender;
+    const normalizedGender = params.gender.toLowerCase();
+    filter.gender =
+      normalizedGender === 'women'
+        ? { $in: ['Women', 'Girls', 'Unisex'] }
+        : normalizedGender === 'men'
+          ? { $in: ['Men', 'Unisex'] }
+          : normalizedGender === 'unisex'
+            ? 'Unisex'
+            : normalizedGender === 'girls'
+              ? 'Girls'
+              : normalizedGender === 'boys'
+                ? 'Boys'
+                : { $in: [] };
   }
 
   if (params.isFeatured !== undefined) {
@@ -498,10 +587,23 @@ export async function getProductByIdOrSlug(
     : { slug: idOrSlug.toLowerCase().trim() };
 
   if (!includeInactive) {
-    const activeCategorySlugs = await getActiveWomensJewelryCategorySlugs(CategoryModel);
-    query.isActive = true;
-    query.gender = { $in: [...STOREFRONT_JEWELRY_GENDERS] };
-    query.categorySlug = { $in: activeCategorySlugs };
+    const doc = await ProductModel.findOne(query).lean();
+    if (!doc || doc.isActive !== true) return null;
+    const category = await CategoryModel.findOne({
+      slug: doc.categorySlug,
+      isActive: true,
+      audience:
+        doc.gender === 'Men'
+          ? 'Men'
+          : doc.gender === 'Unisex'
+            ? { $in: ['Women', 'Men'] }
+            : 'Women',
+    }).select('slug').lean();
+    if (
+      !category ||
+      !isStorefrontJewelryProduct(doc.gender, doc.categorySlug, new Set([doc.categorySlug]))
+    ) return null;
+    return mapProductDoc(doc);
   }
 
   const doc = await ProductModel.findOne(query).lean();
@@ -541,8 +643,8 @@ export async function createProduct(input: {
 }): Promise<Product> {
   await connectDB();
 
-  if (input.gender !== 'Women' && input.gender !== 'Girls') {
-    throw new Error('Only women’s and girls’ jewelry can be published in the storefront.');
+  if (!STOREFRONT_JEWELRY_GENDERS.includes(input.gender as (typeof STOREFRONT_JEWELRY_GENDERS)[number])) {
+    throw new Error('Choose a supported storefront audience.');
   }
 
   let categoryDoc = null;
@@ -559,9 +661,9 @@ export async function createProduct(input: {
   if (
     !isStorefrontJewelryProduct(input.gender, categoryDoc.slug, new Set([categoryDoc.slug])) ||
     categoryDoc.isActive !== true ||
-    categoryDoc.audience !== 'Women'
+    !isCategoryAudienceCompatible(input.gender, categoryDoc.audience)
   ) {
-    throw new Error('Select an active women’s jewelry category.');
+    throw new Error('Select an active category for this product audience.');
   }
 
   const baseSlug = slugify(input.slug?.trim() || input.name);
@@ -662,15 +764,19 @@ export async function updateProduct(
       nextGender,
       nextCategorySlug,
       categoryDoc ? new Set([categoryDoc.slug]) : undefined
+    ) ||
+    !STOREFRONT_JEWELRY_GENDERS.includes(
+      nextGender as (typeof STOREFRONT_JEWELRY_GENDERS)[number]
     )
   ) {
-    throw new Error('Only women’s and girls’ jewelry can be active in the storefront.');
+    throw new Error('Choose a supported storefront audience and jewellery category.');
   }
   if (
     nextActive &&
-    (categoryDoc?.isActive !== true || categoryDoc.audience !== 'Women')
+    (categoryDoc?.isActive !== true ||
+      !isCategoryAudienceCompatible(nextGender, categoryDoc.audience))
   ) {
-    throw new Error('Select an active women’s jewelry category.');
+    throw new Error('Select an active category for this product audience.');
   }
   if (
     input.isFeatured === true &&
@@ -681,9 +787,9 @@ export async function updateProduct(
         categoryDoc ? new Set([categoryDoc.slug]) : undefined
       ) ||
       categoryDoc?.isActive !== true ||
-      categoryDoc.audience !== 'Women')
+      !isCategoryAudienceCompatible(nextGender, categoryDoc.audience))
   ) {
-    throw new Error('Only active women’s and girls’ jewelry in an active category can be featured.');
+    throw new Error('Only active jewellery in an active matching audience category can be featured.');
   }
 
   const updates: Record<string, unknown> = {};

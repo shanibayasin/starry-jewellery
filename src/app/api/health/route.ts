@@ -1,8 +1,15 @@
 import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import { isCloudinaryConfigured } from '@/lib/cloudinary';
 import { connectDB, isMongoConfigured } from '@/lib/db';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = await requireAdmin(request);
+  if ('response' in auth) {
+    return NextResponse.json({ status: 'ok' });
+  }
+
   const mongoConfigured = isMongoConfigured();
   const cloudinaryConfigured = isCloudinaryConfigured();
   let dbConnected = false;
@@ -17,7 +24,7 @@ export async function GET() {
   }
 
   return NextResponse.json({
-    ok: true,
+    status: 'ok',
     mongoConfigured,
     dbConnected,
     cloudinaryConfigured,

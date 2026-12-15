@@ -1,7 +1,7 @@
-import { PromotionalCollectionPage } from '@/components/collections/PromotionalCollectionPage';
+import { permanentRedirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
 export default function BridalCollectionPage() {
-  return <PromotionalCollectionPage kind="bridal" />;
+  permanentRedirect('/collections/bridal-atelier');
 }

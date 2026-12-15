@@ -5,48 +5,9 @@ import { hashPassword } from '../src/lib/auth';
 import { connectDB } from '../src/lib/db';
 import { UserModel } from '../src/models/User';
 import mongoose from 'mongoose';
+import { promptForStrongAdminPassword } from './adminPasswordPrompt';
 
 dotenv.config({ path: '.env.local' });
-
-function readHidden(prompt: string): Promise<string> {
-  const input = stdin;
-  if (!input.isTTY || typeof input.setRawMode !== 'function') {
-    return Promise.reject(new Error('Run this command in an interactive terminal.'));
-  }
-
-  stdout.write(prompt);
-  input.setRawMode(true);
-  input.resume();
-
-  return new Promise((resolve, reject) => {
-    let value = '';
-    const onData = (chunk: Buffer) => {
-      for (const char of chunk.toString('utf8')) {
-        if (char === '\u0003') {
-          input.removeListener('data', onData);
-          input.setRawMode(false);
-          input.pause();
-          reject(new Error('Password reset cancelled.'));
-          return;
-        }
-        if (char === '\r' || char === '\n') {
-          input.removeListener('data', onData);
-          input.setRawMode(false);
-          input.pause();
-          stdout.write('\n');
-          resolve(value);
-          return;
-        }
-        if (char === '\u0008' || char === '\u007f') {
-          value = value.slice(0, -1);
-          continue;
-        }
-        if (char >= ' ') value += char;
-      }
-    };
-    input.on('data', onData);
-  });
-}
 
 async function main() {
   if (!stdin.isTTY || typeof stdin.setRawMode !== 'function') {
@@ -68,15 +29,7 @@ async function main() {
     }
 
     terminal.close();
-    const password = await readHidden('New password (minimum 12 characters): ');
-    const confirmationPassword = await readHidden('Confirm new password: ');
-    if (password.length < 12) {
-      throw new Error('Password must be at least 12 characters. No account was changed.');
-    }
-    if (password !== confirmationPassword) {
-      throw new Error('Passwords do not match. No account was changed.');
-    }
-
+    const password = await promptForStrongAdminPassword();
     const passwordHash = await hashPassword(password);
     const result = await UserModel.updateOne(
       { _id: admin._id, role: 'admin' },

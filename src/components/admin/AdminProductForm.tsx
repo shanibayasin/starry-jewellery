@@ -32,14 +32,26 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
   const router = useRouter();
   const { categories, collections, addProduct, updateProduct, notify } = useAdmin();
   const isEditing = Boolean(existingProduct);
+  const [gender, setGender] = useState<'Women' | 'Men' | 'Unisex' | 'Girls'>(
+    existingProduct?.gender === 'Men' ||
+      existingProduct?.gender === 'Unisex' ||
+      existingProduct?.gender === 'Girls'
+      ? existingProduct.gender
+      : 'Women'
+  );
   const productCategories = useMemo(
     () =>
       categories.filter(
         (item) =>
-          (item.isActive && item.audience === 'Women') ||
+          (item.isActive &&
+            (gender === 'Men'
+              ? item.audience === 'Men'
+              : gender === 'Unisex'
+                ? item.audience === 'Women' || item.audience === 'Men'
+                : item.audience === 'Women')) ||
           item.name === existingProduct?.category
       ),
-    [categories, existingProduct]
+    [categories, existingProduct, gender]
   );
 
   const [name, setName] = useState(existingProduct?.name ?? '');
@@ -52,10 +64,6 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
       productCategories[0]?.name ??
       'Earrings'
   );
-  const [gender, setGender] = useState<'Women' | 'Girls'>(
-    existingProduct?.gender === 'Girls' ? 'Girls' : 'Women'
-  );
-
   const selectedCategoryObj = useMemo(
     () => productCategories.find((c) => c.name === category) ?? productCategories[0],
     [productCategories, category]
@@ -97,7 +105,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
       existingProduct?.variations?.[0]?.material ??
       '22K Gold-Plated Brass & Freshwater Pearl'
   );
-  const [tags, setTags] = useState<string[]>(existingProduct?.tags ?? ['Jewelry']);
+  const [tags, setTags] = useState<string[]>(existingProduct?.tags ?? ['Jewellery']);
   const [tagInput, setTagInput] = useState('');
   const [showOnHomepage, setShowOnHomepage] = useState(existingProduct?.showOnHomepage ?? true);
   const [featured, setFeatured] = useState(existingProduct?.featured ?? true);
@@ -587,12 +595,25 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
               </label>
               <select
                 value={gender}
-                onChange={(e) =>
-                  setGender(e.target.value === 'Girls' ? 'Girls' : 'Women')
-                }
+                onChange={(e) => {
+                  const nextGender = e.target.value as 'Women' | 'Men' | 'Unisex' | 'Girls';
+                  setGender(nextGender);
+                  const nextCategory = categories.find(
+                    (item) =>
+                      item.isActive &&
+                      (nextGender === 'Men'
+                        ? item.audience === 'Men'
+                        : nextGender === 'Unisex'
+                          ? item.audience === 'Women' || item.audience === 'Men'
+                          : item.audience === 'Women')
+                  );
+                  if (nextCategory) setCategory(nextCategory.name);
+                }}
                 className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-sm text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
               >
                 <option value="Women">Women</option>
+                <option value="Men">Men</option>
+                <option value="Unisex">Unisex</option>
                 <option value="Girls">Girls</option>
               </select>
             </div>

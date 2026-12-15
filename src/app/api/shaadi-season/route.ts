@@ -10,7 +10,7 @@ export async function GET() {
         isEnabled: false,
         title: 'From Dholki to Walima',
         description:
-          'Ready-made jewelry deals for each day of the wedding. Scroll through the functions.',
+          'Ready-made jewellery deals for each day of the wedding. Scroll through the functions.',
         cards: [],
       });
     }

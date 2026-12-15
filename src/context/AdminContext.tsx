@@ -13,7 +13,6 @@ import {
   INITIAL_ADMIN_NOTIFICATIONS,
   INITIAL_ADMIN_ORDERS,
   INITIAL_ADMIN_PRODUCTS,
-  INITIAL_ADMIN_REVIEWS,
   INITIAL_ADMIN_SETTINGS,
   INITIAL_CONTENT_PAGES,
   INITIAL_HOMEPAGE_CONFIG,
@@ -64,6 +63,10 @@ interface AdminProductListResponse {
   source: 'mongodb' | 'static';
 }
 
+interface AdminReviewListResponse {
+  reviews: AdminReview[];
+}
+
 async function readApiResponse<T>(response: Response, fallback: string): Promise<T> {
   const data = (await response.json()) as T & { error?: string };
   if (!response.ok) {
@@ -92,7 +95,7 @@ function toAdminCategory(
     description: category.tagline,
     image: category.image,
     displayOrder,
-    isActive: category.isActive === true && category.audience === 'Women',
+    isActive: category.isActive === true,
     productCount: category.productCount ?? 0,
   };
 }
@@ -188,8 +191,8 @@ interface AdminContextValue {
   deleteCoupon: (id: string) => void;
 
   reviews: AdminReview[];
-  updateReviewStatus: (id: string, status: AdminReviewStatus) => void;
-  deleteReview: (id: string) => void;
+  updateReviewStatus: (id: string, status: AdminReviewStatus) => Promise<void>;
+  deleteReview: (id: string) => Promise<void>;
 
   homepageConfig: AdminHomepageConfig;
   updateHomepageConfig: (updates: Partial<AdminHomepageConfig>) => void;
@@ -225,7 +228,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [orders, setOrders] = useState<AdminOrder[]>(INITIAL_ADMIN_ORDERS);
   const [customers] = useState<AdminCustomer[]>(INITIAL_ADMIN_CUSTOMERS);
   const [coupons, setCoupons] = useState<AdminCoupon[]>(INITIAL_ADMIN_COUPONS);
-  const [reviews, setReviews] = useState<AdminReview[]>(INITIAL_ADMIN_REVIEWS);
+  const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [homepageConfig, setHomepageConfig] =
     useState<AdminHomepageConfig>(INITIAL_HOMEPAGE_CONFIG);
   const [contentPages, setContentPages] =
@@ -298,13 +301,24 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setProducts(mongoProducts.map(toAdminProduct));
   }, []);
 
+  const loadAdminReviews = useCallback(async () => {
+    const response = await fetch('/api/admin/reviews', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+    const data = await readApiResponse<AdminReviewListResponse>(
+      response,
+      'Could not load reviews from MongoDB.'
+    );
+    setReviews(data.reviews);
+  }, []);
+
   useEffect(() => {
     try {
       const snap = loadCmsSnapshot();
       setProducts(snap.products);
       setCategories([...snap.categories].sort((a, b) => a.displayOrder - b.displayOrder));
       setCollections([...snap.collections].sort((a, b) => a.displayOrder - b.displayOrder));
-      setReviews(snap.reviews);
       setCoupons(snap.coupons);
       setHomepageConfig(snap.homepageConfig);
       setContentPages(snap.contentPages);
@@ -344,6 +358,15 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
               'warning'
             );
           }
+          try {
+            await loadAdminReviews();
+          } catch (error) {
+            setReviews([]);
+            notify(
+              error instanceof Error ? error.message : 'Could not load MongoDB reviews.',
+              'warning'
+            );
+          }
         }
       } catch {
         setIsAuthenticated(false);
@@ -351,7 +374,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         setAuthReady(true);
       }
     })();
-  }, [loadAdminCatalog, notify]);
+  }, [loadAdminCatalog, loadAdminReviews, notify]);
 
   // Sync CMS-managed state to shared Storefront snapshot whenever edited
   useEffect(() => {
@@ -403,6 +426,15 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       setCategories([]);
       notify(
         error instanceof Error ? error.message : 'Could not load MongoDB catalog.',
+        'warning'
+      );
+    }
+    try {
+      await loadAdminReviews();
+    } catch (error) {
+      setReviews([]);
+      notify(
+        error instanceof Error ? error.message : 'Could not load MongoDB reviews.',
         'warning'
       );
     }
@@ -464,7 +496,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         shortDescription: input.description.slice(0, 150),
         category: categorySlug,
         collectionSlug: input.collectionSlug,
-        gender: input.gender === 'Girls' ? 'Girls' : 'Women',
+        gender: input.gender || 'Women',
         productType,
         price: input.price,
         discountPrice: input.salePrice,
@@ -511,7 +543,11 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...(typeof updates.name === 'string' ? { name: updates.name } : {}),
         ...(typeof updates.slug === 'string' ? { slug: updates.slug } : {}),
         ...(typeof updates.description === 'string' ? { description: updates.description } : {}),
-        ...(updates.gender === 'Women' || updates.gender === 'Girls'
+        ...(updates.gender === 'Women' ||
+        updates.gender === 'Men' ||
+        updates.gender === 'Unisex' ||
+        updates.gender === 'Girls' ||
+        updates.gender === 'Boys'
           ? { gender: updates.gender }
           : {}),
         ...(categorySlug ? { category: categorySlug } : {}),
@@ -612,7 +648,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         name: input.name,
         slug: input.slug,
         tagline: input.description,
-        audience: 'Women',
+        audience: input.audience ?? 'Women',
         image: input.image,
         parentCategorySlug: input.parentCategory ? slugify(input.parentCategory) : null,
         subcategories: input.subcategories,
@@ -803,14 +839,40 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     notify(`Coupon ${target?.code ?? ''} deleted.`, 'warning');
   };
 
-  const updateReviewStatus = (id: string, status: AdminReviewStatus) => {
-    setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
-    notify(`Review marked as ${status} on storefront.`);
+  const updateReviewStatus = async (id: string, status: AdminReviewStatus) => {
+    try {
+      const response = await fetch(`/api/reviews/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          isApproved: status === 'Approved',
+          isRejected: status === 'Rejected',
+        }),
+      });
+      await readApiResponse<{ ok: boolean }>(response, 'Could not update review moderation.');
+      setReviews((prev) => prev.map((review) => (review.id === id ? { ...review, status } : review)));
+      notify(`Review marked as ${status}.`);
+    } catch (error) {
+      notify(
+        error instanceof Error ? error.message : 'Could not update review moderation.',
+        'warning'
+      );
+    }
   };
 
-  const deleteReview = (id: string) => {
-    setReviews((prev) => prev.filter((r) => r.id !== id));
-    notify('Review deleted.', 'warning');
+  const deleteReview = async (id: string) => {
+    try {
+      const response = await fetch(`/api/reviews/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      await readApiResponse<{ ok: boolean }>(response, 'Could not delete review.');
+      setReviews((prev) => prev.filter((review) => review.id !== id));
+      notify('Review deleted.', 'warning');
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not delete review.', 'warning');
+    }
   };
 
   const updateHomepageConfig = (updates: Partial<AdminHomepageConfig>) => {
@@ -855,7 +917,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setProducts(defaults.products);
     setCategories(defaults.categories);
     setCollections(defaults.collections);
-    setReviews(defaults.reviews);
+    setReviews([]);
     setCoupons(defaults.coupons);
     setHomepageConfig(defaults.homepageConfig);
     setContentPages(defaults.contentPages);

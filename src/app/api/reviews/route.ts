@@ -1,14 +1,14 @@
 import mongoose from 'mongoose';
 import { NextRequest, NextResponse } from 'next/server';
-import { CUSTOMER_REVIEWS } from '@/data/catalog';
 import { handleApiError } from '@/lib/apiResponse';
 import { getAuthSession, verifySameOriginRequest } from '@/lib/auth';
 import { connectDB, DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
 import {
-  getActiveWomensJewelryCategorySlugs,
+  getActiveStorefrontJewelryCategorySlugs,
+  isCategoryAudienceCompatible,
   isStorefrontJewelryProduct,
-  STOREFRONT_JEWELRY_GENDERS,
 } from '@/lib/catalogRules';
+import { isDisplayableReviewComment } from '@/lib/reviews';
 import { reviewCreateSchema } from '@/lib/validators';
 import { CategoryModel } from '@/models/Category';
 import { ProductModel } from '@/models/Product';
@@ -23,14 +23,10 @@ export async function GET(request: NextRequest) {
     const canViewAll = includeUnapproved && session?.role === 'admin';
 
     if (!isMongoConfigured()) {
-      return NextResponse.json({ reviews: CUSTOMER_REVIEWS, source: 'static' });
+      throw new DatabaseNotConfiguredError();
     }
 
     await connectDB();
-    const total = await ReviewModel.estimatedDocumentCount();
-    if (total === 0 && !includeUnapproved && !productId) {
-      return NextResponse.json({ reviews: CUSTOMER_REVIEWS, source: 'static' });
-    }
 
     const filter: Record<string, unknown> = {};
     if (productId) {
@@ -51,21 +47,34 @@ export async function GET(request: NextRequest) {
             product.categorySlug,
             new Set([product.categorySlug])
           ) ||
-          !(await CategoryModel.exists({
+          !(await CategoryModel.findOne({
             slug: product.categorySlug,
             isActive: true,
-            audience: 'Women',
-          })))
+          })
+            .select('audience')
+            .lean()
+            .then((category) =>
+              category && isCategoryAudienceCompatible(product.gender, category.audience)
+            )))
       ) {
         return NextResponse.json({ reviews: [], source: 'mongodb' });
       }
       filter.product = product._id;
     } else if (!canViewAll) {
-      const activeCategorySlugs = await getActiveWomensJewelryCategorySlugs(CategoryModel);
+      const [womenCategorySlugs, menCategorySlugs] = await Promise.all([
+        getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Women']),
+        getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Men']),
+      ]);
       const productIds = await ProductModel.distinct('_id', {
         isActive: true,
-        gender: { $in: [...STOREFRONT_JEWELRY_GENDERS] },
-        categorySlug: { $in: activeCategorySlugs },
+        $or: [
+          { gender: { $in: ['Women', 'Girls'] }, categorySlug: { $in: womenCategorySlugs } },
+          { gender: 'Men', categorySlug: { $in: menCategorySlugs } },
+          {
+            gender: 'Unisex',
+            categorySlug: { $in: [...womenCategorySlugs, ...menCategorySlugs] },
+          },
+        ],
       });
       filter.product = { $in: productIds };
     }
@@ -74,7 +83,9 @@ export async function GET(request: NextRequest) {
       filter.isApproved = true;
     }
 
-    const docs = await ReviewModel.find(filter).sort({ createdAt: -1 }).lean();
+    const docs = (await ReviewModel.find(filter).sort({ createdAt: -1 }).lean()).filter(
+      (review) => canViewAll || isDisplayableReviewComment(review.comment)
+    );
     const reviews = docs.map((d) => ({
       id: String(d._id),
       productId: String(d.product),
@@ -128,14 +139,18 @@ export async function POST(request: NextRequest) {
         productDoc.categorySlug,
         new Set([productDoc.categorySlug])
       ) ||
-      !(await CategoryModel.exists({
+      !(await CategoryModel.findOne({
         slug: productDoc.categorySlug,
         isActive: true,
-        audience: 'Women',
-      }))
+      })
+        .select('audience')
+        .lean()
+        .then((category) =>
+          category && isCategoryAudienceCompatible(productDoc.gender, category.audience)
+        ))
     ) {
       return NextResponse.json(
-        { error: 'This jewelry piece is not currently available for reviews.' },
+        { error: 'This jewellery piece is not currently available for reviews.' },
         { status: 404 }
       );
     }
@@ -149,7 +164,8 @@ export async function POST(request: NextRequest) {
       city: parsed.data.city,
       rating: parsed.data.rating,
       comment: parsed.data.comment,
-      isApproved: true,
+      isApproved: false,
+      isRejected: false,
     });
 
     // Update product rating aggregate

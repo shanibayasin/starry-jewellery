@@ -9,6 +9,7 @@ import { normalizeStaticProduct } from './productService';
 export async function seedCatalogToMongo(): Promise<{
   categoriesSeeded: number;
   productsSeeded: number;
+  productsSkippedImageCollisions: number;
   reviewsSeeded: number;
   couponsSeeded: number;
 }> {
@@ -16,11 +17,12 @@ export async function seedCatalogToMongo(): Promise<{
 
   let categoriesSeeded = 0;
   let productsSeeded = 0;
+  let productsSkippedImageCollisions = 0;
   let reviewsSeeded = 0;
   let couponsSeeded = 0;
 
   // 1. Ensure all 14 categories exist
-  const slugToCategoryId = new Map<string, string>();
+  const slugToCategory = new Map<string, { id: string; isActive: boolean }>();
   for (const cat of CATEGORIES) {
     let existing = await CategoryModel.findOne({ slug: cat.slug });
     if (!existing) {
@@ -32,28 +34,44 @@ export async function seedCatalogToMongo(): Promise<{
         image: cat.image,
         imagePosition: cat.imagePosition || 'center center',
         parentCategorySlug: cat.parentCategory?.slug || null,
-        isActive: true,
+        isActive: Boolean(cat.image.trim()),
       });
       categoriesSeeded++;
     }
-    slugToCategoryId.set(cat.slug, String(existing._id));
+    slugToCategory.set(cat.slug, {
+      id: String(existing._id),
+      isActive: existing.isActive === true,
+    });
   }
 
   // 2. Ensure catalog products exist if missing
   const slugToProduct = new Map<string, { id: string; name: string }>();
+  const existingProducts = await ProductModel.find({}).select('images').lean();
+  const usedImageUrls = new Set(
+    existingProducts.flatMap((product) =>
+      Array.isArray(product.images)
+        ? product.images.filter((image): image is string => typeof image === 'string')
+        : []
+    )
+  );
   for (const raw of PRODUCTS) {
     const p = normalizeStaticProduct(raw);
     let existing = await ProductModel.findOne({ slug: p.slug });
     if (!existing) {
-      const catId = slugToCategoryId.get(p.category);
-      if (!catId) continue;
+      const category = slugToCategory.get(p.category);
+      if (!category) continue;
+      const images = [...new Set(p.images)].filter((image) => !usedImageUrls.has(image));
+      if (images.length === 0) {
+        productsSkippedImageCollisions++;
+        continue;
+      }
 
       existing = await ProductModel.create({
         name: p.name,
         slug: p.slug,
         description: p.description,
         shortDescription: p.shortDescription,
-        category: catId,
+        category: category.id,
         categorySlug: p.category,
         categoryLabel: p.categoryLabel,
         secondaryCategories: p.secondaryCategories || [],
@@ -62,7 +80,7 @@ export async function seedCatalogToMongo(): Promise<{
         productType: p.productType,
         price: p.price,
         discountPrice: p.discountPrice,
-        images: p.images,
+        images,
         imagePosition: p.imagePosition || 'center center',
         sku: p.sku,
         stock: p.stock,
@@ -76,9 +94,10 @@ export async function seedCatalogToMongo(): Promise<{
         salesRank: p.salesRank,
         featured: Boolean(p.isBestSeller || p.featured),
         isNewArrival: Boolean(p.isNewArrival),
-        isActive: true,
+        isActive: category.isActive,
         tag: p.tag || '',
       });
+      for (const image of images) usedImageUrls.add(image);
       productsSeeded++;
     }
     slugToProduct.set(p.slug, { id: String(existing._id), name: existing.name });
@@ -114,7 +133,7 @@ export async function seedCatalogToMongo(): Promise<{
   const couponCount = await CouponModel.estimatedDocumentCount();
   if (couponCount === 0) {
     await CouponModel.create({
-      code: 'LUXEORA10',
+      code: 'STARRY10',
       description: '10% Festive Privilege on orders above PKR 25,000',
       discountType: 'percentage',
       discountValue: 10,
@@ -128,6 +147,7 @@ export async function seedCatalogToMongo(): Promise<{
   return {
     categoriesSeeded,
     productsSeeded,
+    productsSkippedImageCollisions,
     reviewsSeeded,
     couponsSeeded,
   };

@@ -1,286 +1,38 @@
-'use client';
+import { cache } from 'react';
+import type { Metadata } from 'next';
+import { notFound, permanentRedirect } from 'next/navigation';
+import CategoryListingClient from './CategoryListingClient';
+import { getCategoryBySlug } from '@/services/categoryService';
+import { createPageMetadata } from '@/lib/seo';
 
-import { useMemo, useState } from 'react';
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { formatPkr, getDiscountPercent, CATEGORIES as STATIC_CATS } from '@/data/catalog';
-import { useStorefrontCms } from '@/context/StorefrontCmsContext';
-import type { ProductType } from '@/types/store';
-import { ProductCard } from '@/components/product/ProductCard';
+type RouteProps = { params: Promise<{ slug: string }> };
 
-type SortKey = 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'best-selling';
+const resolveCategory = cache((slug: string) => getCategoryBySlug(slug));
 
-export default function CategoryListingPage() {
-  const params = useParams<{ slug: string }>();
-  const slug = params?.slug ?? '';
-  const normalizedSlug = slug === 'gifts' ? 'gift-collections' : slug === 'gift-collection' ? 'gift-collections' : slug;
+export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
+  const { slug } = await params;
+  const canonicalSlug = slug === 'jewellery-sets' ? 'jewelry-sets' : slug;
+  const category = await resolveCategory(canonicalSlug);
+  if (!category || category.isActive !== true) notFound();
 
-  const {
-    hydrated,
-    catalogLoading,
-    catalogError,
-    activeStoreCategories,
-    publishedProducts,
-  } = useStorefrontCms();
-  const categories = activeStoreCategories;
-  const loading = !hydrated || catalogLoading;
+  return createPageMetadata({
+    title: `${category.name} | starry Jewellery`,
+    description: category.tagline,
+    path: `/category/${encodeURIComponent(canonicalSlug)}`,
+    image: category.image || undefined,
+  });
+}
 
-  const [sortBy, setSortBy] = useState<SortKey>('best-selling');
-  const [selectedType, setSelectedType] = useState<'all' | ProductType>('all');
-  const [inStockOnly, setInStockOnly] = useState(false);
-  const [discountedOnly, setDiscountedOnly] = useState(false);
-
-  const category =
-    categories.find((c) => c.slug === normalizedSlug || c.slug === slug) ??
-    STATIC_CATS.find((c) => c.slug === normalizedSlug || c.slug === slug);
-
-  const categoryProducts = useMemo(() => {
-    if (normalizedSlug === 'jewelry' || normalizedSlug === 'womens-jewellery') {
-      return publishedProducts;
-    }
-    return publishedProducts.filter(
-        (p) =>
-          p.category === normalizedSlug ||
-          p.category === slug ||
-          p.secondaryCategories?.includes(normalizedSlug) ||
-          p.secondaryCategories?.includes(slug)
-    );
-  }, [publishedProducts, normalizedSlug, slug]);
-
-  const products = useMemo(() => {
-    const filtered = categoryProducts.filter((p) => {
-      if (selectedType !== 'all' && p.productType !== selectedType) return false;
-      if (inStockOnly && !p.inStock) return false;
-      if (discountedOnly && !getDiscountPercent(p.pricePkr, p.oldPricePkr)) return false;
-      return true;
-    });
-
-    return [...filtered].sort((a, b) => {
-      switch (sortBy) {
-        case 'newest':
-          return b.releaseOrder - a.releaseOrder;
-        case 'price-asc':
-          return a.pricePkr - b.pricePkr;
-        case 'price-desc':
-          return b.pricePkr - a.pricePkr;
-        case 'best-selling':
-          return b.salesRank - a.salesRank;
-        case 'featured':
-        default:
-          return Number(b.featured) - Number(a.featured) || b.salesRank - a.salesRank;
-      }
-    });
-  }, [categoryProducts, selectedType, inStockOnly, discountedOnly, sortBy]);
-
-  if (!loading && !category) {
-    return (
-      <div className="bg-[#FFF8F1] min-h-screen px-4 py-20 text-center space-y-5">
-        <h1 className="font-serif text-4xl font-semibold text-[#3B2117]">Category Not Found</h1>
-        <p className="text-sm text-[#7A5B4C]">
-          The collection you requested is not available. Browse all categories or return to Shop All.
-        </p>
-        <div className="flex justify-center gap-3">
-          <Link
-            href="/categories"
-            className="px-6 py-2.5 rounded-full bg-[#5A2E1B] text-[#FFF8F1] text-sm font-semibold hover:bg-[#3B2117]"
-          >
-            View All Categories
-          </Link>
-          <Link
-            href="/shop"
-            className="px-6 py-2.5 rounded-full border border-[#EAD8C6] bg-[#FFFDF9] text-[#3B2117] text-sm font-semibold hover:border-[#5A2E1B]"
-          >
-            Shop All
-          </Link>
-        </div>
-      </div>
-    );
+export default async function CategoryPage({ params }: RouteProps) {
+  const { slug } = await params;
+  if (slug === 'jewellery-sets') {
+    permanentRedirect('/category/jewelry-sets');
   }
 
-  const priceMin =
-    categoryProducts.length > 0 ? Math.min(...categoryProducts.map((p) => p.pricePkr)) : 0;
-  const priceMax =
-    categoryProducts.length > 0 ? Math.max(...categoryProducts.map((p) => p.pricePkr)) : 0;
+  const category = await resolveCategory(slug);
+  if (!category || category.isActive !== true) {
+    notFound();
+  }
 
-  return (
-    <div className="bg-[#FFF8F1] min-h-screen">
-      {/* Category Header */}
-      <div className="bg-[#FDF3E7] border-b border-[#EAD8C6] py-8 lg:py-10">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5">
-          <nav
-            aria-label="Breadcrumb"
-            className="text-xs text-[#7A5B4C] flex flex-wrap items-center gap-2"
-          >
-            <Link href="/" className="hover:text-[#3B2117]">
-              Home
-            </Link>
-            <span aria-hidden="true">/</span>
-            {category?.parentCategory ? (
-              <>
-                <Link
-                  href={`/category/${category.parentCategory.slug}`}
-                  className="hover:text-[#3B2117]"
-                >
-                  {category.parentCategory.name}
-                </Link>
-                <span aria-hidden="true">/</span>
-              </>
-            ) : (
-              <>
-                <Link href="/categories" className="hover:text-[#3B2117]">
-                  Categories
-                </Link>
-                <span aria-hidden="true">/</span>
-              </>
-            )}
-            <span className="text-[#3B2117] font-semibold">
-              {category?.name ?? 'Loading...'}
-            </span>
-          </nav>
-
-          <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#3B2117]">
-            {category?.name ?? 'Collection'}
-          </h1>
-          {category?.tagline && (
-            <p className="text-sm sm:text-base text-[#7A5B4C] max-w-2xl">{category.tagline}</p>
-          )}
-          {categoryProducts.length > 0 && (
-            <p className="text-xs font-medium text-[#7A5B4C] tabular-nums pt-0.5">
-              {categoryProducts.length} pieces · From {formatPkr(priceMin)} to {formatPkr(priceMax)}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Category Quick Strip */}
-      <div className="bg-[#FFFDF9] border-b border-[#EAD8C6]">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-2 overflow-x-auto">
-          {categories.map((cat) => (
-            <Link
-              key={cat.slug}
-              href={`/category/${cat.slug}`}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap shrink-0 transition-colors ${
-                cat.slug === category?.slug
-                  ? 'bg-[#5A2E1B] text-[#FFF8F1]'
-                  : 'bg-[#FAF4ED] text-[#6D4E3F] hover:text-[#3B2117] hover:bg-[#F1DFD0]'
-              }`}
-            >
-              {cat.name}
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
-        {catalogError && (
-          <p
-            role="alert"
-            className="mb-6 rounded-xl border border-[#B94A3E]/35 bg-[#B94A3E]/10 px-4 py-3 text-sm text-[#8C2E24]"
-          >
-            The live product catalog could not be loaded: {catalogError}
-          </p>
-        )}
-
-        {/* Toolbar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-7 pb-4 border-b border-[#EAD8C6]">
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-[#7A5B4C] tabular-nums mr-1">
-              Showing <span className="font-bold text-[#3B2117]">{products.length}</span>{' '}
-              {products.length === 1 ? 'piece' : 'pieces'}
-            </p>
-
-            <select
-              aria-label="Filter by product type"
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value as 'all' | ProductType)}
-              className="h-9 px-3 text-xs font-medium bg-[#FFFDF9] border border-[#EAD8C6] rounded-xl text-[#3B2117]"
-            >
-              <option value="all">All Finishes</option>
-              <option value="22K Gold">22K Gold</option>
-              <option value="18K Gold">18K Gold</option>
-              <option value="Polki & Kundan">Polki &amp; Kundan</option>
-              <option value="Diamond & Gemstone">Diamond &amp; Gemstone</option>
-              <option value="Pearl">Pearl</option>
-              <option value="Fashion Jewelry">Fashion Jewelry</option>
-            </select>
-
-            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3B2117] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={inStockOnly}
-                onChange={(e) => setInStockOnly(e.target.checked)}
-                className="accent-[#5A2E1B]"
-              />
-              In Stock
-            </label>
-
-            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3B2117] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={discountedOnly}
-                onChange={(e) => setDiscountedOnly(e.target.checked)}
-                className="accent-[#5A2E1B]"
-              />
-              On Sale
-            </label>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <label htmlFor="cat-sort" className="text-xs text-[#7A5B4C] whitespace-nowrap">
-              Sort by:
-            </label>
-            <select
-              id="cat-sort"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortKey)}
-              className="h-9 px-3 text-xs sm:text-sm font-medium bg-[#FFFDF9] border border-[#EAD8C6] rounded-xl text-[#3B2117]"
-            >
-              <option value="best-selling">Popular</option>
-              <option value="featured">Featured</option>
-              <option value="newest">Newest</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-            </select>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-[340px] bg-[#FFFDF9] border border-[#EAD8C6] rounded-2xl animate-pulse"
-              />
-            ))}
-          </div>
-        ) : products.length === 0 ? (
-          <div className="bg-[#FFFDF9] border border-[#EAD8C6] rounded-2xl p-10 text-center space-y-3">
-            <p className="font-serif text-2xl font-semibold text-[#3B2117]">
-              No matching pieces in {category?.name}
-            </p>
-            <p className="text-sm text-[#7A5B4C]">
-              Try resetting your type or availability filters above.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedType('all');
-                setInStockOnly(false);
-                setDiscountedOnly(false);
-              }}
-              className="px-5 py-2.5 bg-[#5A2E1B] text-[#FFF8F1] text-xs font-semibold rounded-full cursor-pointer"
-            >
-              Reset Category Filters
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+  return <CategoryListingClient slug={slug} initialCategory={category} />;
 }

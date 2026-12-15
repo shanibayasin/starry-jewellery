@@ -26,7 +26,7 @@ function evaluateLocalCoupon(code: string, subtotal: number) {
     const discountAmount = Math.round(subtotal * 0.2);
     return { valid: true, discountAmount, message: '20% Eid Privilege applied (EID20).' };
   }
-  if (upper === 'ZARZA10' || upper === 'LUXEORA10') {
+  if (upper === 'ZARZA10' || upper === 'STARRY10') {
     const discountAmount = Math.round(subtotal * 0.1);
     return { valid: true, discountAmount, message: `10% Privilege applied (${upper}).` };
   }
@@ -135,7 +135,7 @@ export default function CartPage() {
               Your Cart (0 items)
             </h1>
             <p className="text-sm text-[#7A5B4C]">
-              Discover handcrafted pearl jhumkas, necklaces, bangles, and bridal jewelry sets.
+              Discover handcrafted pearl jhumkas, necklaces, bangles, and bridal jewellery sets.
             </p>
             <Link
               href="/shop"

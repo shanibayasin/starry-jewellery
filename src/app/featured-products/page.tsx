@@ -68,8 +68,7 @@ export default async function FeaturedProductsPage({
                   Featured Products
                 </h1>
                 <p className="mt-2 max-w-xl text-sm text-[#7A5B4C]">
-                  Discover our handpicked selection of women’s jewelry, chosen for every memorable
-                  moment.
+                  Discover handpicked jewellery for Women, Men, and Unisex styles.
                 </p>
               </div>
               <p className="text-sm font-medium text-[#7A5B4C]" aria-live="polite">
@@ -158,14 +157,14 @@ export default async function FeaturedProductsPage({
               <Sparkles className="mx-auto h-8 w-8 text-[#B1843B]" />
               <h2 className="mt-4 font-serif text-2xl font-semibold">No featured pieces yet</h2>
               <p className="mx-auto mt-2 max-w-md text-sm text-[#7A5B4C]">
-                Our featured collection is being curated. Explore the full women’s jewelry
-                collection in the meantime.
+                Our featured collection is being curated. Explore the full jewellery collection
+                in the meantime.
               </p>
               <Link
                 href="/shop"
                 className="mt-6 inline-flex rounded-lg bg-[#5A2E1B] px-5 py-2.5 text-sm font-semibold text-[#FFF8F1] hover:bg-[#462214]"
               >
-                Shop Jewelry
+                Shop Jewellery
               </Link>
             </div>
           )}

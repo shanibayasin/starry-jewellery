@@ -5,6 +5,7 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight, Mail, Star } from 'lucide
 import { IMAGES } from '@/data/catalog';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
+import { isDisplayableReviewComment } from '@/lib/reviews';
 import type { ReviewItem } from '@/types/store';
 
 interface TestimonialsAndNewsletterProps {
@@ -12,24 +13,20 @@ interface TestimonialsAndNewsletterProps {
 }
 
 export function TestimonialsAndNewsletter({ reviews }: TestimonialsAndNewsletterProps) {
-  const { hydrated, approvedReviews, homepageConfig } = useStorefrontCms();
+  const { hydrated, homepageConfig } = useStorefrontCms();
   const [reviewIdx, setReviewIdx] = useState(0);
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
-  const showTestimonials = !hydrated || homepageConfig.showTestimonials;
+  const safeReviews = reviews.filter((review) => isDisplayableReviewComment(review.quote));
+  const showTestimonials =
+    (!hydrated || homepageConfig.showTestimonials) && safeReviews.length > 0;
   const showNewsletter = !hydrated || homepageConfig.showNewsletter;
 
   if (!showTestimonials && !showNewsletter) {
     return null;
   }
 
-  const safeReviews =
-    hydrated && approvedReviews.length > 0
-      ? approvedReviews
-      : reviews.length > 0
-      ? reviews
-      : [];
   const activeReview = safeReviews[reviewIdx % Math.max(1, safeReviews.length)];
 
   const handlePrevReview = () => {
@@ -59,7 +56,11 @@ export function TestimonialsAndNewsletter({ reviews }: TestimonialsAndNewsletter
     : 'AK';
 
   return (
-    <section aria-label="Customer Reviews and Newsletter" className="py-10 lg:py-12 bg-[#FFF8F1]">
+    <section
+      id="customer-reviews"
+      aria-label="Customer Reviews and Newsletter"
+      className="py-10 lg:py-12 bg-[#FFF8F1]"
+    >
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* 8. Customer Testimonials Column */}
@@ -121,6 +122,9 @@ export function TestimonialsAndNewsletter({ reviews }: TestimonialsAndNewsletter
                     <p className="text-xs font-medium text-[#7A5B4C]">
                       — {activeReview.customerName}{' '}
                       <span className="text-[#9E7F6F]">· {activeReview.city}</span>
+                    </p>
+                    <p className="text-xs text-[#9E7F6F]">
+                      {activeReview.purchasedItem}
                     </p>
                   </div>
                 </article>

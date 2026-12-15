@@ -11,18 +11,20 @@
     "admin:reset-password": "tsx scripts/reset-admin-password.ts",
     "admin:provision": "tsx scripts/provision-admin.ts",
     "shaadi-season:seed": "tsx scripts/seed-shaadi-season.ts",
+    "hero:seed": "tsx scripts/seed-hero-slides.ts",
+    "categories:seed-gender": "tsx scripts/seed-gender-categories.ts",
+    "audit:images": "tsx scripts/audit-images.ts",
+    "photos:upload": "tsx scripts/upload-photos.ts",
     "clean": "node -e \"require('fs').rmSync('.next', { recursive: true, force: true }); require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@google/genai": "^2.4.0",
     "@hookform/resolvers": "^7.0.10",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/bcryptjs": "^2.4.6",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
     "dotenv": "^17.2.3",
-    "express": "^4.21.2",
     "jose": "^6.2.19",
     "lucide-react": "^0.546.0",
     "mongoose": "^9.13.1",
@@ -32,7 +34,6 @@
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-hook-form": "^7.92.0",
-    "react-router-dom": "^7.18.7",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -42,7 +43,6 @@
     "autoprefixer": "^10.4.21",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
-    "typescript": "^7.0.2",
-    "@types/express": "^4.17.21"
+    "typescript": "^7.0.2"
   }
 }

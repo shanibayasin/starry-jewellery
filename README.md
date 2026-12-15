@@ -19,18 +19,37 @@ View your app in AI Studio: https://ai.studio/apps/c5951790-81b3-49ad-867d-9422a
 3. Run the app:
    `npm run dev`
 
-## Admin password recovery
+## Admin setup
 
-If you cannot sign in to the existing administrator account, run `npm run admin:reset-password`
-in an interactive terminal. The command confirms the existing admin email, prompts for a new
-password without echoing it, stores only a bcrypt hash, and invalidates existing sessions.
+Both commands connect to the database selected by `MONGODB_URI`. Provisioning also requires
+`ADMIN_EMAIL`; password reset asks for the existing admin email in the terminal. Password entry is
+hidden, confirmed twice, strength-checked, and never passed as a command-line argument.
 
-## Admin dashboard access
+Create or provision the store administrator:
 
-The private dashboard is available at `/admin`; unauthenticated visitors are redirected to
-`/admin/login`. Provision the initial administrator from a trusted project terminal by setting
-`ADMIN_EMAIL` and an `ADMIN_PASSWORD` of at least 20 characters in `.env.local`, then run
-`npm run admin:provision`. Storefront sign-in is reserved for customer accounts.
+```bash
+npm run admin:provision
+```
+
+If an administrator already exists, this updates the oldest admin account. Reset an existing
+administrator’s password instead with:
+
+```bash
+npm run admin:reset-password
+```
+
+For the live Vercel database, first link this working directory to the correct store project:
+
+```bash
+vercel link
+vercel env run -e production -- npm run admin:provision
+vercel env run -e production -- npm run admin:reset-password
+```
+
+`vercel env run` supplies Production environment variables without writing them to `.env.local`.
+Confirm the project link before running either command. Provisioning needs `ADMIN_EMAIL` and both
+commands need `MONGODB_URI` configured in Vercel Production.
+Updating or resetting an administrator increments `authVersion`, invalidating their existing sessions.
 
 ## Featured products
 

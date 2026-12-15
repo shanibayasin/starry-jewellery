@@ -1,5 +1,10 @@
 import { v2 as cloudinary } from 'cloudinary';
 
+export interface CloudinaryUploadOptions {
+  publicId?: string;
+  overwrite?: boolean;
+}
+
 export function isCloudinaryConfigured(): boolean {
   return Boolean(
     process.env.CLOUDINARY_CLOUD_NAME?.trim() &&
@@ -19,7 +24,8 @@ function configureCloudinary() {
 
 export async function uploadImageBufferToCloudinary(
   buffer: Buffer,
-  folder = 'luxeora-jewellery'
+  folder = 'starry-jewellery',
+  options: CloudinaryUploadOptions = {}
 ): Promise<{ url: string; publicId: string }> {
   if (!isCloudinaryConfigured()) {
     throw new Error('Cloudinary environment variables are not configured.');
@@ -32,6 +38,8 @@ export async function uploadImageBufferToCloudinary(
       {
         folder,
         resource_type: 'image',
+        ...(options.publicId ? { public_id: options.publicId } : {}),
+        ...(options.overwrite !== undefined ? { overwrite: options.overwrite } : {}),
         transformation: [{ quality: 'auto', fetch_format: 'auto' }],
       },
       (error, result) => {
@@ -48,4 +56,29 @@ export async function uploadImageBufferToCloudinary(
 
     stream.end(buffer);
   });
+}
+
+export async function getCloudinaryImageByPublicId(
+  publicId: string
+): Promise<{ url: string; publicId: string } | null> {
+  if (!isCloudinaryConfigured()) {
+    throw new Error('Cloudinary environment variables are not configured.');
+  }
+
+  configureCloudinary();
+
+  try {
+    const result = await cloudinary.api.resource(publicId, { resource_type: 'image' });
+    return { url: result.secure_url, publicId: result.public_id };
+  } catch (error: unknown) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'http_code' in error &&
+      error.http_code === 404
+    ) {
+      return null;
+    }
+    throw error;
+  }
 }

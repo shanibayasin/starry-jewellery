@@ -26,7 +26,14 @@ const CategorySchema = new Schema<ICategory>(
       enum: ['Women', 'Men', 'Youth', 'Curated'],
       default: 'Women',
     },
-    image: { type: String, required: true, trim: true },
+    image: {
+      type: String,
+      required: function (this: ICategory) {
+        return this.isActive;
+      },
+      default: '',
+      trim: true,
+    },
     imagePosition: { type: String, default: 'center center' },
     parentCategorySlug: { type: String, default: null },
     subcategories: { type: [String], default: [] },

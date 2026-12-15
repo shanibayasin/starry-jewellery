@@ -1,9 +1,9 @@
 import mongoose from 'mongoose';
-import { connectDB } from '@/lib/db';
-import { normalizeStarryBrand } from '@/lib/brand';
+import { COLLECTIONS as STATIC_COLLECTIONS } from '@/data/catalog';
+import { connectDB, isMongoConfigured } from '@/lib/db';
+import { normalizeJewellerySpelling, normalizeStarryBrand } from '@/lib/brand';
 import {
-  getActiveWomensJewelryCategorySlugs,
-  STOREFRONT_JEWELRY_GENDERS,
+  getActiveStorefrontJewelryCategorySlugs,
 } from '@/lib/catalogRules';
 import { slugify } from '@/lib/validators';
 import { CategoryModel } from '@/models/Category';
@@ -27,16 +27,46 @@ function mapCollection(doc: ICollection | (Record<string, unknown> & { _id: unkn
   const rawProductIds = Array.isArray(doc.productIds) ? doc.productIds : [];
   return {
     id: String(doc._id),
-    name: normalizeStarryBrand(String(doc.name)),
+    name: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.name))),
     slug: String(doc.slug),
-    subtitle: normalizeStarryBrand(String(doc.subtitle || '')),
-    description: normalizeStarryBrand(String(doc.description || '')),
+    subtitle: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.subtitle || ''))),
+    description: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.description || ''))),
     image: normalizeStarryBrand(String(doc.image || '')),
     productIds: rawProductIds.map(String),
     displayOrder: Number(doc.displayOrder ?? 100),
     isActive: doc.isActive !== false,
     featuredOnHome: doc.featuredOnHome !== false,
   };
+}
+
+export async function getActiveCollectionBySlug(slug: string): Promise<StoreCollection | null> {
+  const normalizedSlug = slug.toLowerCase().trim();
+
+  if (!isMongoConfigured()) {
+    const index = STATIC_COLLECTIONS.findIndex((collection) => collection.slug === normalizedSlug);
+    const collection = STATIC_COLLECTIONS[index];
+    return collection
+      ? {
+          id: collection.slug,
+          name: collection.title,
+          slug: collection.slug,
+          subtitle: collection.subtitle,
+          description: collection.description,
+          image: collection.image,
+          productIds: [],
+          displayOrder: index + 1,
+          isActive: true,
+          featuredOnHome: true,
+        }
+      : null;
+  }
+
+  await connectDB();
+  const doc = await CollectionModel.findOne({
+    slug: normalizedSlug,
+    isActive: true,
+  }).lean();
+  return doc ? mapCollection(doc) : null;
 }
 
 export async function listCollections(includeInactive = false): Promise<StoreCollection[]> {
@@ -47,12 +77,21 @@ export async function listCollections(includeInactive = false): Promise<StoreCol
     return docs.map((doc) => mapCollection(doc));
   }
 
-  const activeCategorySlugs = await getActiveWomensJewelryCategorySlugs(CategoryModel);
+  const [womenCategorySlugs, menCategorySlugs] = await Promise.all([
+    getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Women']),
+    getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Men']),
+  ]);
   const products = await ProductModel.find(
     {
       isActive: true,
-      gender: { $in: [...STOREFRONT_JEWELRY_GENDERS] },
-      categorySlug: { $in: activeCategorySlugs },
+      $or: [
+        { gender: { $in: ['Women', 'Girls'] }, categorySlug: { $in: womenCategorySlugs } },
+        { gender: 'Men', categorySlug: { $in: menCategorySlugs } },
+        {
+          gender: 'Unisex',
+          categorySlug: { $in: [...womenCategorySlugs, ...menCategorySlugs] },
+        },
+      ],
     },
     { collectionSlug: 1, images: 1 }
   ).lean();

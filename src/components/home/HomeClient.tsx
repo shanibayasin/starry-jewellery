@@ -13,27 +13,34 @@ import { TestimonialsAndNewsletter } from '@/components/home/TestimonialsAndNews
 import { ShaadiSeasonSection } from '@/components/home/ShaadiSeasonSection';
 import type { HomepageSectionKey } from '@/types/admin';
 import type { CategoryInfo, Product, ReviewItem } from '@/types/store';
+import type { HeroSlide } from '@/types/heroSlide';
+import type { SaleCampaign } from '@/types/saleCampaign';
 
 interface HomeClientProps {
   products: Product[];
   categories: CategoryInfo[];
+  categorySource: 'mongodb' | 'static';
   initialFeaturedProducts: Product[];
+  initialHeroSlides: HeroSlide[];
+  heroSlidesUnavailable: boolean;
+  saleCampaign: SaleCampaign | null;
   reviews: ReviewItem[];
-  maxDiscountPercent: number;
 }
 
 export function HomeClient({
   products,
   categories,
+  categorySource,
   initialFeaturedProducts,
+  initialHeroSlides,
+  heroSlidesUnavailable,
+  saleCampaign,
   reviews,
-  maxDiscountPercent,
 }: HomeClientProps) {
   const {
     hydrated,
     publishedProducts,
-    activeStoreCategories,
-    approvedReviews,
+    mongoStoreCategories,
     homepageConfig,
   } = useStorefrontCms();
   const [featuredProducts, setFeaturedProducts] = useState(initialFeaturedProducts);
@@ -123,17 +130,11 @@ export function HomeClient({
   }, [hydrated, publishedProducts, products]);
 
   const sourceCategories =
-    hydrated && activeStoreCategories.length > 0 ? activeStoreCategories : categories;
-
-  const sourceReviews = (
-    hydrated && approvedReviews.length > 0 ? approvedReviews : reviews
-  ).filter(
-    (review) =>
-      !review.productId ||
-      sourceProducts.some(
-        (product) => product.id === review.productId || product.slug === review.productId
-      )
-  );
+    mongoStoreCategories.length > 0
+      ? mongoStoreCategories
+      : categorySource === 'mongodb'
+        ? categories
+        : [];
 
   const newArrivals = useMemo(
     () => sourceProducts.filter((product) => product.isNewArrival).slice(0, 4),
@@ -167,7 +168,13 @@ export function HomeClient({
   const renderSection = (key: HomepageSectionKey) => {
     switch (key) {
       case 'categories':
-        return <CategoryShowcase key="categories" categories={sourceCategories} />;
+        return (
+          <CategoryShowcase
+            key="categories"
+            categories={sourceCategories}
+            categorySource={categorySource}
+          />
+        );
 
       case 'newArrivals':
         if (hydrated && !homepageConfig.showNewArrivals) return null;
@@ -205,7 +212,7 @@ export function HomeClient({
         );
 
       case 'promoBanners':
-        return <PromoBanners key="promoBanners" maxDiscountPercent={maxDiscountPercent} />;
+        return <PromoBanners key="promoBanners" saleCampaign={saleCampaign} />;
 
       case 'bestSellers':
         if (hydrated && !homepageConfig.showBestSellers) return null;
@@ -251,7 +258,7 @@ export function HomeClient({
         );
 
       case 'testimonials':
-        return <TestimonialsAndNewsletter key="testimonials" reviews={sourceReviews} />;
+        return <TestimonialsAndNewsletter key="testimonials" reviews={reviews} />;
 
       default:
         return null;
@@ -323,7 +330,7 @@ export function HomeClient({
   return (
     <div className="bg-[#FFF8F1] text-[#3B2117]">
       {/* 3. Large Luxury Hero Banner */}
-      <StarryHero />
+      <StarryHero slides={initialHeroSlides} unavailable={heroSlidesUnavailable} />
 
       {/* Dynamic Admin-Ordered Homepage Sections */}
       {sectionOrder.map((sectionKey, index) => (

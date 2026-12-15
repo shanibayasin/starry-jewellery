@@ -102,21 +102,57 @@ export const productFeaturedUpdateSchema = z
   .object({ isFeatured: z.boolean() })
   .strict();
 
-export const categoryInputSchema = z.object({
+const categoryFields = {
   name: z.string().trim().min(2, 'Category name is required').max(80),
   slug: z.string().trim().max(100).optional(),
   tagline: z.string().trim().min(3, 'Tagline is required').max(220),
   audience: z.enum(['Women', 'Men', 'Youth', 'Curated']).optional().default('Women'),
-  image: safeImageSchema,
+  image: z.string().trim().optional(),
   imagePosition: z.string().trim().max(40).optional(),
   parentCategorySlug: z.string().trim().max(100).optional().nullable(),
   subcategories: z.array(z.string().trim().min(1).max(100)).optional().default([]),
   showInMenu: z.boolean().optional().default(true),
   menuOrder: z.coerce.number().int().min(0).max(999999).optional(),
   isActive: z.boolean().optional().default(true),
-});
+};
 
-export const categoryUpdateSchema = categoryInputSchema.partial();
+export const categoryInputSchema = z
+  .object({ ...categoryFields, image: categoryFields.image.default('') })
+  .superRefine((category, context) => {
+    if (category.isActive && !category.image.trim()) {
+      context.addIssue({
+        code: 'custom',
+        message: 'An image is required before activating a category.',
+        path: ['image'],
+      });
+    } else if (category.image && !isSafeImageUrl(category.image)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Image URL must be an https://, http://, or /images/ path',
+        path: ['image'],
+      });
+    }
+  });
+
+export const categoryUpdateSchema = z
+  .object(categoryFields)
+  .partial()
+  .superRefine((category, context) => {
+    if (category.image && !isSafeImageUrl(category.image)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Image URL must be an https://, http://, or /images/ path',
+        path: ['image'],
+      });
+    }
+    if (category.isActive === true && category.image !== undefined && !category.image) {
+      context.addIssue({
+        code: 'custom',
+        message: 'An image is required before activating a category.',
+        path: ['image'],
+      });
+    }
+  });
 
 export const orderCreateSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required').max(100),
@@ -153,6 +189,7 @@ export const reviewCreateSchema = z.object({
 
 export const reviewUpdateSchema = z.object({
   isApproved: z.boolean(),
+  isRejected: z.boolean().optional().default(false),
 });
 
 export const couponInputSchema = z.object({

@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { NextRequest, NextResponse } from 'next/server';
 import { handleApiError } from '@/lib/apiResponse';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, verifySameOriginRequest } from '@/lib/auth';
 import { connectDB, DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
 import { reviewUpdateSchema } from '@/lib/validators';
 import { ProductModel } from '@/models/Product';
@@ -14,6 +14,9 @@ export async function PATCH(
   try {
     const auth = await requireAdmin(request);
     if ('response' in auth) return auth.response;
+    if (!verifySameOriginRequest(request)) {
+      return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+    }
 
     if (!isMongoConfigured()) {
       throw new DatabaseNotConfiguredError();
@@ -33,7 +36,10 @@ export async function PATCH(
     await connectDB();
     const updated = await ReviewModel.findByIdAndUpdate(
       id,
-      { isApproved: parsed.data.isApproved },
+      {
+        isApproved: parsed.data.isApproved,
+        isRejected: parsed.data.isRejected,
+      },
       { new: true }
     );
 
@@ -64,6 +70,9 @@ export async function DELETE(
   try {
     const auth = await requireAdmin(request);
     if ('response' in auth) return auth.response;
+    if (!verifySameOriginRequest(request)) {
+      return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+    }
 
     if (!isMongoConfigured()) {
       throw new DatabaseNotConfiguredError();

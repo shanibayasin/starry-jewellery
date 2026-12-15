@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { connectDB, isMongoConfigured } from './db';
 import { UserModel } from '@/models/User';
 
-export const SESSION_COOKIE_NAME = 'luxeora_session';
+export const SESSION_COOKIE_NAME = 'starry_session';
 
 export interface SessionPayload {
   userId: string;
@@ -160,6 +160,12 @@ export async function requireAuth(
 export async function requireAdmin(
   request: NextRequest
 ): Promise<{ session: SessionPayload } | { response: NextResponse }> {
+  if (!verifySameOriginRequest(request)) {
+    return {
+      response: NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 }),
+    };
+  }
+
   const auth = await requireAuth(request);
   if ('response' in auth) return auth;
 

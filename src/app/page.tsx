@@ -1,53 +1,76 @@
-import { CUSTOMER_REVIEWS, getDiscountPercent } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
 import {
-  getActiveWomensJewelryCategorySlugs,
-  STOREFRONT_JEWELRY_GENDERS,
+  getActiveStorefrontJewelryCategorySlugs,
 } from '@/lib/catalogRules';
+import { isDisplayableReviewComment } from '@/lib/reviews';
 import { ReviewModel } from '@/models/Review';
 import { ProductModel } from '@/models/Product';
 import { CategoryModel } from '@/models/Category';
 import { listCategories } from '@/services/categoryService';
+import { listHeroSlides } from '@/services/heroSlideService';
+import { getCurrentSaleCampaign } from '@/services/saleCampaignService';
 import { listProducts } from '@/services/productService';
 import { HomeClient } from '@/components/home/HomeClient';
 import type { ReviewItem } from '@/types/store';
+import type { HeroSlide } from '@/types/heroSlide';
+import type { SaleCampaign } from '@/types/saleCampaign';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [{ products }, { categories }, saleProducts, featuredProducts] = await Promise.all([
+  const heroSlidesRequest: Promise<HeroSlide[] | null> = listHeroSlides(true).catch((error: unknown) => {
+    console.error('Failed to load homepage hero slides.', error);
+    return null;
+  });
+  const saleCampaignRequest: Promise<SaleCampaign | null> = getCurrentSaleCampaign().catch(
+    (error: unknown) => {
+      console.error('Failed to load the homepage sale campaign.', error);
+      return null;
+    }
+  );
+  const [
+    { products },
+    { categories, source: categorySource },
+    featuredProducts,
+    heroSlidesResult,
+    saleCampaign,
+  ] = await Promise.all([
     listProducts({ limit: 50, sort: 'featured' }),
     listCategories(),
-    listProducts({ discount: 'discounted', sort: 'discount-desc', limit: 1 }),
     listProducts({ isFeatured: true, limit: 20, page: 1, sort: 'featured' }),
+    heroSlidesRequest,
+    saleCampaignRequest,
   ]);
-  const maxDiscountPercent =
-    saleProducts.source === 'mongodb' && saleProducts.products[0]
-      ? getDiscountPercent(
-          saleProducts.products[0].pricePkr,
-          saleProducts.products[0].oldPricePkr
-        ) ?? 0
-      : 0;
 
-  let reviews: ReviewItem[] = CUSTOMER_REVIEWS;
+  let reviews: ReviewItem[] = [];
   if (isMongoConfigured()) {
     try {
       await connectDB();
-      const activeCategorySlugs = await getActiveWomensJewelryCategorySlugs(CategoryModel);
+      const [womenCategorySlugs, menCategorySlugs] = await Promise.all([
+        getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Women']),
+        getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Men']),
+      ]);
       const eligibleProductIds = await ProductModel.distinct('_id', {
         isActive: true,
-        gender: { $in: [...STOREFRONT_JEWELRY_GENDERS] },
-        categorySlug: { $in: activeCategorySlugs },
+        $or: [
+          { gender: { $in: ['Women', 'Girls'] }, categorySlug: { $in: womenCategorySlugs } },
+          { gender: 'Men', categorySlug: { $in: menCategorySlugs } },
+          {
+            gender: 'Unisex',
+            categorySlug: { $in: [...womenCategorySlugs, ...menCategorySlugs] },
+          },
+        ],
       });
       const docs = await ReviewModel.find({
         isApproved: true,
         product: { $in: eligibleProductIds },
       })
         .sort({ createdAt: -1 })
-        .limit(4)
         .lean();
-      if (docs.length > 0) {
-        reviews = docs.map((d) => ({
+      reviews = docs
+        .filter((review) => isDisplayableReviewComment(review.comment))
+        .slice(0, 4)
+        .map((d) => ({
           id: String(d._id),
           productId: String(d.product),
           customerName: d.customerName,
@@ -60,9 +83,8 @@ export default async function HomePage() {
             month: 'long',
           }),
         }));
-      }
-    } catch {
-      // Fallback to static reviews if DB query fails
+    } catch (error) {
+      console.error('Failed to load approved homepage reviews from MongoDB.', error);
     }
   }
 
@@ -70,9 +92,12 @@ export default async function HomePage() {
     <HomeClient
       products={products}
       categories={categories}
+      categorySource={categorySource}
       initialFeaturedProducts={featuredProducts.products}
+      initialHeroSlides={heroSlidesResult ?? []}
+      heroSlidesUnavailable={heroSlidesResult === null}
+      saleCampaign={saleCampaign}
       reviews={reviews}
-      maxDiscountPercent={maxDiscountPercent}
     />
   );
 }

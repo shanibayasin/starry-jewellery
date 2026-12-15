@@ -6,6 +6,7 @@ import { IMAGES } from '@/data/catalog';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import type { AdminHomepageConfig } from '@/types/admin';
+import type { SaleCampaign } from '@/types/saleCampaign';
 
 const DEFAULT_BRIDAL_TITLE = 'For the moments that matter.';
 const DEFAULT_BRIDAL_SUBTITLE =
@@ -13,10 +14,10 @@ const DEFAULT_BRIDAL_SUBTITLE =
 const DEFAULT_BRIDAL_CTA = 'Explore bridal jewellery';
 
 export function PromoBanners({
-  maxDiscountPercent,
+  saleCampaign,
   homepageConfigOverride,
 }: {
-  maxDiscountPercent: number;
+  saleCampaign: SaleCampaign | null;
   homepageConfigOverride?: AdminHomepageConfig;
 }) {
   const { homepageConfig: cmsHomepageConfig } = useStorefrontCms();
@@ -25,7 +26,9 @@ export function PromoBanners({
 
   const showFirst = bridalPromo ? bridalPromo.active : true;
   const showSecond =
-    (salePromo ? salePromo.active : true) && homepageConfig.showSaleBanner;
+    Boolean(saleCampaign) &&
+    (salePromo ? salePromo.active : true) &&
+    homepageConfig.showSaleBanner;
 
   if (!showFirst && !showSecond) return null;
 
@@ -42,26 +45,14 @@ export function PromoBanners({
     !bridalPromo?.ctaLabel || bridalPromo.ctaLabel.trim() === 'Explore Now'
       ? DEFAULT_BRIDAL_CTA
       : bridalPromo.ctaLabel;
-  const bridalCtaHref = bridalPromo?.ctaLink || '/collections/bridal';
+  const bridalCtaHref = bridalPromo?.ctaLink || '/collections/bridal-atelier';
 
-  const heroPortraitFallback =
-    homepageConfig.heroBanners[0]?.image || IMAGES.starryHeroBridal;
+  const heroPortraitFallback = IMAGES.starryHeroBridal;
   const bridalImage = isLegacyBridalCopy
     ? heroPortraitFallback
     : bridalPromo?.image || heroPortraitFallback;
   const isHeroBridalAsset =
-    bridalImage.includes('starry_hero_bridal') ||
-    bridalImage === homepageConfig.heroBanners[0]?.image;
-
-  const configuredSaleTitle = salePromo?.title?.trim();
-  const saleTitle =
-    maxDiscountPercent > 0
-      ? configuredSaleTitle && !/\d+\s*%/.test(configuredSaleTitle)
-        ? configuredSaleTitle
-        : `Up to ${maxDiscountPercent}% OFF`
-      : configuredSaleTitle && !/\d+\s*%/.test(configuredSaleTitle)
-        ? configuredSaleTitle
-        : 'Sale on Selected Items';
+    bridalImage.includes('starry_hero_bridal');
 
   return (
     <section
@@ -105,10 +96,10 @@ export function PromoBanners({
           </Link>
         )}
 
-        {showSecond && (
+        {showSecond && saleCampaign && (
           <Link
-            href={salePromo?.ctaLink || '/sale'}
-            aria-label={`Shop sale items: ${salePromo?.ctaLabel || 'Shop Sale'}`}
+            href={saleCampaign.buttonLink}
+            aria-label={`Shop sale campaign: ${saleCampaign.title}`}
             className={`${
               showFirst ? 'mt-6 lg:mt-8' : ''
             } group relative block h-[180px] overflow-hidden border border-[#E5CEB8] bg-[#F1DFD0] transition-shadow duration-300 hover:shadow-[0_16px_34px_-12px_rgba(59,33,23,0.3)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D8B878] sm:h-[200px]`}
@@ -116,7 +107,7 @@ export function PromoBanners({
             <div className="absolute inset-0">
               <LuxuryImage
                 src={salePromo?.image || IMAGES.starryGiftBox}
-                alt={saleTitle}
+                alt={saleCampaign.discountText}
                 objectPosition="right center"
                 className="h-full w-full object-cover transition-transform duration-700 ease-luxury group-hover:scale-105"
               />
@@ -127,13 +118,13 @@ export function PromoBanners({
             />
             <div className="relative z-10 flex h-full flex-col items-start justify-center space-y-2 px-7 sm:px-12 lg:px-16">
               <h2 className="font-serif text-[30px] font-semibold leading-none text-[#3B2117] sm:text-[36px]">
-                {saleTitle}
+                {saleCampaign.discountText}
               </h2>
               <p className="text-xs font-medium text-[#5A2E1B] sm:text-sm">
-                {salePromo?.subtitle || 'On Selected Items'}
+                {saleCampaign.title}
               </p>
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[3px] bg-[#5A2E1B] px-6 py-2.5 text-xs font-semibold text-[#FFF8F1] transition-colors group-hover:bg-[#3B2117]">
-                <span>{salePromo?.ctaLabel || 'Shop Sale'}</span>
+                <span>{saleCampaign.buttonText}</span>
                 <ArrowRight className="h-3.5 w-3.5 text-[#D8B878]" />
               </span>
             </div>

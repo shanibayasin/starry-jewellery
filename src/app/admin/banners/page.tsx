@@ -3,7 +3,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, RotateCcw, Save, UploadCloud } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
-import { ADMIN_IMAGES } from '@/data/adminMockData';
 import type { AdminHomepageConfig, HomepageSectionKey } from '@/types/admin';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
 
@@ -14,11 +13,6 @@ const SECTION_LABELS: Record<HomepageSectionKey, string> = {
   bestSellers: 'Best Sellers Grid',
   testimonials: 'Client Testimonials',
 };
-
-const STUDIO_IMAGES = Object.entries(ADMIN_IMAGES).map(([key, src]) => ({
-  key,
-  src,
-}));
 
 export default function AdminBannersPage() {
   const {
@@ -35,19 +29,6 @@ export default function AdminBannersPage() {
     setDraft(homepageConfig);
   }, [homepageConfig]);
 
-  const updateHero = (
-    idx: number,
-    field: 'title' | 'subtitle' | 'ctaLabel' | 'ctaLink' | 'image' | 'active',
-    value: string | boolean
-  ) => {
-    setDraft((prev) => ({
-      ...prev,
-      heroBanners: prev.heroBanners.map((b, i) =>
-        i === idx ? { ...b, [field]: value } : b
-      ),
-    }));
-  };
-
   const updatePromo = (
     idx: number,
     field: 'title' | 'subtitle' | 'ctaLabel' | 'ctaLink' | 'image' | 'active',
@@ -61,21 +42,13 @@ export default function AdminBannersPage() {
     }));
   };
 
-  const handleBannerImageFile = (
-    e: React.ChangeEvent<HTMLInputElement>,
-    kind: 'hero' | 'promo',
-    idx: number
-  ) => {
+  const handleBannerImageFile = (e: React.ChangeEvent<HTMLInputElement>, idx: number) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        if (kind === 'hero') {
-          updateHero(idx, 'image', reader.result);
-        } else {
-          updatePromo(idx, 'image', reader.result);
-        }
+        updatePromo(idx, 'image', reader.result);
         notify('Banner image updated in draft. Click Save Changes to publish.');
       }
     };
@@ -183,114 +156,6 @@ export default function AdminBannersPage() {
         />
       </div>
 
-      {/* Hero Banner Carousel Slides */}
-      <div className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-[0_6px_18px_-12px_rgba(59,33,23,0.14)] space-y-4">
-        <h2 className="text-base font-bold text-[#3B2117]">Hero Banner Slides</h2>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {draft.heroBanners.map((slide, idx) => (
-            <div
-              key={slide.id}
-              className="rounded-2xl border border-[#EFE5DA] bg-[#FAF7F3] p-4 space-y-3"
-            >
-              <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-[#EAE0D5]">
-                <img
-                  src={slide.image}
-                  alt={slide.title}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
-                />
-                <label className="absolute right-2 top-2 inline-flex items-center gap-1.5 rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-[#3B2117] shadow cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={slide.active}
-                    onChange={(e) => updateHero(idx, 'active', e.target.checked)}
-                    className="h-3.5 w-3.5 accent-[#5A2E1B]"
-                  />
-                  Active
-                </label>
-                <label className="absolute left-2 bottom-2 inline-flex items-center gap-1 rounded-lg bg-[#3B2117]/85 px-2.5 py-1 text-[10px] font-semibold text-[#FFF8F1] shadow cursor-pointer hover:bg-[#5A2E1B]">
-                  <UploadCloud className="h-3 w-3" />
-                  <span>Change Photo</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => handleBannerImageFile(e, 'hero', idx)}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                {STUDIO_IMAGES.slice(0, 6).map((preset) => (
-                  <button
-                    key={preset.key}
-                    type="button"
-                    onClick={() => updateHero(idx, 'image', preset.src)}
-                    className={`h-7 w-7 shrink-0 overflow-hidden rounded-md border cursor-pointer ${
-                      slide.image === preset.src
-                        ? 'border-[#5A2E1B] ring-1 ring-[#D8B878]'
-                        : 'border-[#EAE0D5] opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    <img
-                      src={preset.src}
-                      alt={preset.key}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-[#5A3E31] mb-1">
-                  Headline
-                </label>
-                <input
-                  type="text"
-                  value={slide.title}
-                  onChange={(e) => updateHero(idx, 'title', e.target.value)}
-                  className="w-full rounded-xl border border-[#E4D5C7] bg-white px-3 py-1.5 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-semibold text-[#5A3E31] mb-1">
-                  Subtitle
-                </label>
-                <input
-                  type="text"
-                  value={slide.subtitle}
-                  onChange={(e) => updateHero(idx, 'subtitle', e.target.value)}
-                  className="w-full rounded-xl border border-[#E4D5C7] bg-white px-3 py-1.5 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#5A3E31] mb-1">
-                    CTA Button
-                  </label>
-                  <input
-                    type="text"
-                    value={slide.ctaLabel}
-                    onChange={(e) => updateHero(idx, 'ctaLabel', e.target.value)}
-                    className="w-full rounded-xl border border-[#E4D5C7] bg-white px-2.5 py-1.5 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-[#5A3E31] mb-1">
-                    Target Link
-                  </label>
-                  <input
-                    type="text"
-                    value={slide.ctaLink}
-                    onChange={(e) => updateHero(idx, 'ctaLink', e.target.value)}
-                    className="w-full rounded-xl border border-[#E4D5C7] bg-white px-2.5 py-1.5 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Promotional Banners */}
       <div className="rounded-2xl border border-[#EAE0D5] bg-white p-5 shadow-[0_6px_18px_-12px_rgba(59,33,23,0.14)] space-y-4">
         <h2 className="text-base font-bold text-[#3B2117]">Promotional Banners</h2>
@@ -313,7 +178,7 @@ export default function AdminBannersPage() {
                   <input
                     type="file"
                     accept="image/*"
-                    onChange={(e) => handleBannerImageFile(e, 'promo', idx)}
+                    onChange={(e) => handleBannerImageFile(e, idx)}
                     className="sr-only"
                   />
                 </label>
@@ -357,7 +222,7 @@ export default function AdminBannersPage() {
                   />
                   <input
                     type="text"
-                    value={idx === 0 ? '/collections/bridal' : '/sale'}
+                    value={idx === 0 ? '/collections/bridal-atelier' : '/sale'}
                     aria-label={`${promo.title} destination`}
                     readOnly
                     className="w-full rounded-xl border border-[#E4D5C7] bg-[#F5ECE2] px-2.5 py-1.5 text-xs text-[#5A3E31]"

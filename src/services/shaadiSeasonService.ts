@@ -14,7 +14,7 @@ import type {
 const SETTINGS_ID = 'shaadi-season';
 const DEFAULT_TITLE = 'From Dholki to Walima';
 const DEFAULT_DESCRIPTION =
-  'Ready-made jewelry deals for each day of the wedding. Scroll through the functions.';
+  'Ready-made jewellery deals for each day of the wedding. Scroll through the functions.';
 
 function mapCard(doc: IShaadiSeasonCard | (Record<string, unknown> & { _id: unknown })): ShaadiSeasonCardData {
   return {

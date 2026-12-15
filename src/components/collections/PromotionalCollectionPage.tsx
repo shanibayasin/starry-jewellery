@@ -6,6 +6,7 @@ import { ArrowRight, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { ProductCard } from '@/components/product/ProductCard';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import type { Product, ProductType } from '@/types/store';
+import type { SaleCampaign } from '@/types/saleCampaign';
 
 type CollectionKind = 'bridal' | 'sale';
 type CollectionSort =
@@ -25,6 +26,7 @@ interface ProductPageResult {
 
 interface PromotionalCollectionPageProps {
   kind: CollectionKind;
+  saleCampaign?: SaleCampaign | null;
 }
 
 const PRODUCT_TYPES: ProductType[] = [
@@ -38,7 +40,10 @@ const PRODUCT_TYPES: ProductType[] = [
 
 const PAGE_SIZE = 24;
 
-export function PromotionalCollectionPage({ kind }: PromotionalCollectionPageProps) {
+export function PromotionalCollectionPage({
+  kind,
+  saleCampaign = null,
+}: PromotionalCollectionPageProps) {
   const isBridal = kind === 'bridal';
   const [products, setProducts] = useState<Product[]>([]);
   const [productType, setProductType] = useState('all');
@@ -115,10 +120,12 @@ export function PromotionalCollectionPage({ kind }: PromotionalCollectionPagePro
     setPage(1);
   };
 
-  const title = isBridal ? 'The Bridal Collection' : 'The Sale Collection';
+  const title = isBridal ? 'The Bridal Collection' : saleCampaign?.title || 'The Sale Collection';
   const description = isBridal
     ? 'Heirloom-inspired sets, luminous necklaces, statement earrings and ceremonial finishing touches, selected for your most treasured celebrations.'
-    : 'Discover genuine offers on selected jewellery. Every reduced price is shown alongside its original price and exact saving.';
+    : saleCampaign
+      ? `${saleCampaign.discountText}. Discover genuine offers on selected jewellery, with each reduced price shown alongside its original price and exact saving.`
+      : 'Discover genuine offers on selected jewellery. Every reduced price is shown alongside its original price and exact saving.';
   const heroImage = isBridal
     ? '/images/hero_bridal_gold_set_1796227151793.jpg'
     : '/images/gold_bangles_stack_1796227152887.jpg';
@@ -144,7 +151,7 @@ export function PromotionalCollectionPage({ kind }: PromotionalCollectionPagePro
             </nav>
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-[#E7C982]">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
-              {isBridal ? 'For your most cherished day' : 'Selected pieces, special prices'}
+              {isBridal ? 'For your most cherished day' : saleCampaign?.discountText || 'Selected pieces, special prices'}
             </p>
             <h1 className="font-serif text-4xl font-semibold leading-tight text-[#FFF8F1] sm:text-6xl">
               {title}
@@ -178,7 +185,9 @@ export function PromotionalCollectionPage({ kind }: PromotionalCollectionPagePro
               >
                 <option value="all">All jewellery types</option>
                 {PRODUCT_TYPES.map((type) => (
-                  <option key={type} value={type}>{type}</option>
+                  <option key={type} value={type}>
+                    {type === 'Fashion Jewelry' ? 'Fashion Jewellery' : type}
+                  </option>
                 ))}
               </select>
             </label>

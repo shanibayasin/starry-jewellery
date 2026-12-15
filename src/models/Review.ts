@@ -9,6 +9,7 @@ export interface IReview extends Document {
   rating: number;
   comment: string;
   isApproved: boolean;
+  isRejected: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -23,6 +24,7 @@ const ReviewSchema = new Schema<IReview>(
     rating: { type: Number, required: true, min: 1, max: 5 },
     comment: { type: String, required: true, trim: true },
     isApproved: { type: Boolean, default: true },
+    isRejected: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

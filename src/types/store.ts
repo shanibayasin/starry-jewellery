@@ -9,8 +9,12 @@ export type CategorySlug =
   | 'bracelets'
   | 'bangles'
   | 'chains'
+  | 'mens-rings'
+  | 'mens-bracelets'
   | 'pendants'
-  | 'jewellery-sets'
+  | 'cufflinks'
+  | 'mens-kada'
+  | 'jewelry-sets'
   | 'couple-jewellery'
   | 'gift-collection'
   | (string & {});
@@ -74,7 +78,7 @@ export interface Product {
   occasions?: string[];
   cloudinaryPublicIds?: string[];
   collection: CollectionSlug;
-  audience: 'her' | 'him' | 'girls' | 'boys' | 'couple' | 'gift';
+  audience: 'her' | 'him' | 'unisex' | 'girls' | 'boys' | 'couple' | 'gift';
   gender: GenderFilter;
   productType: ProductType;
   pricePkr: number;

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { CATEGORIES, formatPkr, getDiscountPercent } from '@/data/catalog';
+import { matchesStorefrontGenderFilter } from '@/lib/catalogRules';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import type { CategoryInfo, Product } from '@/types/store';
 import { ProductCard } from '@/components/product/ProductCard';
@@ -35,6 +36,8 @@ function ShopContent() {
   const urlSort = searchParams.get('sort') ?? '';
   const urlFilter = searchParams.get('filter') ?? '';
   const urlDiscount = searchParams.get('discount') ?? '';
+  const queryGender = searchParams.get('gender')?.toLowerCase();
+  const urlGender = queryGender === 'men' || queryGender === 'women' ? queryGender : 'all';
 
   const {
     hydrated,
@@ -46,6 +49,7 @@ function ShopContent() {
 
   const [query, setQuery] = useState(urlQuery);
   const [selectedCategory, setSelectedCategory] = useState<string>(urlCategory || 'all');
+  const [selectedGender, setSelectedGender] = useState<'all' | 'men' | 'women'>(urlGender);
   const [selectedPricePreset, setSelectedPricePreset] = useState<string>('all');
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [newArrivalsOnly, setNewArrivalsOnly] = useState<boolean>(urlFilter === 'new');
@@ -66,6 +70,7 @@ function ShopContent() {
   useEffect(() => {
     setQuery(urlQuery);
     setSelectedCategory(urlCategory || 'all');
+    setSelectedGender(urlGender);
     setNewArrivalsOnly(urlFilter === 'new');
     setDiscountFilter(
       urlDiscount === 'discounted' || urlDiscount === '10-plus' ? urlDiscount : 'all'
@@ -76,10 +81,15 @@ function ShopContent() {
       setSortBy('newest');
     }
     setPage(1);
-  }, [urlQuery, urlCategory, urlSort, urlFilter, urlDiscount]);
+  }, [urlQuery, urlCategory, urlSort, urlFilter, urlDiscount, urlGender]);
 
-  const categories: CategoryInfo[] =
+  const allCategories: CategoryInfo[] =
     hydrated && activeStoreCategories.length > 0 ? activeStoreCategories : CATEGORIES;
+  const categories = allCategories.filter(
+    (category) =>
+      selectedGender === 'all' ||
+      category.audience === (selectedGender === 'men' ? 'Men' : 'Women')
+  );
 
   const catalogProducts: Product[] = publishedProducts;
 
@@ -91,6 +101,7 @@ function ShopContent() {
   const filteredAll = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = catalogProducts.filter((p) => {
+      if (!matchesStorefrontGenderFilter(p.gender, selectedGender)) return false;
       if (
         q &&
         !p.name.toLowerCase().includes(q) &&
@@ -138,6 +149,7 @@ function ShopContent() {
   }, [
     catalogProducts,
     query,
+    selectedGender,
     selectedCategory,
     activePreset,
     inStockOnly,
@@ -157,19 +169,26 @@ function ShopContent() {
   const loading = !hydrated || catalogLoading;
 
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: catalogProducts.length };
+    const counts: Record<string, number> = {
+      all: catalogProducts.filter((product) =>
+        matchesStorefrontGenderFilter(product.gender, selectedGender)
+      ).length,
+    };
     for (const c of categories) {
       counts[c.slug] = catalogProducts.filter(
-        (p) => p.category === c.slug || p.secondaryCategories?.includes(c.slug)
+        (p) =>
+          matchesStorefrontGenderFilter(p.gender, selectedGender) &&
+          (p.category === c.slug || p.secondaryCategories?.includes(c.slug))
       ).length;
     }
     return counts;
-  }, [categories, catalogProducts]);
+  }, [categories, catalogProducts, selectedGender]);
 
   const displayedCategories = showAllCats ? categories : categories.slice(0, 7);
 
   const activeFilterCount =
     Number(Boolean(query.trim())) +
+    Number(selectedGender !== 'all') +
     Number(selectedCategory !== 'all') +
     Number(selectedPricePreset !== 'all') +
     Number(inStockOnly) +
@@ -179,6 +198,7 @@ function ShopContent() {
   const clearAll = () => {
     setQuery('');
     setSelectedCategory('all');
+    setSelectedGender('all');
     setSelectedPricePreset('all');
     setInStockOnly(false);
     setNewArrivalsOnly(false);
@@ -188,6 +208,21 @@ function ShopContent() {
     router.replace('/shop');
   };
 
+  const updateGender = (gender: 'all' | 'men' | 'women') => {
+    setSelectedGender(gender);
+    setSelectedCategory('all');
+    setPage(1);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('category');
+    if (gender === 'all') {
+      params.delete('gender');
+    } else {
+      params.set('gender', gender);
+    }
+    const search = params.toString();
+    router.replace(search ? `/shop?${search}` : '/shop', { scroll: false });
+  };
+
   const pageHeading = useMemo(() => {
     if (selectedCategory !== 'all') {
       return categories.find((c) => c.slug === selectedCategory)?.name ?? 'Collection';
@@ -195,8 +230,10 @@ function ShopContent() {
     if (newArrivalsOnly) return 'New Arrivals';
     if (discountFilter !== 'all') return 'Sale Collection';
     if (urlSort === 'best-selling' || urlSort === 'popular') return 'Best Sellers';
+    if (selectedGender === 'men') return "Men's Jewellery";
+    if (selectedGender === 'women') return "Women's Jewellery";
     return 'All Products';
-  }, [selectedCategory, categories, newArrivalsOnly, discountFilter, urlSort]);
+  }, [selectedCategory, categories, newArrivalsOnly, discountFilter, urlSort, selectedGender]);
 
   return (
     <div className="bg-[#FFF8F1] min-h-screen">
@@ -275,6 +312,20 @@ function ShopContent() {
             <div className="bg-[#FFFDF9] border border-[#EAD8C6] rounded-2xl p-6 space-y-6 shadow-[0_8px_24px_-14px_rgba(59,33,23,0.14)]">
               {/* Categories List */}
               <div className="space-y-3">
+                <label className="block text-xs font-semibold text-[#3B2117]">
+                  Shop by audience
+                  <select
+                    value={selectedGender}
+                    onChange={(event) =>
+                      updateGender(event.currentTarget.value as 'all' | 'men' | 'women')
+                    }
+                    className="mt-1.5 h-10 w-full rounded-xl border border-[#EAD8C6] bg-white px-3 text-xs font-medium text-[#3B2117]"
+                  >
+                    <option value="all">Women &amp; Men</option>
+                    <option value="women">Women</option>
+                    <option value="men">Men</option>
+                  </select>
+                </label>
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-bold text-[#3B2117]">Categories</h2>
                   {activeFilterCount > 0 && (

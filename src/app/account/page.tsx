@@ -442,7 +442,7 @@ export default function AccountPage() {
                       href="/shop"
                       className="inline-block rounded-xl bg-[#5A2E1B] px-4 py-2 text-xs font-semibold text-[#FFF8F1]"
                     >
-                      Explore Jewelry
+                      Explore Jewellery
                     </Link>
                   </div>
                 ) : (

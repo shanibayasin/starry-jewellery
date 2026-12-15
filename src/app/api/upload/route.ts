@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const uploaded = await uploadImageBufferToCloudinary(buffer, 'luxeora-jewellery');
+    const uploaded = await uploadImageBufferToCloudinary(buffer, 'starry-jewellery');
 
     return NextResponse.json({ url: uploaded.url, publicId: uploaded.publicId }, { status: 201 });
   } catch (err) {

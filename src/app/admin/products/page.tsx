@@ -17,7 +17,11 @@ export default function AdminProductsPage() {
     () =>
       new Set(
         categories
-          .filter((category) => category.isActive && category.audience === 'Women')
+        .filter(
+          (category) =>
+            category.isActive &&
+            (category.audience === 'Women' || category.audience === 'Men')
+        )
           .map((category) => category.slug)
       ),
     [categories]
@@ -124,8 +128,8 @@ export default function AdminProductsPage() {
               className="rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs font-medium text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
             >
               <option value="All Records">All Records</option>
-              <option value="Active Jewelry">Active Jewelry</option>
-              <option value="Inactive Jewelry">Inactive Jewelry</option>
+              <option value="Active Jewelry">Active Jewellery</option>
+              <option value="Inactive Jewelry">Inactive Jewellery</option>
               <option value="Hidden Unrelated">Hidden Unrelated</option>
             </select>
 

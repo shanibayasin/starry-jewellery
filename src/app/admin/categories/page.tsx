@@ -32,6 +32,10 @@ function slugify(value: string): string {
     .replace(/-+/g, '-');
 }
 
+function categoryHasImage(category: AdminCategory): boolean {
+  return Boolean(category.image?.trim());
+}
+
 export default function AdminCategoriesPage() {
   const {
     categories,
@@ -49,10 +53,11 @@ export default function AdminCategoriesPage() {
 
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
+  const [audience, setAudience] = useState<'Women' | 'Men' | 'Youth' | 'Curated'>('Women');
   const [parentCategory, setParentCategory] = useState('');
   const [subcategoriesText, setSubcategoriesText] = useState('');
   const [description, setDescription] = useState('');
-  const [image, setImage] = useState<string>(ADMIN_IMAGES.jhumka);
+  const [image, setImage] = useState('');
   const [isActive, setIsActive] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -62,6 +67,21 @@ export default function AdminCategoriesPage() {
     () => [...categories].sort((a, b) => a.displayOrder - b.displayOrder),
     [categories]
   );
+  const sharedImageCategoryIds = useMemo(() => {
+    const categoriesByImage = new Map<string, Set<string>>();
+    for (const category of categories) {
+      const imageUrl = category.image?.trim() ?? '';
+      if (!imageUrl) continue;
+      const categoryIds = categoriesByImage.get(imageUrl) ?? new Set<string>();
+      categoryIds.add(category.id);
+      categoriesByImage.set(imageUrl, categoryIds);
+    }
+    return new Set(
+      [...categoriesByImage.values()]
+        .filter((categoryIds) => categoryIds.size > 1)
+        .flatMap((categoryIds) => [...categoryIds])
+    );
+  }, [categories]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -79,10 +99,11 @@ export default function AdminCategoriesPage() {
     setFormError(null);
     setName('');
     setSlug('');
+    setAudience('Women');
     setParentCategory('');
     setSubcategoriesText('');
     setDescription('');
-    setImage(ADMIN_IMAGES.jhumka);
+    setImage('');
     setIsActive(true);
     setModalOpen(true);
   };
@@ -92,6 +113,7 @@ export default function AdminCategoriesPage() {
     setFormError(null);
     setName(cat.name);
     setSlug(cat.slug);
+    setAudience(cat.audience ?? 'Women');
     setParentCategory(cat.parentCategory ?? '');
     setSubcategoriesText(cat.subcategories.join(', '));
     setDescription(cat.description);
@@ -129,6 +151,10 @@ export default function AdminCategoriesPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (isActive && !image.trim()) {
+      setFormError('Add an image before saving an active category.');
+      return;
+    }
     const subs = subcategoriesText
       .split(',')
       .map((s) => s.trim())
@@ -137,6 +163,7 @@ export default function AdminCategoriesPage() {
     const payload = {
       name: name.trim(),
       slug: slug.trim() || slugify(name),
+      audience,
       parentCategory: parentCategory.trim() || null,
       subcategories: subs,
       description: description.trim(),
@@ -206,25 +233,39 @@ export default function AdminCategoriesPage() {
               className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#EAE0D5] bg-[#FAF7F3] transition hover:border-[#D8B878] hover:shadow-md"
             >
               <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#F1DFD0]">
-                <img
-                  src={cat.image}
-                  alt={cat.name}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                />
+                {categoryHasImage(cat) ? (
+                  <img
+                    src={cat.image}
+                    alt={cat.name}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <div
+                    role="img"
+                    aria-label={`${cat.name} has no image`}
+                    className="flex h-full w-full items-center justify-center bg-[#EEE9E2] text-xs font-medium text-[#766F68]"
+                  >
+                    No image
+                  </div>
+                )}
 
                 {/* Status Badge Top Left */}
-                {cat.audience === 'Women' ? (
+                {cat.audience === 'Women' || cat.audience === 'Men' ? (
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      if (!cat.isActive && !categoryHasImage(cat)) {
+                        notify('Add an image before activating this category.', 'warning');
+                        return;
+                      }
                       void updateCategory(cat.id, { isActive: !cat.isActive }).catch((error: unknown) =>
                         notify(
                           error instanceof Error ? error.message : 'Could not update category.',
                           'warning'
                         )
-                      )
-                    }
+                      );
+                    }}
                     title="Toggle category visibility on storefront"
                     className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow cursor-pointer ${
                       cat.isActive
@@ -245,6 +286,12 @@ export default function AdminCategoriesPage() {
                 ) : (
                   <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#FDE9E7] px-2 py-0.5 text-[10px] font-bold text-[#A83227] shadow">
                     <EyeOff className="h-2.5 w-2.5" /> Hidden unrelated
+                  </span>
+                )}
+
+                {(!categoryHasImage(cat) || sharedImageCategoryIds.has(cat.id)) && (
+                  <span className="absolute bottom-2 left-2 rounded-full bg-[#FFF1D6] px-2 py-1 text-[10px] font-bold text-[#805500] shadow">
+                    {!categoryHasImage(cat) ? 'Missing image' : 'Shared image'}
                   </span>
                 )}
 
@@ -358,7 +405,7 @@ export default function AdminCategoriesPage() {
                       setName(e.target.value);
                       if (!editing) setSlug(slugify(e.target.value));
                     }}
-                    placeholder="Bridal Jewelry"
+                    placeholder="Bridal Jewellery"
                     className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
                   />
                 </div>
@@ -371,10 +418,28 @@ export default function AdminCategoriesPage() {
                     required
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
-                    placeholder="bridal-jewelry"
+                    placeholder="bridal-jewellery"
                     className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                  Audience
+                </label>
+                <select
+                  value={audience}
+                  onChange={(event) =>
+                    setAudience(event.target.value as 'Women' | 'Men' | 'Youth' | 'Curated')
+                  }
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:outline-none"
+                >
+                  <option value="Women">Women</option>
+                  <option value="Men">Men</option>
+                  <option value="Youth">Youth</option>
+                  <option value="Curated">Curated</option>
+                </select>
               </div>
 
               <div>
@@ -453,19 +518,28 @@ export default function AdminCategoriesPage() {
                   </label>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <div className="h-12 w-12 overflow-hidden rounded-xl border-2 border-[#5A2E1B]">
-                    <img
-                      src={image}
-                      alt="Selected preview"
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
+                  <div className="h-12 w-12 overflow-hidden rounded-xl border-2 border-[#5A2E1B] bg-[#EEE9E2]">
+                    {image.trim() ? (
+                      <img
+                        src={image}
+                        alt="Selected preview"
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full items-center justify-center text-[8px] text-[#766F68]">
+                        No image
+                      </span>
+                    )}
                   </div>
                   {IMAGE_CHOICES.map((item) => (
                     <button
                       key={item.label}
                       type="button"
-                      onClick={() => setImage(item.src)}
+                      onClick={() => {
+                        setImage(item.src);
+                        setFormError(null);
+                      }}
                       className={`h-12 w-12 overflow-hidden rounded-xl border-2 cursor-pointer ${
                         image === item.src
                           ? 'border-[#5A2E1B] ring-2 ring-[#D8B878]'

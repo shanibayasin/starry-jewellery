@@ -2,7 +2,6 @@ import {
   CATEGORIES as STATIC_CATEGORIES,
   COLLECTIONS as STATIC_COLLECTIONS,
   PRODUCTS as STATIC_PRODUCTS,
-  CUSTOMER_REVIEWS as STATIC_REVIEWS,
 } from '@/data/catalog';
 import {
   INITIAL_ADMIN_CATEGORIES,
@@ -19,11 +18,10 @@ import type {
   AdminCollection,
   AdminHomepageConfig,
   AdminProduct,
-  AdminReview,
   StorefrontCmsSnapshot,
 } from '@/types/admin';
-import type { CategoryInfo, CollectionInfo, Product, ReviewItem } from '@/types/store';
-import { normalizeStarryBrand } from '@/lib/brand';
+import type { CategoryInfo, CollectionInfo, Product } from '@/types/store';
+import { normalizeJewellerySpelling, normalizeStarryBrand } from '@/lib/brand';
 
 export const CMS_STORAGE_KEY = 'starry_cms_snapshot_v1';
 const LEGACY_CMS_STORAGE_KEY = 'zarza_cms_snapshot_v1';
@@ -40,6 +38,11 @@ const PRESERVED_BRAND_IDENTIFIERS = new Set([
   'href',
   'contactEmail',
   'adminEmail',
+  'image',
+  'images',
+  'imageUrl',
+  'productImage',
+  'thumbnail',
   'instagram',
   'facebook',
   'tiktok',
@@ -52,7 +55,7 @@ function migrateStoredBrand(value: unknown, key?: string): unknown {
   if (typeof value === 'string') {
     return PRESERVED_BRAND_IDENTIFIERS.has(key ?? '')
       ? value
-      : normalizeStarryBrand(value);
+      : normalizeJewellerySpelling(normalizeStarryBrand(value));
   }
   if (Array.isArray(value)) {
     return value.map((item) => migrateStoredBrand(item, key));
@@ -103,9 +106,15 @@ export function loadCmsSnapshot(): StorefrontCmsSnapshot {
       window.localStorage.getItem(LEGACY_CMS_STORAGE_KEY);
     if (!raw) return defaults;
 
-    const parsed = migrateStoredBrand(
-      JSON.parse(raw)
-    ) as Partial<StorefrontCmsSnapshot>;
+    const rawParsed = migrateStoredBrand(JSON.parse(raw)) as Record<string, unknown>;
+    if (
+      rawParsed.homepageConfig &&
+      typeof rawParsed.homepageConfig === 'object' &&
+      !Array.isArray(rawParsed.homepageConfig)
+    ) {
+      delete (rawParsed.homepageConfig as Record<string, unknown>).heroBanners;
+    }
+    const parsed = rawParsed as Partial<StorefrontCmsSnapshot>;
     const parsedHomepage: Partial<AdminHomepageConfig> = parsed.homepageConfig ?? {};
 
     return {
@@ -143,10 +152,6 @@ export function loadCmsSnapshot(): StorefrontCmsSnapshot {
       homepageConfig: {
         ...defaults.homepageConfig,
         ...parsedHomepage,
-        heroBanners:
-          Array.isArray(parsedHomepage.heroBanners) && parsedHomepage.heroBanners.length > 0
-            ? parsedHomepage.heroBanners
-            : defaults.homepageConfig.heroBanners,
         promoBanners:
           Array.isArray(parsedHomepage.promoBanners) && parsedHomepage.promoBanners.length > 0
             ? parsedHomepage.promoBanners
@@ -190,8 +195,13 @@ export function loadCmsSnapshot(): StorefrontCmsSnapshot {
 export function saveCmsSnapshot(snapshot: StorefrontCmsSnapshot): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(snapshot));
-    window.dispatchEvent(new CustomEvent(CMS_SYNC_EVENT, { detail: snapshot }));
+    const homepageConfig = { ...snapshot.homepageConfig } as AdminHomepageConfig & {
+      heroBanners?: unknown;
+    };
+    delete homepageConfig.heroBanners;
+    const cleanSnapshot = { ...snapshot, homepageConfig };
+    window.localStorage.setItem(CMS_STORAGE_KEY, JSON.stringify(cleanSnapshot));
+    window.dispatchEvent(new CustomEvent(CMS_SYNC_EVENT, { detail: cleanSnapshot }));
   } catch {
     // Ignore storage quota issues gracefully
   }
@@ -263,7 +273,10 @@ export function adminProductToStoreProduct(
 
   const secondaryCategories: string[] = [];
   if (JEWELRY_CATEGORY_SLUGS.has(categorySlug)) {
-    secondaryCategories.push('jewelry', 'womens-jewellery');
+    secondaryCategories.push(
+      'jewelry',
+      p.gender === 'Men' ? 'mens-jewellery' : 'womens-jewellery'
+    );
   }
   if (FASHION_ACC_SLUGS.has(categorySlug)) {
     secondaryCategories.push('fashion-accessories');
@@ -308,8 +321,17 @@ export function adminProductToStoreProduct(
     categoryLabel: p.category,
     secondaryCategories,
     collection: matchedCol?.slug ?? staticMatch?.collection ?? 'bridal-atelier',
-    audience: 'her',
-    gender: 'Women',
+    audience:
+      p.gender === 'Men'
+        ? 'him'
+        : p.gender === 'Unisex'
+          ? 'unisex'
+          : p.gender === 'Girls'
+            ? 'girls'
+            : p.gender === 'Boys'
+              ? 'boys'
+              : 'her',
+    gender: (p.gender as Product['gender']) || 'Women',
     productType:
       p.material.toLowerCase().includes('pearl')
         ? 'Pearl'
@@ -369,20 +391,6 @@ export function adminCollectionToCollectionInfo(col: AdminCollection): Collectio
   };
 }
 
-export function adminReviewToReviewItem(rev: AdminReview): ReviewItem {
-  return {
-    id: rev.id,
-    productId: rev.productId,
-    customerName: rev.customerName,
-    city: rev.city,
-    purchasedItem: rev.productName,
-    rating: rev.rating,
-    quote: rev.comment,
-    date: rev.date,
-    isApproved: rev.status === 'Approved',
-  };
-}
-
 export function getPublishedStoreProducts(snapshot: StorefrontCmsSnapshot): Product[] {
   const activeCatNames = new Set(
     snapshot.categories.filter((c) => c.isActive).map((c) => c.name.toLowerCase())
@@ -395,11 +403,4 @@ export function getPublishedStoreProducts(snapshot: StorefrontCmsSnapshot): Prod
         (activeCatNames.size === 0 || activeCatNames.has(p.category.toLowerCase()) || !snapshot.categories.some((c) => c.name.toLowerCase() === p.category.toLowerCase()))
     )
     .map((p) => adminProductToStoreProduct(p, snapshot.categories, snapshot.collections));
-}
-
-export function getApprovedReviews(snapshot: StorefrontCmsSnapshot): ReviewItem[] {
-  const approvedAdmin = snapshot.reviews
-    .filter((r) => r.status === 'Approved')
-    .map(adminReviewToReviewItem);
-  return approvedAdmin.length > 0 ? approvedAdmin : STATIC_REVIEWS;
 }

@@ -16,7 +16,11 @@ export default function AdminFeaturedProductsPage() {
     () =>
       new Set(
         categories
-          .filter((category) => category.isActive && category.audience === 'Women')
+        .filter(
+          (category) =>
+            category.isActive &&
+            (category.audience === 'Women' || category.audience === 'Men')
+        )
           .map((category) => category.slug)
       ),
     [categories]
@@ -152,7 +156,7 @@ export default function AdminFeaturedProductsPage() {
                     </label>
                     {!canFeature && !isFeatured && (
                       <p className="mt-1 text-[11px] text-[#8C6D5E]">
-                        Only active women’s or girls’ jewelry can be featured.
+                        Only active Women, Men, or Unisex jewellery can be featured.
                       </p>
                     )}
                   </div>

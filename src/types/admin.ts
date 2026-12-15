@@ -143,16 +143,6 @@ export interface AdminReview {
   status: AdminReviewStatus;
 }
 
-export interface AdminHeroBanner {
-  id: string;
-  title: string;
-  subtitle: string;
-  ctaLabel: string;
-  ctaLink: string;
-  image: string;
-  active: boolean;
-}
-
 export interface AdminPromoBanner {
   id: string;
   title: string;
@@ -173,7 +163,6 @@ export type HomepageSectionKey =
 export interface AdminHomepageConfig {
   announcementBarEnabled: boolean;
   announcementBarText: string;
-  heroBanners: AdminHeroBanner[];
   promoBanners: AdminPromoBanner[];
   showCategories: boolean;
   categoriesTitle: string;

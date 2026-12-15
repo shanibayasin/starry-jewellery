@@ -3,18 +3,15 @@ import mongoose from 'mongoose';
 import { hashPassword } from '../src/lib/auth';
 import { connectDB } from '../src/lib/db';
 import { UserModel } from '../src/models/User';
+import { promptForStrongAdminPassword } from './adminPasswordPrompt';
 
 dotenv.config({ path: '.env.local' });
 
 async function main() {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-  const password = process.env.ADMIN_PASSWORD;
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new Error('Set a valid ADMIN_EMAIL in .env.local.');
-  }
-  if (!password || password.length < 20) {
-    throw new Error('Set an ADMIN_PASSWORD of at least 20 characters in .env.local.');
+    throw new Error('Set a valid ADMIN_EMAIL in the environment.');
   }
 
   await connectDB();
@@ -34,6 +31,7 @@ async function main() {
     throw new Error('ADMIN_EMAIL is already assigned to a different account. No account was changed.');
   }
 
+  const password = await promptForStrongAdminPassword();
   const passwordHash = await hashPassword(password);
   if (admin) {
     const result = await UserModel.updateOne(

@@ -198,7 +198,7 @@ export function ShaadiSeasonCardForm({
             required
             value={href}
             onChange={(event) => setHref(event.target.value)}
-            placeholder="/collections/bridal"
+            placeholder="/collections/bridal-atelier"
             className={inputClass}
           />
         </label>
