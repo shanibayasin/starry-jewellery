@@ -318,11 +318,17 @@ export function HomeClient({
     </section>
   );
 
+  const renderFeaturedProductsAndWeddingOccasions = () => (
+    <>
+      {renderFeaturedProducts()}
+      <WeddingOccasionsSlider />
+    </>
+  );
+
   return (
     <div className="bg-[#FFF8F1] text-[#3B2117]">
       {/* 3. Large Luxury Hero Banner */}
       <StarryHero slides={initialHeroSlides} />
-      <WeddingOccasionsSlider />
 
       {/* Dynamic Admin-Ordered Homepage Sections */}
       {sectionOrder.map((sectionKey, index) => (
@@ -330,11 +336,12 @@ export function HomeClient({
           {renderSection(sectionKey)}
           {sectionKey === 'newArrivals' &&
           sectionOrder.indexOf('newArrivals') === index
-            ? renderFeaturedProducts()
+            ? renderFeaturedProductsAndWeddingOccasions()
             : null}
         </Fragment>
       ))}
-      {!sectionOrder.includes('newArrivals') && renderFeaturedProducts()}
+      {!sectionOrder.includes('newArrivals') &&
+        renderFeaturedProductsAndWeddingOccasions()}
     </div>
   );
 }
