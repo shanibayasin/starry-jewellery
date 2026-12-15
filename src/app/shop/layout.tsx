@@ -5,7 +5,8 @@ import { createPageMetadata } from '@/lib/seo';
 export function generateMetadata(): Metadata {
   return createPageMetadata({
     title: 'Shop Jewellery for Women & Men | starry Jewellery',
-    description: 'Explore women’s, men’s and unisex jewellery, from everyday pieces to distinctive occasion designs.',
+    description:
+      'Explore bridal sets, earrings, necklaces, rings, bangles and chains at starry. Find thoughtfully designed jewellery for every style, with delivery across Pakistan.',
     path: '/shop',
   });
 }

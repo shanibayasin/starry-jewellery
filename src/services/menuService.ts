@@ -4,6 +4,7 @@ import { connectDB, isMongoConfigured } from '@/lib/db';
 import { CategoryModel } from '@/models/Category';
 import { MenuLinkModel, type IMenuLink } from '@/models/MenuLink';
 import { MenuSettingsModel, type IMenuSettings } from '@/models/MenuSettings';
+import { DEFAULT_FOOTER_LINKS } from '@/data/defaultFooterLinks';
 import { mapCategoryDoc } from '@/services/categoryService';
 import type { MenuData, MenuLink, MenuLinkKind, MenuSettings } from '@/types/menu';
 import type { CategoryInfo } from '@/types/store';
@@ -26,26 +27,6 @@ const DEFAULT_QUICK_LINKS = [
   { label: 'Best Sellers', href: '/shop?sort=best-selling' },
   { label: 'Bridal Collection', href: '/collections/bridal-atelier' },
   { label: 'Sale', href: '/sale' },
-];
-
-const DEFAULT_FOOTER_LINKS = [
-  { groupLabel: 'Shop jewellery', label: 'New arrivals', href: '/shop?filter=new' },
-  { groupLabel: 'Shop jewellery', label: 'Best sellers', href: '/shop?sort=popular' },
-  { groupLabel: 'Shop jewellery', label: 'Necklace sets', href: '/category/jewelry-sets' },
-  { groupLabel: 'Shop jewellery', label: 'Earrings', href: '/category/earrings' },
-  { groupLabel: 'Shop jewellery', label: 'Bridal jewellery', href: '/collections/bridal-atelier' },
-  { groupLabel: 'Shop jewellery', label: 'Shop all jewellery', href: '/shop' },
-  { groupLabel: 'Customer care', label: 'Track your order', href: '/track-order' },
-  { groupLabel: 'Customer care', label: 'How to order', href: '/faq' },
-  { groupLabel: 'Customer care', label: 'Shipping rates', href: '/shipping-returns' },
-  { groupLabel: 'Customer care', label: 'FAQs', href: '/faq' },
-  { groupLabel: 'Customer care', label: 'Store locations & contact', href: '/contact' },
-  { groupLabel: 'Customer care', label: 'International shopping', href: '/shipping-returns' },
-  { groupLabel: 'About starry', label: 'Our story', href: '/about' },
-  { groupLabel: 'About starry', label: 'Our founder', href: '/about' },
-  { groupLabel: 'About starry', label: 'Customer reviews', href: '/#customer-reviews' },
-  { groupLabel: 'About starry', label: 'Journal', href: '/blog' },
-  { groupLabel: 'About starry', label: 'Our responsibility', href: '/about' },
 ];
 
 function mapSettings(doc?: IMenuSettings | null): MenuSettings {
@@ -93,7 +74,7 @@ function mapLink(doc: IMenuLink | (Record<string, unknown> & { _id: unknown })):
 
 function mapDefaultLinks(
   kind: MenuLinkKind,
-  defaults: Array<{ label: string; href: string; groupLabel?: string }>
+  defaults: readonly { label: string; href: string; groupLabel?: string }[]
 ): MenuLink[] {
   return defaults.map((link, index) => ({
     id: `default-${kind}-${index}`,
@@ -131,13 +112,13 @@ export async function getPublicMenuData(): Promise<MenuData> {
         showInMenu: true,
       })),
       quickLinks: mapDefaultLinks('quick', DEFAULT_QUICK_LINKS),
-      footerLinks: [],
+      footerLinks: mapDefaultLinks('footer', DEFAULT_FOOTER_LINKS),
     };
   }
 
   await connectDB();
   const settingsDoc = await MenuSettingsModel.findOne({ key: SETTINGS_KEY }).lean();
-  const [categories, quickDocs, footerDocs] = await Promise.all([
+  const [categories, quickDocs, footerDocs, footerCount] = await Promise.all([
     getMenuCategories(true),
     MenuLinkModel.find({ kind: 'quick', isActive: true })
       .sort({ sortOrder: 1, createdAt: 1 })
@@ -145,6 +126,7 @@ export async function getPublicMenuData(): Promise<MenuData> {
     MenuLinkModel.find({ kind: 'footer', isActive: true })
       .sort({ groupLabel: 1, sortOrder: 1, createdAt: 1 })
       .lean(),
+    MenuLinkModel.countDocuments({ kind: 'footer' }),
   ]);
   const defaultsLoaded = settingsDoc?.defaultsLoaded === true;
 
@@ -154,7 +136,9 @@ export async function getPublicMenuData(): Promise<MenuData> {
     quickLinks: quickDocs.length || defaultsLoaded
       ? quickDocs.map((doc) => mapLink(doc))
       : mapDefaultLinks('quick', DEFAULT_QUICK_LINKS),
-    footerLinks: footerDocs.map((doc) => mapLink(doc)),
+    footerLinks: footerCount === 0
+      ? mapDefaultLinks('footer', DEFAULT_FOOTER_LINKS)
+      : footerDocs.map((doc) => mapLink(doc)),
   };
 }
 

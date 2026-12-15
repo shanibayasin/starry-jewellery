@@ -41,7 +41,17 @@ function isNodeError(error: unknown): error is NodeJS.ErrnoException {
 }
 
 function imageErrorMessage(error: unknown): string {
-  const message = error instanceof Error ? error.message : 'Unexpected error.';
+  const nestedError =
+    typeof error === 'object' && error !== null && 'error' in error ? error.error : undefined;
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof nestedError === 'object' &&
+          nestedError !== null &&
+          'message' in nestedError &&
+          typeof nestedError.message === 'string'
+        ? nestedError.message
+        : 'Unexpected error.';
   return message
     .replace(/mongodb(?:\+srv)?:\/\/[^\s"'<>]+/gi, '[redacted MongoDB URI]')
     .replace(
@@ -52,14 +62,18 @@ function imageErrorMessage(error: unknown): string {
     .replace(/https?:\/\/[^/@\s]+:[^/@\s]+@/g, 'https://[redacted]@');
 }
 
-function parseOptions(args: string[]): { dryRun: boolean; force: boolean } {
-  const unknownOptions = args.filter((arg) => arg !== '--dry-run' && arg !== '--force');
+function parseOptions(
+  args: string[]
+): { dryRun: boolean; force: boolean; skipCloudinaryLookup: boolean } {
+  const allowedOptions = ['--dry-run', '--force', '--skip-cloudinary-lookup'];
+  const unknownOptions = args.filter((arg) => !allowedOptions.includes(arg));
   if (unknownOptions.length > 0) {
     throw new Error(`Unknown option(s): ${unknownOptions.join(', ')}`);
   }
   return {
     dryRun: args.includes('--dry-run'),
     force: args.includes('--force'),
+    skipCloudinaryLookup: args.includes('--skip-cloudinary-lookup'),
   };
 }
 
@@ -203,11 +217,12 @@ async function createDraftSku(categorySlug: string, productSlug: string): Promis
 async function uploadPhoto(
   photo: PhotoFile,
   categorySlug: string,
-  force: boolean
+  force: boolean,
+  skipCloudinaryLookup: boolean
 ): Promise<{ url: string; publicId: string }> {
   const folder = `starry-jewellery/${categorySlug}`;
   const publicId = `${folder}/${photo.publicId}`;
-  if (!force) {
+  if (!force && !skipCloudinaryLookup) {
     const existing = await getCloudinaryImageByPublicId(publicId);
     if (existing) return existing;
   }
@@ -219,7 +234,7 @@ async function uploadPhoto(
       overwrite: force,
     });
   } catch (error: unknown) {
-    if (!force) {
+    if (!force && !skipCloudinaryLookup) {
       const existing = await getCloudinaryImageByPublicId(publicId);
       if (existing) return existing;
     }
@@ -229,7 +244,7 @@ async function uploadPhoto(
 
 async function processBatch(
   batch: ProductPhotoBatch,
-  options: { dryRun: boolean; force: boolean }
+  options: { dryRun: boolean; force: boolean; skipCloudinaryLookup: boolean }
 ): Promise<SummaryRow> {
   const category = await CategoryModel.findOne({ slug: batch.categorySlug })
     .select('name slug audience parentCategorySlug')
@@ -260,37 +275,56 @@ async function processBatch(
     };
   }
 
+  if (
+    existing &&
+    options.skipCloudinaryLookup &&
+    batch.photos.every((photo) =>
+      (existing.cloudinaryPublicIds ?? []).includes(
+        `starry-jewellery/${category.slug}/${photo.publicId}`
+      )
+    )
+  ) {
+    return {
+      category: category.slug,
+      product: batch.productSlug,
+      result: 'unchanged',
+      photos: batch.photos.length,
+      details: 'Cloudinary image references are already saved.',
+    };
+  }
+
   const uploaded = [];
   for (const photo of batch.photos) {
-    uploaded.push(await uploadPhoto(photo, category.slug, options.force));
+    uploaded.push(
+      await uploadPhoto(photo, category.slug, options.force, options.skipCloudinaryLookup)
+    );
   }
 
   if (existing) {
-    const nextImages = options.force
-      ? []
-      : (existing.images ?? []).filter((image): image is string => typeof image === 'string');
-    const nextPublicIds = options.force
-      ? []
-      : (existing.cloudinaryPublicIds ?? []).filter(
-          (publicId): publicId is string => typeof publicId === 'string'
-        );
-    const imageSet = new Set(nextImages);
-    const publicIdSet = new Set(nextPublicIds);
-
-    for (const image of uploaded) {
-      if (!imageSet.has(image.url)) {
-        nextImages.push(image.url);
-        imageSet.add(image.url);
-      }
-      if (!publicIdSet.has(image.publicId)) {
-        nextPublicIds.push(image.publicId);
-        publicIdSet.add(image.publicId);
-      }
-    }
+    const existingImages = (existing.images ?? []).filter(
+      (image): image is string => typeof image === 'string'
+    );
+    const existingPublicIds = (existing.cloudinaryPublicIds ?? []).filter(
+      (publicId): publicId is string => typeof publicId === 'string'
+    );
+    const nextImages = [
+      ...new Set([
+        ...uploaded.map((image) => image.url),
+        ...(options.force ? [] : existingImages),
+      ]),
+    ];
+    const nextPublicIds = [
+      ...new Set([
+        ...uploaded.map((image) => image.publicId),
+        ...(options.force ? [] : existingPublicIds),
+      ]),
+    ];
 
     const changed =
-      nextImages.length !== (existing.images ?? []).length ||
-      nextPublicIds.length !== (existing.cloudinaryPublicIds ?? []).length ||
+      nextImages.length !== existingImages.length ||
+      nextImages.some((image, index) => image !== existingImages[index]) ||
+      nextPublicIds.length !== existingPublicIds.length ||
+      nextPublicIds.some((publicId, index) => publicId !== existingPublicIds[index]) ||
       options.force;
     if (changed) {
       await ProductModel.updateOne(

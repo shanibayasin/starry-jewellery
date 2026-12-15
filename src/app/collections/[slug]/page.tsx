@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
   return createPageMetadata({
     title: `${collection.name} | starry Jewellery`,
     description: collection.description || collection.subtitle,
-    path: `/collections/${encodeURIComponent(collection.slug)}`,
+    path: `/collections/${encodeURIComponent(slug)}`,
     image: collection.image || undefined,
   });
 }

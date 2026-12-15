@@ -3,7 +3,7 @@ import { Alex_Brush, Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/goo
 import { StorefrontCmsProvider } from '@/context/StorefrontCmsContext';
 import { StoreProvider } from '@/context/StoreContext';
 import { Layout } from '@/components/layout/Layout';
-import { SITE_URL } from '@/lib/seo';
+import { SITE_DESCRIPTION, SITE_URL } from '@/lib/seo';
 import './globals.css';
 
 const cormorant = Cormorant_Garamond({
@@ -28,14 +28,16 @@ const alexBrush = Alex_Brush({
 export const metadata: Metadata = {
   metadataBase: SITE_URL,
   title: 'starry Jewellery — Women & Men',
-  description: 'starry Jewellery — Women & Men',
+  description: SITE_DESCRIPTION,
   openGraph: {
     title: 'starry Jewellery — Women & Men',
-    description: 'starry Jewellery — Women & Men',
+    description: SITE_DESCRIPTION,
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
+    title: 'starry Jewellery — Women & Men',
+    description: SITE_DESCRIPTION,
   },
 };
 

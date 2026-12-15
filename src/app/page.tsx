@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { connectDB, isMongoConfigured } from '@/lib/db';
 import {
   getActiveStorefrontJewelryCategorySlugs,
@@ -11,11 +12,18 @@ import { listHeroSlides } from '@/services/heroSlideService';
 import { getCurrentSaleCampaign } from '@/services/saleCampaignService';
 import { listProducts } from '@/services/productService';
 import { HomeClient } from '@/components/home/HomeClient';
+import { createPageMetadata, SITE_DESCRIPTION } from '@/lib/seo';
 import type { ReviewItem } from '@/types/store';
 import type { HeroSlide } from '@/types/heroSlide';
 import type { SaleCampaign } from '@/types/saleCampaign';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = createPageMetadata({
+  title: 'starry Jewellery | Jewellery for every style',
+  description: SITE_DESCRIPTION,
+  path: '/',
+});
 
 export default async function HomePage() {
   const heroSlidesRequest: Promise<HeroSlide[] | null> = listHeroSlides(true).catch((error: unknown) => {
@@ -95,7 +103,6 @@ export default async function HomePage() {
       categorySource={categorySource}
       initialFeaturedProducts={featuredProducts.products}
       initialHeroSlides={heroSlidesResult ?? []}
-      heroSlidesUnavailable={heroSlidesResult === null}
       saleCampaign={saleCampaign}
       reviews={reviews}
     />

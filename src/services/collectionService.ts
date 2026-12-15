@@ -17,10 +17,12 @@ export interface StoreCollection {
   subtitle: string;
   description: string;
   image: string;
+  cloudinaryPublicId: string;
   productIds: string[];
   displayOrder: number;
   isActive: boolean;
   featuredOnHome: boolean;
+  isWeddingOccasion: boolean;
 }
 
 function mapCollection(doc: ICollection | (Record<string, unknown> & { _id: unknown })): StoreCollection {
@@ -32,46 +34,77 @@ function mapCollection(doc: ICollection | (Record<string, unknown> & { _id: unkn
     subtitle: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.subtitle || ''))),
     description: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.description || ''))),
     image: normalizeStarryBrand(String(doc.image || '')),
+    cloudinaryPublicId: String(doc.cloudinaryPublicId || ''),
     productIds: rawProductIds.map(String),
     displayOrder: Number(doc.displayOrder ?? 100),
     isActive: doc.isActive !== false,
     featuredOnHome: doc.featuredOnHome !== false,
+    isWeddingOccasion: doc.isWeddingOccasion === true,
   };
 }
 
-export async function getActiveCollectionBySlug(slug: string): Promise<StoreCollection | null> {
+function mapStaticCollection(slug: string): StoreCollection | null {
+  const index = STATIC_COLLECTIONS.findIndex((collection) => collection.slug === slug);
+  const collection = STATIC_COLLECTIONS[index];
+  return collection
+    ? {
+        id: collection.slug,
+        name: collection.title,
+        slug: collection.slug,
+        subtitle: collection.subtitle,
+        description: collection.description,
+        image: collection.image,
+        cloudinaryPublicId: '',
+        productIds: [],
+        displayOrder: index + 1,
+        isActive: true,
+        featuredOnHome: true,
+        isWeddingOccasion: false,
+      }
+    : null;
+}
+
+export async function resolveCollectionSlug(slug: string): Promise<string> {
   const normalizedSlug = slug.toLowerCase().trim();
+  if (!isMongoConfigured()) return normalizedSlug;
+
+  await connectDB();
+  const exact = await CollectionModel.findOne({ slug: normalizedSlug }).select('slug').lean();
+  if (exact) return exact.slug;
+
+  if (!normalizedSlug.endsWith('-collection')) {
+    const occasion = await CollectionModel.findOne({
+      slug: `${normalizedSlug}-collection`,
+    })
+      .select('slug')
+      .lean();
+    if (occasion) return occasion.slug;
+  }
+  return normalizedSlug;
+}
+
+export async function getActiveCollectionBySlug(slug: string): Promise<StoreCollection | null> {
+  const normalizedSlug = await resolveCollectionSlug(slug);
 
   if (!isMongoConfigured()) {
-    const index = STATIC_COLLECTIONS.findIndex((collection) => collection.slug === normalizedSlug);
-    const collection = STATIC_COLLECTIONS[index];
-    return collection
-      ? {
-          id: collection.slug,
-          name: collection.title,
-          slug: collection.slug,
-          subtitle: collection.subtitle,
-          description: collection.description,
-          image: collection.image,
-          productIds: [],
-          displayOrder: index + 1,
-          isActive: true,
-          featuredOnHome: true,
-        }
-      : null;
+    return mapStaticCollection(normalizedSlug);
   }
 
   await connectDB();
-  const doc = await CollectionModel.findOne({
-    slug: normalizedSlug,
-    isActive: true,
-  }).lean();
-  return doc ? mapCollection(doc) : null;
+  const doc = await CollectionModel.findOne({ slug: normalizedSlug }).lean();
+  if (doc) return doc.isActive === false ? null : mapCollection(doc);
+  return mapStaticCollection(normalizedSlug);
 }
 
-export async function listCollections(includeInactive = false): Promise<StoreCollection[]> {
+export async function listCollections(
+  includeInactive = false,
+  kind?: 'wedding'
+): Promise<StoreCollection[]> {
   await connectDB();
-  const filter = includeInactive ? {} : { isActive: true };
+  const filter = {
+    ...(includeInactive ? {} : { isActive: true }),
+    ...(kind === 'wedding' ? { isWeddingOccasion: true } : {}),
+  };
   const docs = await CollectionModel.find(filter).sort({ displayOrder: 1, createdAt: 1 }).lean();
   if (includeInactive || docs.length === 0) {
     return docs.map((doc) => mapCollection(doc));
@@ -108,7 +141,6 @@ export async function listCollections(includeInactive = false): Promise<StoreCol
     return [{
       ...collection,
       productIds: matchingProducts.map((product) => String(product._id)),
-      image: matchingProducts[0].images[0] || collection.image,
     }];
   });
 }
@@ -119,9 +151,12 @@ export async function createCollection(input: {
   subtitle?: string;
   description?: string;
   image: string;
+  cloudinaryPublicId?: string;
   productIds?: string[];
+  displayOrder?: number;
   isActive?: boolean;
   featuredOnHome?: boolean;
+  isWeddingOccasion?: boolean;
 }): Promise<StoreCollection> {
   await connectDB();
   const slug = slugify(input.slug?.trim() || input.name);
@@ -141,10 +176,12 @@ export async function createCollection(input: {
     subtitle: input.subtitle || '',
     description: input.description || '',
     image: input.image,
+    cloudinaryPublicId: input.cloudinaryPublicId || '',
     productIds,
-    displayOrder,
+    displayOrder: input.displayOrder ?? displayOrder,
     isActive: input.isActive ?? true,
     featuredOnHome: input.featuredOnHome ?? true,
+    isWeddingOccasion: input.isWeddingOccasion ?? false,
   });
   return mapCollection(doc);
 }
@@ -156,11 +193,24 @@ export async function updateCollection(
   await connectDB();
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
   const updates: Record<string, unknown> = {};
-  for (const key of ['name', 'subtitle', 'description', 'image', 'isActive', 'featuredOnHome']) {
+  for (const key of [
+    'name',
+    'subtitle',
+    'description',
+    'image',
+    'cloudinaryPublicId',
+    'displayOrder',
+    'isActive',
+    'featuredOnHome',
+    'isWeddingOccasion',
+  ]) {
     if (input[key] !== undefined) updates[key] = input[key];
   }
   if (typeof input.slug === 'string' && input.slug.trim()) {
-    updates.slug = slugify(input.slug);
+    const slug = slugify(input.slug);
+    const duplicate = await CollectionModel.findOne({ slug, _id: { $ne: id } }).select('_id').lean();
+    if (duplicate) throw new Error('A collection with this name or slug already exists.');
+    updates.slug = slug;
   }
   if (Array.isArray(input.productIds)) {
     updates.productIds = input.productIds.filter((value): value is string =>

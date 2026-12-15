@@ -8,10 +8,8 @@ import type { HeroSlide } from '@/types/heroSlide';
 
 export function StarryHero({
   slides,
-  unavailable = false,
 }: {
   slides: HeroSlide[];
-  unavailable?: boolean;
 }) {
   const [slideIndex, setSlideIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -44,23 +42,16 @@ export function StarryHero({
         />
         <div className="relative mx-auto max-w-2xl">
           <p className="mb-4 text-xs font-semibold uppercase tracking-[0.24em] text-[#8E6234]">
-            starry · Jewels &amp; Accessories
+            starry Jewellery
           </p>
           <h1 className="font-serif text-4xl font-medium leading-tight tracking-tight text-[#3B2117] sm:text-6xl">
-            Timeless elegance,
-            <br />
-            thoughtfully curated.
+            Timeless elegance in every detail
           </h1>
-          <p className="mx-auto mt-5 max-w-lg text-sm leading-relaxed text-[#6A4D3D] sm:text-base">
-            {unavailable
-              ? 'Our featured collection is temporarily unavailable. Please try again soon.'
-              : 'A new collection of signature pieces is being curated. Explore the full collection in the meantime.'}
-          </p>
           <Link
             href="/shop"
             className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#5E2D18] px-7 py-3.5 text-sm font-semibold text-[#FFF8F1] transition-colors hover:bg-[#421D0E]"
           >
-            Explore the collection
+            Shop
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

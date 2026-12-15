@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
+import { useStore } from '@/context/StoreContext';
 import { ProductCard } from '@/components/product/ProductCard';
 import type { StoreCollection } from '@/services/collectionService';
 
@@ -13,7 +14,8 @@ export default function CollectionDetailClient({
   slug: string;
   initialCollection: StoreCollection;
 }) {
-  const { activeCollections, publishedProducts } = useStorefrontCms();
+  const { activeCollections, publishedProducts, catalogLoading } = useStorefrontCms();
+  const { addToCart } = useStore();
 
   const collection = useMemo(
     () => activeCollections.find((c) => c.slug === slug) ?? initialCollection,
@@ -69,7 +71,11 @@ export default function CollectionDetailClient({
       </div>
 
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {products.length === 0 ? (
+        {products.length === 0 && catalogLoading ? (
+          <p role="status" className="rounded-2xl border border-[#EAD8C6] bg-[#FFFDF9] p-12 text-center text-sm text-[#7A5B4C]">
+            Loading {collection.name} jewellery…
+          </p>
+        ) : products.length === 0 ? (
           <div className="rounded-2xl border border-[#EAD8C6] bg-[#FFFDF9] p-12 text-center space-y-3">
             <p className="font-serif text-2xl font-semibold text-[#3B2117]">
               No published items assigned to {collection.name} yet
@@ -85,9 +91,31 @@ export default function CollectionDetailClient({
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
+          <div className="grid grid-cols-2 gap-5 sm:gap-6 md:grid-cols-3 lg:grid-cols-4">
             {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <article key={product.id} className="flex flex-col">
+                <ProductCard product={product} />
+                <div className="mt-2 space-y-2 px-0.5">
+                  <p
+                    className={`text-xs font-semibold ${
+                      product.stock > 0 ? 'text-[#39704A]' : 'text-[#9B352B]'
+                    }`}
+                  >
+                    {product.stock > 0 ? `${product.stock} in stock` : 'Currently out of stock'}
+                  </p>
+                  <p className="line-clamp-2 min-h-10 text-xs leading-5 text-[#6B5D53]">
+                    {product.shortDescription || product.description}
+                  </p>
+                  <button
+                    type="button"
+                    disabled={product.stock <= 0}
+                    onClick={() => addToCart(product)}
+                    className="w-full rounded-full bg-[#5A2E1B] px-4 py-2.5 text-xs font-semibold text-[#FFF8F1] transition-colors hover:bg-[#3B2117] disabled:cursor-not-allowed disabled:bg-[#9C8C80]"
+                  >
+                    {product.stock > 0 ? 'Add to Cart' : 'Out of Stock'}
+                  </button>
+                </div>
+              </article>
             ))}
           </div>
         )}

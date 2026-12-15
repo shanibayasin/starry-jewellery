@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
+import { getCollectionHref } from '@/lib/collectionRoutes';
 
 export default function CollectionsPage() {
   const { activeStoreCollections } = useStorefrontCms();
@@ -48,7 +49,7 @@ export default function CollectionsPage() {
               <p className="text-sm text-[#7A5B4C] leading-relaxed">{col.description}</p>
               <div className="pt-2">
                 <Link
-                  href={`/collections/${col.slug}`}
+                  href={getCollectionHref(col.slug)}
                   className="inline-flex items-center gap-2 px-6 py-3 bg-[#5A2E1B] text-[#FFF8F1] hover:bg-[#3B2117] text-xs sm:text-sm font-semibold rounded-full transition-colors"
                 >
                   Explore {col.title}

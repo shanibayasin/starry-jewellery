@@ -6,10 +6,12 @@ export interface ICollection extends Document {
   subtitle: string;
   description: string;
   image: string;
+  cloudinaryPublicId: string;
   productIds: mongoose.Types.ObjectId[];
   displayOrder: number;
   isActive: boolean;
   featuredOnHome: boolean;
+  isWeddingOccasion: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -21,13 +23,24 @@ const CollectionSchema = new Schema<ICollection>(
     subtitle: { type: String, default: '', trim: true },
     description: { type: String, default: '', trim: true },
     image: { type: String, required: true, trim: true },
+    cloudinaryPublicId: { type: String, default: '', trim: true },
     productIds: { type: [Schema.Types.ObjectId], ref: 'Product', default: [] },
     displayOrder: { type: Number, default: 100 },
     isActive: { type: Boolean, default: true, index: true },
     featuredOnHome: { type: Boolean, default: true },
+    isWeddingOccasion: { type: Boolean, default: false, index: true },
   },
   { timestamps: true }
 );
+
+const existingCollectionModel = mongoose.models.Collection as Model<ICollection> | undefined;
+if (
+  existingCollectionModel &&
+  (!existingCollectionModel.schema.path('cloudinaryPublicId') ||
+    !existingCollectionModel.schema.path('isWeddingOccasion'))
+) {
+  mongoose.deleteModel('Collection');
+}
 
 export const CollectionModel: Model<ICollection> =
   mongoose.models.Collection || mongoose.model<ICollection>('Collection', CollectionSchema);

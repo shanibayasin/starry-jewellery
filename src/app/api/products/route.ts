@@ -3,6 +3,7 @@ import { handleApiError } from '@/lib/apiResponse';
 import { getAuthSession, requireAdmin } from '@/lib/auth';
 import { DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
 import { productInputSchema } from '@/lib/validators';
+import { resolveCollectionSlug } from '@/services/collectionService';
 import { createProduct, listProducts } from '@/services/productService';
 
 export async function GET(request: NextRequest) {
@@ -21,11 +22,15 @@ export async function GET(request: NextRequest) {
     const minRating = sp.get('minRating') ? Number(sp.get('minRating')) : undefined;
     const page = sp.get('page') ? Number(sp.get('page')) : 1;
     const limit = sp.get('limit') ? Number(sp.get('limit')) : 24;
+    const collectionParam = sp.get('collection');
+    const collection = collectionParam
+      ? await resolveCollectionSlug(collectionParam)
+      : undefined;
 
     const result = await listProducts({
       q: sp.get('q') ?? undefined,
       category: sp.get('category') ?? undefined,
-      collection: sp.get('collection') ?? undefined,
+      collection,
       gender: sp.get('gender') ?? undefined,
       productType: sp.get('productType') ?? undefined,
       minPrice: Number.isFinite(minPrice) ? minPrice : undefined,

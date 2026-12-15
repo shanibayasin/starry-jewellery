@@ -24,6 +24,7 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
     const file = formData.get('file');
+    const requestedFolder = formData.get('folder');
 
     if (!(file instanceof File)) {
       return NextResponse.json({ error: 'No image file provided.' }, { status: 400 });
@@ -43,9 +44,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let folder = 'starry-jewellery';
+    if (typeof requestedFolder === 'string' && requestedFolder.trim()) {
+      if (!/^starry-jewellery\/wedding\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedFolder)) {
+        return NextResponse.json(
+          { error: 'Wedding images must use an occasion folder under starry-jewellery/wedding.' },
+          { status: 400 }
+        );
+      }
+      folder = requestedFolder;
+    }
+
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
-    const uploaded = await uploadImageBufferToCloudinary(buffer, 'starry-jewellery');
+    const uploaded = await uploadImageBufferToCloudinary(buffer, folder);
 
     return NextResponse.json({ url: uploaded.url, publicId: uploaded.publicId }, { status: 201 });
   } catch (err) {

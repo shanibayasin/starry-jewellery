@@ -124,10 +124,12 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         subtitle: string;
         description: string;
         image: string;
+        cloudinaryPublicId: string;
         productIds: string[];
         displayOrder: number;
         isActive: boolean;
         featuredOnHome: boolean;
+        isWeddingOccasion: boolean;
       }>; source: 'mongodb' | 'static' }>('/api/collections', 'Collection catalog'),
     ])
       .then(([categoryData, collectionData]) => {
@@ -146,10 +148,12 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
               subtitle: collection.subtitle,
               description: collection.description,
               image: collection.image,
+              cloudinaryPublicId: collection.cloudinaryPublicId,
               productIds: collection.productIds,
               displayOrder: collection.displayOrder,
               isActive: collection.isActive,
               featuredOnHome: collection.featuredOnHome,
+              isWeddingOccasion: collection.isWeddingOccasion,
             }))
           );
         } else {
@@ -226,7 +230,6 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         return {
           ...collection,
           productIds: products.map((product) => product.id),
-          image: products[0].image,
         };
       })
       .filter((collection): collection is AdminCollection => collection !== null)

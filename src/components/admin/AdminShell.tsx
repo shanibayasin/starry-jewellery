@@ -44,6 +44,7 @@ const NAV_ITEMS = [
   { label: 'Categories', href: '/admin/categories', icon: FolderOpen },
   { label: 'Menu Management', href: '/admin/menu-management', icon: Menu },
   { label: 'Collections', href: '/admin/collections', icon: Layers },
+  { label: 'Wedding Collections', href: '/admin/wedding-collections', icon: Sparkles },
   { label: 'Orders', href: '/admin/orders', icon: ShoppingCart },
   { label: 'Customers', href: '/admin/customers', icon: Users },
   { label: 'Inventory', href: '/admin/inventory', icon: Boxes },

@@ -51,6 +51,12 @@ Confirm the project link before running either command. Provisioning needs `ADMI
 commands need `MONGODB_URI` configured in Vercel Production.
 Updating or resetting an administrator increments `authVersion`, invalidating their existing sessions.
 
+## Footer menu defaults
+
+The storefront uses saved footer links when any exist in `MenuLink`. If none exist, it displays
+the built-in footer links. To save those links to MongoDB, run `npm run menu:seed`; the script
+skips seeding when any footer links already exist.
+
 ## Featured products
 
 Administrators can feature active women’s jewelry from **Admin → Products**. The featured flag is

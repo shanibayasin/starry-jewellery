@@ -10,7 +10,7 @@ import { StarryHero } from '@/components/home/StarryHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { PromoBanners } from '@/components/home/PromoBanners';
 import { TestimonialsAndNewsletter } from '@/components/home/TestimonialsAndNewsletter';
-import { ShaadiSeasonSection } from '@/components/home/ShaadiSeasonSection';
+import { WeddingOccasionsSlider } from '@/components/home/WeddingOccasionsSlider';
 import type { HomepageSectionKey } from '@/types/admin';
 import type { CategoryInfo, Product, ReviewItem } from '@/types/store';
 import type { HeroSlide } from '@/types/heroSlide';
@@ -22,7 +22,6 @@ interface HomeClientProps {
   categorySource: 'mongodb' | 'static';
   initialFeaturedProducts: Product[];
   initialHeroSlides: HeroSlide[];
-  heroSlidesUnavailable: boolean;
   saleCampaign: SaleCampaign | null;
   reviews: ReviewItem[];
 }
@@ -33,7 +32,6 @@ export function HomeClient({
   categorySource,
   initialFeaturedProducts,
   initialHeroSlides,
-  heroSlidesUnavailable,
   saleCampaign,
   reviews,
 }: HomeClientProps) {
@@ -320,17 +318,11 @@ export function HomeClient({
     </section>
   );
 
-  const renderFeaturedProductsAndShaadiSeason = () => (
-    <>
-      {renderFeaturedProducts()}
-      <ShaadiSeasonSection />
-    </>
-  );
-
   return (
     <div className="bg-[#FFF8F1] text-[#3B2117]">
       {/* 3. Large Luxury Hero Banner */}
-      <StarryHero slides={initialHeroSlides} unavailable={heroSlidesUnavailable} />
+      <StarryHero slides={initialHeroSlides} />
+      <WeddingOccasionsSlider />
 
       {/* Dynamic Admin-Ordered Homepage Sections */}
       {sectionOrder.map((sectionKey, index) => (
@@ -338,11 +330,11 @@ export function HomeClient({
           {renderSection(sectionKey)}
           {sectionKey === 'newArrivals' &&
           sectionOrder.indexOf('newArrivals') === index
-            ? renderFeaturedProductsAndShaadiSeason()
+            ? renderFeaturedProducts()
             : null}
         </Fragment>
       ))}
-      {!sectionOrder.includes('newArrivals') && renderFeaturedProductsAndShaadiSeason()}
+      {!sectionOrder.includes('newArrivals') && renderFeaturedProducts()}
     </div>
   );
 }

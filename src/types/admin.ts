@@ -59,10 +59,12 @@ export interface AdminCollection {
   subtitle: string;
   description: string;
   image: string;
+  cloudinaryPublicId?: string;
   productIds: string[];
   displayOrder: number;
   isActive: boolean;
   featuredOnHome: boolean;
+  isWeddingOccasion?: boolean;
 }
 
 export type AdminOrderStatus =

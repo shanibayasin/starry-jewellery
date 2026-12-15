@@ -15,9 +15,12 @@ const collectionSchema = z.object({
   subtitle: z.string().trim().max(220).optional(),
   description: z.string().trim().max(1000).optional(),
   image: z.string().trim().min(1).refine(isSafeImageUrl),
+  cloudinaryPublicId: z.string().trim().max(255).optional(),
   productIds: z.array(z.string()).optional().default([]),
+  displayOrder: z.coerce.number().int().min(0).max(999999).optional(),
   isActive: z.boolean().optional().default(true),
   featuredOnHome: z.boolean().optional().default(true),
+  isWeddingOccasion: z.boolean().optional().default(false),
 });
 
 export async function GET(request: NextRequest) {
@@ -30,7 +33,8 @@ export async function GET(request: NextRequest) {
     if (includeInactive) {
       canIncludeInactive = (await getAuthSession(request))?.role === 'admin';
     }
-    const collections = await listCollections(canIncludeInactive);
+    const kind = request.nextUrl.searchParams.get('kind') === 'wedding' ? 'wedding' : undefined;
+    const collections = await listCollections(canIncludeInactive, kind);
     return NextResponse.json({ collections, source: 'mongodb' });
   } catch (err) {
     return handleApiError(err, 'Failed to load collections.');

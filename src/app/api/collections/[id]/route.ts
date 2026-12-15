@@ -6,16 +6,20 @@ import {
   updateCollection,
 } from '@/services/collectionService';
 import { z } from 'zod';
+import { isSafeImageUrl } from '@/lib/validators';
 
 const collectionUpdateSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
   slug: z.string().trim().max(160).optional(),
   subtitle: z.string().trim().max(220).optional(),
   description: z.string().trim().max(1000).optional(),
-  image: z.string().trim().min(1).optional(),
+  image: z.string().trim().min(1).refine(isSafeImageUrl).optional(),
+  cloudinaryPublicId: z.string().trim().max(255).optional(),
   productIds: z.array(z.string()).optional(),
+  displayOrder: z.coerce.number().int().min(0).max(999999).optional(),
   isActive: z.boolean().optional(),
   featuredOnHome: z.boolean().optional(),
+  isWeddingOccasion: z.boolean().optional(),
 });
 
 export async function PUT(

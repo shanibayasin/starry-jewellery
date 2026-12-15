@@ -5,6 +5,9 @@ const configuredSiteUrl =
   process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim() ||
   'https://starry-jewellery.vercel.app';
 
+export const SITE_DESCRIPTION =
+  'Shop bridal sets, earrings, necklaces, rings, bangles and chains at starry. Discover thoughtfully designed jewellery for every style, delivered across Pakistan.';
+
 export const SITE_URL = new URL(
   /^https?:\/\//i.test(configuredSiteUrl) ? configuredSiteUrl : `https://${configuredSiteUrl}`
 );
@@ -25,6 +28,7 @@ export function createPageMetadata({
   productPrice?: number;
 }): Metadata {
   const canonical = new URL(path, SITE_URL).toString();
+  const imageUrl = new URL(image, SITE_URL).toString();
 
   return {
     title,
@@ -35,7 +39,13 @@ export function createPageMetadata({
       description,
       url: canonical,
       type: 'website',
-      images: [new URL(image, SITE_URL).toString()],
+      images: [imageUrl],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [imageUrl],
     },
     ...(productPrice === undefined
       ? {}

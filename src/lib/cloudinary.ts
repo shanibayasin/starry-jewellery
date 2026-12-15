@@ -71,11 +71,15 @@ export async function getCloudinaryImageByPublicId(
     const result = await cloudinary.api.resource(publicId, { resource_type: 'image' });
     return { url: result.secure_url, publicId: result.public_id };
   } catch (error: unknown) {
+    const apiError =
+      typeof error === 'object' && error !== null && 'error' in error
+        ? error.error
+        : error;
     if (
-      typeof error === 'object' &&
-      error !== null &&
-      'http_code' in error &&
-      error.http_code === 404
+      typeof apiError === 'object' &&
+      apiError !== null &&
+      'http_code' in apiError &&
+      apiError.http_code === 404
     ) {
       return null;
     }

@@ -416,23 +416,6 @@ export function Header() {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-3">
-              <nav
-                aria-label="Shop by audience"
-                className="hidden items-center gap-1 rounded-full border border-[#EAD8C6] bg-[#FFFDF9] p-1 md:flex"
-              >
-                <Link
-                  href="/shop?gender=women"
-                  className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#5A3E31] transition-colors hover:bg-[#F1DFD0] hover:text-[#3B2117]"
-                >
-                  Women
-                </Link>
-                <Link
-                  href="/shop?gender=men"
-                  className="rounded-full px-3 py-1.5 text-xs font-semibold text-[#5A3E31] transition-colors hover:bg-[#F1DFD0] hover:text-[#3B2117]"
-                >
-                  Men
-                </Link>
-              </nav>
               <button
                 type="button"
                 onClick={() => setSearchOpen((open) => !open)}
@@ -566,26 +549,6 @@ export function Header() {
             </div>
 
             <div className="flex-1 space-y-6 p-5">
-              <nav
-                aria-label="Shop by audience"
-                className="grid grid-cols-2 gap-2"
-              >
-                <Link
-                  href="/shop?gender=women"
-                  onClick={() => setDrawerOpen(false)}
-                  className="rounded-[4px] border border-[#EAD8C6] bg-[#F7F1E6] px-3 py-2.5 text-center text-xs font-semibold text-[#3B2117]"
-                >
-                  Women
-                </Link>
-                <Link
-                  href="/shop?gender=men"
-                  onClick={() => setDrawerOpen(false)}
-                  className="rounded-[4px] border border-[#EAD8C6] bg-[#F7F1E6] px-3 py-2.5 text-center text-xs font-semibold text-[#3B2117]"
-                >
-                  Men
-                </Link>
-              </nav>
-
               {menuData?.settings.isEnabled !== false &&
                 (menuData?.settings.showSearch ?? true) && (
               <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
