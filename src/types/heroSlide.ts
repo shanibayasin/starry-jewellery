@@ -2,6 +2,8 @@ export interface HeroSlide {
   id: string;
   image: string;
   imagePublicId: string;
+  imagePosition: string;
+  imageScale: number;
   title: string;
   subtitle: string;
   tagline: string;

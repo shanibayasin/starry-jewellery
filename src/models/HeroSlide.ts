@@ -3,6 +3,8 @@ import mongoose, { Schema, type Document, type Model } from 'mongoose';
 export interface IHeroSlide extends Document {
   image: string;
   imagePublicId: string;
+  imagePosition: string;
+  imageScale: number;
   title: string;
   subtitle: string;
   tagline: string;
@@ -18,6 +20,8 @@ const HeroSlideSchema = new Schema<IHeroSlide>(
   {
     image: { type: String, required: true, trim: true },
     imagePublicId: { type: String, default: '', trim: true },
+    imagePosition: { type: String, default: 'center center', trim: true, maxlength: 40 },
+    imageScale: { type: Number, default: 100, min: 100, max: 150 },
     title: { type: String, required: true, trim: true, maxlength: 160 },
     subtitle: { type: String, default: '', trim: true, maxlength: 300 },
     tagline: { type: String, default: '', trim: true, maxlength: 120 },

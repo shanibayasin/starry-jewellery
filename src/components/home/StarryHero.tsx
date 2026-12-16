@@ -11,26 +11,27 @@ export function StarryHero({
 }: {
   slides: HeroSlide[];
 }) {
+  const displaySlides = slides;
   const [slideIndex, setSlideIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const safeIndex = slides.length > 0 ? slideIndex % slides.length : 0;
+  const safeIndex = displaySlides.length > 0 ? slideIndex % displaySlides.length : 0;
 
   useEffect(() => {
-    if (paused || slides.length < 2) return;
+    if (paused || displaySlides.length < 2) return;
     const timer = window.setInterval(() => {
-      setSlideIndex((current) => (current + 1) % slides.length);
+      setSlideIndex((current) => (current + 1) % displaySlides.length);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [paused, safeIndex, slides.length]);
+  }, [paused, safeIndex, displaySlides.length]);
 
   const previous = () => {
-    setSlideIndex((current) => (current - 1 + slides.length) % slides.length);
+    setSlideIndex((current) => (current - 1 + displaySlides.length) % displaySlides.length);
   };
   const next = () => {
-    setSlideIndex((current) => (current + 1) % slides.length);
+    setSlideIndex((current) => (current + 1) % displaySlides.length);
   };
 
-  if (slides.length === 0) {
+  if (displaySlides.length === 0) {
     return (
       <section
         aria-label="Featured Collection Hero"
@@ -77,7 +78,7 @@ export function StarryHero({
           className="flex min-h-[460px] w-full transition-transform duration-700 ease-in-out motion-reduce:transition-none sm:min-h-[500px] lg:min-h-[535px]"
           style={{ transform: `translate3d(-${safeIndex * 100}%, 0, 0)` }}
         >
-          {slides.map((slide, index) => {
+          {displaySlides.map((slide, index) => {
             const isCurrent = index === safeIndex;
             return (
               <article
@@ -91,14 +92,20 @@ export function StarryHero({
                     src={slide.image}
                     alt={slide.title}
                     fill
-                    sizes="100vw"
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, 1920px"
                     preload={index === 0}
+                    quality={100}
                     className="object-cover object-center"
+                    style={{
+                      objectPosition: slide.imagePosition || 'center center',
+                      transform: `scale(${(slide.imageScale || 100) / 100})`,
+                      transformOrigin: slide.imagePosition || 'center center',
+                    }}
                   />
                 )}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#F7E5D3]/95 via-[#F7E5D3]/75 to-[#F7E5D3]/15 lg:via-[#F7E5D3]/65"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#F7E5D3]/55 via-[#F7E5D3]/15 to-transparent lg:from-[#F7E5D3]/45 lg:via-[#F7E5D3]/8"
                 />
                 <div className="relative z-10 mx-auto flex min-h-[460px] max-w-[1380px] items-center px-6 py-14 sm:min-h-[500px] sm:px-10 lg:min-h-[535px] lg:px-20">
                   <div className="max-w-2xl">
@@ -129,7 +136,7 @@ export function StarryHero({
           })}
         </div>
 
-        {slides.length > 1 && (
+        {displaySlides.length > 1 && (
           <div className="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-full bg-[#2B170F]/80 px-3 py-2 text-[#FFF8F1] backdrop-blur-sm">
             <button
               type="button"
@@ -140,7 +147,7 @@ export function StarryHero({
               <ChevronLeft className="h-4 w-4" />
             </button>
             <div role="group" aria-label="Hero slide navigation" className="flex items-center gap-1">
-              {slides.map((slide, dotIndex) => (
+              {displaySlides.map((slide, dotIndex) => (
                 <button
                   key={slide.id}
                   type="button"

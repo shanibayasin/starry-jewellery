@@ -40,7 +40,6 @@ export async function uploadImageBufferToCloudinary(
         resource_type: 'image',
         ...(options.publicId ? { public_id: options.publicId } : {}),
         ...(options.overwrite !== undefined ? { overwrite: options.overwrite } : {}),
-        transformation: [{ quality: 'auto', fetch_format: 'auto' }],
       },
       (error, result) => {
         if (error || !result) {

@@ -1129,7 +1129,7 @@ export const INITIAL_HOMEPAGE_CONFIG: AdminHomepageConfig = {
       subtitle: 'For Your Special Day',
       ctaLabel: 'Explore Now',
       ctaLink: '/collections/bridal-atelier',
-      image: ADMIN_IMAGES.bridalSet,
+      image: '/images/hero/occasion-edit-bride.png',
       active: true,
     },
     {

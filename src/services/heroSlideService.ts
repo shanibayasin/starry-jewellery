@@ -14,6 +14,8 @@ function mapHeroSlide(
     id: String(doc._id),
     image: String(doc.image),
     imagePublicId: String(doc.imagePublicId ?? ''),
+    imagePosition: String(doc.imagePosition ?? 'center center'),
+    imageScale: Number(doc.imageScale ?? 100),
     title: String(doc.title),
     subtitle: String(doc.subtitle ?? ''),
     tagline: String(doc.tagline ?? ''),

@@ -47,12 +47,7 @@ export function PromoBanners({
       : bridalPromo.ctaLabel;
   const bridalCtaHref = bridalPromo?.ctaLink || '/collections/bridal-atelier';
 
-  const heroPortraitFallback = IMAGES.starryHeroBridal;
-  const bridalImage = isLegacyBridalCopy
-    ? heroPortraitFallback
-    : bridalPromo?.image || heroPortraitFallback;
-  const isHeroBridalAsset =
-    bridalImage.includes('starry_hero_bridal');
+  const bridalImage = '/images/hero/occasion-edit-bride.png';
 
   return (
     <section
@@ -70,7 +65,7 @@ export function PromoBanners({
               <LuxuryImage
                 src={bridalImage}
                 alt={bridalTitle}
-                objectPosition={isHeroBridalAsset ? '92% 10%' : 'center center'}
+                objectPosition="center center"
                 className="h-full w-full object-cover transition-transform duration-700 ease-luxury group-hover:scale-[1.03]"
               />
             </div>

@@ -218,7 +218,18 @@ export default function AdminHeroSlidesPage() {
               className="grid gap-4 rounded-2xl border border-[#EAE0D5] bg-white p-4 shadow-[0_6px_18px_-12px_rgba(59,33,23,0.14)] sm:grid-cols-[220px_1fr_auto] sm:items-center"
             >
               <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-[#F1DFD0]">
-                <Image src={slide.image} alt={slide.title} fill sizes="220px" className="object-cover" />
+                <Image
+                  src={slide.image}
+                  alt={slide.title}
+                  fill
+                  sizes="220px"
+                  className="object-cover"
+                  style={{
+                    objectPosition: slide.imagePosition || 'center center',
+                    transform: `scale(${(slide.imageScale || 100) / 100})`,
+                    transformOrigin: slide.imagePosition || 'center center',
+                  }}
+                />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">

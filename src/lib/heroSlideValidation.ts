@@ -7,6 +7,8 @@ const sameSitePath = (value: string) =>
 export const heroSlideInputSchema = z.object({
   image: z.string().trim().min(1).refine(isSafeImageUrl, 'Enter a valid image URL.'),
   imagePublicId: z.string().trim().max(255).optional().default(''),
+  imagePosition: z.string().trim().max(40).optional().default('center center'),
+  imageScale: z.coerce.number().int().min(100).max(150).optional().default(100),
   title: z.string().trim().min(1).max(160),
   subtitle: z.string().trim().max(300).optional().default(''),
   tagline: z.string().trim().max(120).optional().default(''),

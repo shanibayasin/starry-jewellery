@@ -26,6 +26,8 @@ export function HeroSlideForm({
 }: HeroSlideFormProps) {
   const [image, setImage] = useState(slide?.image ?? '');
   const [imagePublicId, setImagePublicId] = useState(slide?.imagePublicId ?? '');
+  const [imagePosition, setImagePosition] = useState(slide?.imagePosition ?? 'center center');
+  const [imageScale, setImageScale] = useState(String(slide?.imageScale ?? 100));
   const [title, setTitle] = useState(slide?.title ?? '');
   const [subtitle, setSubtitle] = useState(slide?.subtitle ?? '');
   const [tagline, setTagline] = useState(slide?.tagline ?? '');
@@ -41,8 +43,8 @@ export function HeroSlideForm({
       setError('Use a JPEG, PNG, WebP, or AVIF image.');
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Image size must be 5 MB or smaller.');
+    if (file.size > 20 * 1024 * 1024) {
+      setError('Image size must be 20 MB or smaller.');
       return;
     }
 
@@ -81,6 +83,11 @@ export function HeroSlideForm({
       setError('Display order must be a non-negative whole number.');
       return;
     }
+    const parsedScale = Number(imageScale);
+    if (!Number.isInteger(parsedScale) || parsedScale < 100 || parsedScale > 150) {
+      setError('Image size must be between 100% and 150%.');
+      return;
+    }
     if (!image.trim()) {
       setError('Choose or upload an image before saving.');
       return;
@@ -90,6 +97,8 @@ export function HeroSlideForm({
       await onSave({
         image: image.trim(),
         imagePublicId,
+        imagePosition,
+        imageScale: Number(imageScale),
         title: title.trim(),
         subtitle: subtitle.trim(),
         tagline: tagline.trim(),
@@ -174,16 +183,63 @@ export function HeroSlideForm({
             className="block w-full max-w-[260px] text-xs text-[#7A5B4C] file:mr-3 file:rounded-lg file:border-0 file:bg-[#F1DFD0] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#5A2E1B] hover:file:bg-[#EAD8C7] disabled:opacity-60"
           />
           <span className="mt-1 block text-[11px] text-[#8C6D5E]">
-            {uploading ? 'Uploading image…' : 'JPEG, PNG, WebP or AVIF · up to 5 MB'}
+            {uploading ? 'Uploading image…' : 'JPEG, PNG, WebP or AVIF · up to 20 MB'}
           </span>
         </label>
       </div>
 
       {image && (
         <div className="relative h-40 w-full overflow-hidden rounded-xl border border-[#EAE0D5] bg-[#F1DFD0]">
-          <Image src={image} alt={title || 'Hero slide preview'} fill sizes="(max-width: 640px) 100vw, 600px" className="object-cover" />
+          <Image
+            src={image}
+            alt={title || 'Hero slide preview'}
+            fill
+            sizes="(max-width: 640px) 100vw, 600px"
+            className="object-cover"
+            style={{
+              objectPosition: imagePosition,
+              transform: `scale(${Number(imageScale || 100) / 100})`,
+              transformOrigin: imagePosition,
+            }}
+          />
         </div>
       )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label>
+          <span className={labelClass}>Image size</span>
+          <div className="flex items-center gap-3">
+            <input
+              type="range"
+              min={100}
+              max={150}
+              step={1}
+              value={imageScale}
+              onChange={(event) => setImageScale(event.target.value)}
+              className="h-2 flex-1 accent-[#5A2E1B]"
+            />
+            <span className="w-14 rounded-lg border border-[#E4D5C7] bg-[#FAF7F3] px-2 py-2 text-center text-xs font-semibold text-[#5A3E31]">
+              {imageScale}%
+            </span>
+          </div>
+        </label>
+        <label>
+          <span className={labelClass}>Image position</span>
+          <select
+            value={imagePosition}
+            onChange={(event) => setImagePosition(event.target.value)}
+            className={inputClass}
+          >
+            <option value="center top">Center top</option>
+            <option value="center center">Center</option>
+            <option value="center bottom">Center bottom</option>
+            <option value="left center">Left center</option>
+            <option value="left top">Left top</option>
+            <option value="right center">Right center</option>
+            <option value="right top">Right top</option>
+          </select>
+        </label>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <label>
