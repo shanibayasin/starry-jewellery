@@ -13,7 +13,7 @@ export function StarryHero({ slides }: { slides: HeroSlide[] }) {
       aria-label="Starry Jewellery"
       className="relative w-full overflow-hidden bg-[#FFF8F1] px-[18px] py-4 sm:px-5"
     >
-      <div className="relative aspect-[4/3] overflow-hidden rounded-[20px] bg-[#F1DFD0] sm:aspect-[2/1] lg:aspect-[5/2]">
+      <div className="relative aspect-[9/16] overflow-hidden rounded-[20px] bg-[#F1DFD0] sm:aspect-[4/3] lg:aspect-[5/2]">
         <Image
           src={slide.image}
           alt="Starry Jewellery collection"

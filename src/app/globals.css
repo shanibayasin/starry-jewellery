@@ -147,6 +147,10 @@
   .product-card-actions {
     display: none;
   }
+
+  .product-card-media--touch-actions .product-card-actions {
+    display: flex;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

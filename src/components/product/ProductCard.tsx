@@ -11,6 +11,7 @@ interface ProductCardProps {
   product: Product;
   showBadge?: boolean;
   mobileHidden?: boolean;
+  presentation?: 'default' | 'newArrival';
 }
 
 const BADGE_STYLES: Record<'New' | 'Hot' | 'Sale', string> = {
@@ -19,10 +20,16 @@ const BADGE_STYLES: Record<'New' | 'Hot' | 'Sale', string> = {
   Sale: 'bg-[#B9382C] text-[#FFFFFF]',
 };
 
-export function ProductCard({ product, showBadge = true, mobileHidden = false }: ProductCardProps) {
+export function ProductCard({
+  product,
+  showBadge = true,
+  mobileHidden = false,
+  presentation = 'default',
+}: ProductCardProps) {
   const { addToCart, toggleWishlist, isWishlisted, setQuickViewProduct } = useStore();
   const wishlisted = isWishlisted(product.id) || isWishlisted(product.slug);
   const discount = getDiscountPercent(product.pricePkr, product.oldPricePkr);
+  const isNewArrivalPresentation = presentation === 'newArrival';
   const secondaryImage = [...product.gallery, ...product.images].find(
     (image) => image && image !== product.image
   );
@@ -37,7 +44,11 @@ export function ProductCard({ product, showBadge = true, mobileHidden = false }:
     <article className={`group flex flex-col${mobileHidden ? ' hidden sm:flex' : ''}`}>
       {/* Rounded Cream Image Card */}
       <div
-        className={`product-card-media relative aspect-square rounded-xl overflow-hidden bg-[#F7EBDD] border border-[#EAD8C6] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878] transition-all duration-300 ease-luxury${
+        className={`product-card-media relative ${
+          isNewArrivalPresentation
+            ? 'aspect-[2/3] rounded-[20px] product-card-media--touch-actions'
+            : 'aspect-square rounded-xl'
+        } overflow-hidden bg-[#F7EBDD] border border-[#EAD8C6] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878] transition-all duration-300 ease-luxury${
           secondaryImage ? ' product-card-media--has-secondary' : ''
         }`}
       >
@@ -73,50 +84,72 @@ export function ProductCard({ product, showBadge = true, mobileHidden = false }:
         </Link>
 
         {/* Top-Left Status Tag (New / Hot / Sale) */}
-        {showBadge && badgeType && (
+        {showBadge && isNewArrivalPresentation && discount ? (
+          <span className="absolute left-0 top-0 rounded-br-2xl bg-[#B9382C] px-3 py-2 text-center text-white shadow-md">
+            <span className="block text-[9px] font-semibold uppercase tracking-[0.16em]">
+              Sale
+            </span>
+            <span className="block text-sm font-bold leading-tight">{discount}% Off</span>
+          </span>
+        ) : showBadge && badgeType ? (
           <span
             className={`absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide shadow-xs ${BADGE_STYLES[badgeType]}`}
           >
             {badgeType}
           </span>
-        )}
+        ) : null}
 
         {/* Top-Right Wishlist Button */}
-        <button
-          type="button"
-          onClick={() => toggleWishlist(product.id, product.name)}
-          aria-label={
-            wishlisted
-              ? `Remove ${product.name} from wishlist`
-              : `Add ${product.name} to wishlist`
-          }
-          className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-all duration-200 cursor-pointer ${
-            wishlisted
-              ? 'bg-[#5A2E1B] text-[#D8B878]'
-              : 'bg-[#FFFFFF]/95 text-[#5A2E1B] hover:bg-[#5A2E1B] hover:text-[#FFF8F1]'
-          }`}
-        >
-          <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} />
-        </button>
-
-        {/* Quick Actions Bar on Hover */}
-        <div className="product-card-actions absolute inset-x-2.5 bottom-2.5 flex items-center gap-1.5">
+        {!isNewArrivalPresentation && (
           <button
             type="button"
-            onClick={() => setQuickViewProduct(product)}
-            aria-label={`Quick view ${product.name}`}
-            className="flex-1 h-9 px-2.5 rounded-lg bg-[#3B2117]/95 hover:bg-[#5A2E1B] text-[#FFF8F1] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+            onClick={() => toggleWishlist(product.id, product.name)}
+            aria-label={
+              wishlisted
+                ? `Remove ${product.name} from wishlist`
+                : `Add ${product.name} to wishlist`
+            }
+            className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-all duration-200 cursor-pointer ${
+              wishlisted
+                ? 'bg-[#5A2E1B] text-[#D8B878]'
+                : 'bg-[#FFFFFF]/95 text-[#5A2E1B] hover:bg-[#5A2E1B] hover:text-[#FFF8F1]'
+            }`}
           >
-            <Eye className="w-3.5 h-3.5 text-[#D8B878]" />
-            <span>Quick View</span>
+            <Heart className={`w-4 h-4 ${wishlisted ? 'fill-current' : ''}`} />
           </button>
+        )}
+
+        {/* Quick Actions Bar on Hover */}
+        <div
+          className={`product-card-actions absolute flex items-center ${
+            isNewArrivalPresentation
+              ? 'inset-x-3 bottom-3'
+              : 'inset-x-2.5 bottom-2.5 gap-1.5'
+          }`}
+        >
+          {!isNewArrivalPresentation && (
+            <button
+              type="button"
+              onClick={() => setQuickViewProduct(product)}
+              aria-label={`Quick view ${product.name}`}
+              className="flex-1 h-9 px-2.5 rounded-lg bg-[#3B2117]/95 hover:bg-[#5A2E1B] text-[#FFF8F1] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Eye className="w-3.5 h-3.5 text-[#D8B878]" />
+              <span>Quick View</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => addToCart(product)}
             aria-label={`Add ${product.name} to cart`}
-            className="w-9 h-9 rounded-lg bg-[#5A2E1B]/95 hover:bg-[#3B2117] text-[#FFF8F1] border border-[#EAD8C6]/70 flex items-center justify-center shadow-sm transition-colors cursor-pointer shrink-0"
+            className={`${
+              isNewArrivalPresentation
+                ? 'h-14 w-full rounded-xl bg-[#241F1B]/95 text-base'
+                : 'w-9 h-9 rounded-lg bg-[#5A2E1B]/95 text-sm'
+            } hover:bg-[#3B2117] text-[#FFF8F1] border border-[#EAD8C6]/70 flex items-center justify-center gap-2 font-semibold shadow-sm transition-colors cursor-pointer shrink-0`}
           >
-            <ShoppingBag className="w-4 h-4 text-[#D8B878]" />
+            <ShoppingBag className="h-4 w-4 text-[#D8B878]" />
+            {isNewArrivalPresentation && <span>Add to cart</span>}
           </button>
         </div>
       </div>
@@ -124,7 +157,13 @@ export function ProductCard({ product, showBadge = true, mobileHidden = false }:
       {/* Product Name & Price Line */}
       <div className="pt-2.5 px-0.5 space-y-1">
         <Link href={`/product/${product.slug}`} className="block">
-          <h3 className="font-sans text-[14px] sm:text-[15px] font-medium text-[#3B2117] group-hover:text-[#5A2E1B] transition-colors truncate">
+          <h3
+            className={`font-sans ${
+              isNewArrivalPresentation
+                ? 'text-[15px] sm:text-[17px]'
+                : 'text-[14px] sm:text-[15px]'
+            } font-medium text-[#3B2117] group-hover:text-[#5A2E1B] transition-colors truncate`}
+          >
             {product.name}
           </h3>
         </Link>

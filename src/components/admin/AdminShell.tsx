@@ -52,7 +52,7 @@ const NAV_ITEMS = [
   { label: 'Sale Campaigns', href: '/admin/sale-campaign', icon: Tag },
   { label: 'Reviews', href: '/admin/reviews', icon: MessageSquare },
   { label: 'Banners & Homepage', href: '/admin/banners', icon: LayoutTemplate },
-  { label: 'Hero Slides', href: '/admin/hero-slides', icon: ImageIcon },
+  { label: 'Hero Images', href: '/admin/hero-slides', icon: ImageIcon },
   { label: 'Content Pages', href: '/admin/content', icon: FileText },
   { label: 'Reports & Analytics', href: '/admin/reports', icon: BarChart3 },
   { label: 'Settings', href: '/admin/settings', icon: Settings },

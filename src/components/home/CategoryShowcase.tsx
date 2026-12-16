@@ -64,13 +64,10 @@ export function CategoryShowcase({ categories, categorySource }: CategoryShowcas
 
         <ul
           aria-label="Shop by category"
-          className="category-scrollbar -mx-4 flex snap-x snap-mandatory gap-5 overflow-x-auto overscroll-x-contain px-4 pb-2 scroll-smooth sm:-mx-6 sm:gap-6 sm:px-6 lg:-mx-8 lg:gap-7 lg:px-8 xl:mx-0 xl:grid xl:grid-cols-8 xl:gap-7 xl:overflow-visible xl:px-0"
+          className="grid grid-cols-4 gap-x-3 gap-y-6 sm:gap-x-5 sm:gap-y-8 xl:grid-cols-8 xl:gap-7"
         >
           {displayCategories.map((cat) => (
-            <li
-              key={cat.slug}
-              className="w-36 flex-none snap-start sm:w-40 md:w-44 lg:w-48 xl:w-auto"
-            >
+            <li key={cat.slug} className="min-w-0">
               <Link
                 href={`/category/${cat.slug}`}
                 aria-label={`Shop ${cat.name}`}

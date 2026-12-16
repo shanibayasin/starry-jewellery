@@ -68,7 +68,7 @@ export default function AdminHeroSlidesPage() {
       if (!response.ok) throw await readError(response, 'Could not save hero slide.');
       setFormSlide(undefined);
       await loadSlides();
-      setFeedback({ message: editing ? 'Hero slide updated.' : 'Hero slide added.', isError: false });
+      setFeedback({ message: editing ? 'Hero image updated.' : 'Hero image uploaded.', isError: false });
     } finally {
       setSaving(false);
     }
@@ -86,7 +86,7 @@ export default function AdminHeroSlidesPage() {
       });
       if (!response.ok) throw await readError(response, 'Could not update hero slide.');
       await loadSlides();
-      setFeedback({ message: 'Hero slide updated.', isError: false });
+      setFeedback({ message: 'Hero image updated.', isError: false });
     } catch (error) {
       setFeedback({
         message: error instanceof Error ? error.message : 'Could not update hero slide.',
@@ -98,7 +98,7 @@ export default function AdminHeroSlidesPage() {
   };
 
   const deleteSlide = async (slide: HeroSlide) => {
-    if (!window.confirm(`Delete "${slide.title}"? This cannot be undone.`)) return;
+    if (!window.confirm('Delete this hero image? This cannot be undone.')) return;
     setPendingId(slide.id);
     setFeedback(null);
     try {
@@ -151,8 +151,8 @@ export default function AdminHeroSlidesPage() {
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title="Hero Slides"
-        breadcrumbs={[{ label: 'Dashboard', href: '/admin' }, { label: 'Hero Slides' }]}
+        title="Hero Images"
+        breadcrumbs={[{ label: 'Dashboard', href: '/admin' }, { label: 'Hero Images' }]}
         actions={
           <>
             <button
@@ -170,7 +170,7 @@ export default function AdminHeroSlidesPage() {
               className="inline-flex items-center gap-2 rounded-xl bg-[#5A2E1B] px-4 py-2.5 text-sm font-semibold text-[#FFF8F1] hover:bg-[#462214]"
             >
               <Plus className="h-4 w-4" />
-              Add slide
+              Add image
             </button>
           </>
         }
@@ -189,7 +189,6 @@ export default function AdminHeroSlidesPage() {
         <HeroSlideForm
           key={formSlide?.id ?? 'new'}
           slide={formSlide}
-          defaultSortOrder={slides.length + 1}
           busy={saving}
           onCancel={() => setFormSlide(undefined)}
           onSave={saveSlide}
@@ -208,7 +207,7 @@ export default function AdminHeroSlidesPage() {
         <div className="rounded-2xl border border-[#EAE0D5] bg-white px-5 py-12 text-center">
           <ImagePlus className="mx-auto h-8 w-8 text-[#BA8E5B]" />
           <p className="mt-3 text-sm font-semibold text-[#3B2117]">No hero slides yet</p>
-          <p className="mt-1 text-xs text-[#7A5B4C]">Add a slide to feature it on the homepage.</p>
+          <p className="mt-1 text-xs text-[#7A5B4C]">Upload an image to feature it on the homepage.</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -220,7 +219,7 @@ export default function AdminHeroSlidesPage() {
               <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-[#F1DFD0]">
                 <Image
                   src={slide.image}
-                  alt={slide.title}
+                  alt={`Hero image ${index + 1}`}
                   fill
                   sizes="220px"
                   className="object-cover"
@@ -233,15 +232,15 @@ export default function AdminHeroSlidesPage() {
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="truncate text-sm font-semibold text-[#3B2117]">{slide.title}</h2>
+                  <h2 className="truncate text-sm font-semibold text-[#3B2117]">
+                    Hero image {index + 1}
+                  </h2>
                   <span className={`rounded-md px-2 py-1 text-[10px] font-semibold ${slide.isActive ? 'bg-[#E6F4EA] text-[#226A3E]' : 'bg-[#EFE6DC] text-[#6E5346]'}`}>
                     {slide.isActive ? 'Active' : 'Inactive'}
                   </span>
                 </div>
-                {slide.tagline && <p className="mt-1 text-xs font-medium text-[#8E6234]">{slide.tagline}</p>}
-                <p className="mt-1 line-clamp-2 text-xs text-[#7A5B4C]">{slide.subtitle || 'No subtitle'}</p>
                 <p className="mt-2 text-[11px] text-[#8C6D5E]">
-                  Order {slide.sortOrder} · {slide.buttonText} → {slide.buttonLink}
+                  Order {slide.sortOrder} · Image size {slide.imageScale}%
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -249,7 +248,7 @@ export default function AdminHeroSlidesPage() {
                   type="button"
                   disabled={pendingId !== null || index === 0}
                   onClick={() => void moveSlide(index, -1)}
-                  aria-label={`Move ${slide.title} up`}
+                  aria-label={`Move hero image ${index + 1} up`}
                   className="rounded-lg border border-[#E4D5C7] p-2 text-[#3B2117] hover:bg-[#FAF7F3] disabled:opacity-40"
                 >
                   <ArrowUp className="h-4 w-4" />
@@ -258,7 +257,7 @@ export default function AdminHeroSlidesPage() {
                   type="button"
                   disabled={pendingId !== null || index === slides.length - 1}
                   onClick={() => void moveSlide(index, 1)}
-                  aria-label={`Move ${slide.title} down`}
+                  aria-label={`Move hero image ${index + 1} down`}
                   className="rounded-lg border border-[#E4D5C7] p-2 text-[#3B2117] hover:bg-[#FAF7F3] disabled:opacity-40"
                 >
                   <ArrowDown className="h-4 w-4" />
@@ -276,7 +275,7 @@ export default function AdminHeroSlidesPage() {
                   type="button"
                   disabled={pendingId !== null}
                   onClick={() => setFormSlide(slide)}
-                  aria-label={`Edit ${slide.title}`}
+                  aria-label={`Edit hero image ${index + 1}`}
                   className="rounded-lg border border-[#E4D5C7] p-2 text-[#3B2117] hover:bg-[#FAF7F3] disabled:opacity-40"
                 >
                   <Pencil className="h-4 w-4" />
@@ -285,7 +284,7 @@ export default function AdminHeroSlidesPage() {
                   type="button"
                   disabled={pendingId !== null}
                   onClick={() => void deleteSlide(slide)}
-                  aria-label={`Delete ${slide.title}`}
+                  aria-label={`Delete hero image ${index + 1}`}
                   className="rounded-lg border border-[#F0D8D4] p-2 text-[#A83227] hover:bg-[#FDE9E7] disabled:opacity-40"
                 >
                   {pendingId === slide.id ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}

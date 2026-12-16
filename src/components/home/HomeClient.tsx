@@ -183,26 +183,31 @@ export function HomeClient({
             aria-labelledby="new-arrivals-heading"
             className="py-8 lg:py-10"
           >
-            <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="relative flex items-center justify-center mb-6">
+            <div className="mx-auto w-full px-5">
+              <div className="relative mb-6 flex items-center justify-between">
                 <h2
                   id="new-arrivals-heading"
-                  className="font-serif text-[26px] sm:text-[32px] font-semibold text-[#3B2117] text-center"
+                  className="font-serif text-[30px] font-normal text-[#3B2117] sm:text-[38px]"
                 >
                   {homepageConfig.newArrivalsTitle || 'New Arrivals'}
                 </h2>
                 <Link
                   href="/shop?filter=new"
-                  className="absolute right-0 inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[#5A2E1B] hover:text-[#3B2117] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#5A2E1B] transition-colors hover:text-[#3B2117] sm:text-sm"
                 >
                   <span>View All</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
                 {newArrivals.map((product) => (
-                  <ProductCard key={product.id} product={product} showBadge />
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    showBadge
+                    presentation="newArrival"
+                  />
                 ))}
               </div>
             </div>
