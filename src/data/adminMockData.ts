@@ -1121,7 +1121,7 @@ export const INITIAL_ADMIN_REVIEWS: AdminReview[] = [
 
 export const INITIAL_HOMEPAGE_CONFIG: AdminHomepageConfig = {
   announcementBarEnabled: true,
-  announcementBarText: 'Free Delivery All Over Pakistan on Orders Above Rs. 3000',
+  announcementBarText: 'FREE DELIVERY FOR PAKISTAN ORDERS ABOVE PKR 5,000',
   promoBanners: [
     {
       id: 'promo-1',

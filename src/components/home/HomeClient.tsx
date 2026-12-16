@@ -327,19 +327,22 @@ export function HomeClient({
 
   return (
     <div className="bg-[#FFF8F1] text-[#3B2117]">
+      {renderSection('categories')}
+
       {/* 3. Large Luxury Hero Banner */}
       <StarryHero slides={initialHeroSlides} />
 
       {/* Dynamic Admin-Ordered Homepage Sections */}
-      {sectionOrder.map((sectionKey, index) => (
-        <Fragment key={`${sectionKey}-${index}`}>
-          {renderSection(sectionKey)}
-          {sectionKey === 'newArrivals' &&
-          sectionOrder.indexOf('newArrivals') === index
-            ? renderFeaturedProductsAndWeddingOccasions()
-            : null}
-        </Fragment>
-      ))}
+      {sectionOrder
+        .filter((sectionKey) => sectionKey !== 'categories')
+        .map((sectionKey, index) => (
+          <Fragment key={`${sectionKey}-${index}`}>
+            {renderSection(sectionKey)}
+            {sectionKey === 'newArrivals'
+              ? renderFeaturedProductsAndWeddingOccasions()
+              : null}
+          </Fragment>
+        ))}
       {!sectionOrder.includes('newArrivals') &&
         renderFeaturedProductsAndWeddingOccasions()}
     </div>

@@ -8,7 +8,8 @@ import {
   ArrowRight,
   ArrowUpRight,
   ChevronDown,
-  Heart,
+  ChevronLeft,
+  ChevronRight,
   Menu,
   Search,
   ShoppingBag,
@@ -128,8 +129,9 @@ function FlipColon() {
 export function Header() {
   const router = useRouter();
   const pathname = usePathname();
-  const { cartCount, wishlist, setCartDrawerOpen, user } = useStore();
-  const { hydrated, activeStoreCategories, publishedProducts } = useStorefrontCms();
+  const { cartCount, setCartDrawerOpen, user } = useStore();
+  const { hydrated, activeStoreCategories, publishedProducts, homepageConfig } =
+    useStorefrontCms();
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -141,6 +143,7 @@ export function Header() {
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [saleCampaign, setSaleCampaign] = useState<SaleCampaign | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [announcementIndex, setAnnouncementIndex] = useState(0);
 
   const searchBarRef = useRef<HTMLDivElement>(null);
 
@@ -154,6 +157,20 @@ export function Header() {
       )
     : homeCategories;
   const menuLinks = menuData?.quickLinks ?? FALLBACK_MENU_LINKS;
+  const announcementMessages = [
+    homepageConfig.announcementBarText.trim() ||
+      'FREE DELIVERY FOR PAKISTAN ORDERS ABOVE PKR 5,000',
+    'WORLDWIDE SHIPPING',
+  ];
+  const activeAnnouncementIndex = announcementIndex % announcementMessages.length;
+
+  useEffect(() => {
+    if (!homepageConfig.announcementBarEnabled) return;
+    const timer = window.setInterval(() => {
+      setAnnouncementIndex((current) => (current + 1) % announcementMessages.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [homepageConfig.announcementBarEnabled, announcementMessages.length]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -303,6 +320,46 @@ export function Header() {
 
   return (
     <header className="relative z-40 w-full bg-white">
+      {homepageConfig.announcementBarEnabled && (
+        <div
+          aria-label="Store announcements"
+          className="flex h-10 items-center justify-center bg-[#E43B2F] px-3 text-white sm:h-11"
+        >
+          <div className="flex w-full max-w-[1380px] items-center justify-between sm:px-6 lg:px-10">
+            <button
+              type="button"
+              onClick={() =>
+                setAnnouncementIndex(
+                  (current) =>
+                    (current - 1 + announcementMessages.length) % announcementMessages.length
+                )
+              }
+              aria-label="Previous announcement"
+              className="flex h-8 w-8 shrink-0 items-center justify-center text-white/75 transition-colors hover:text-white"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <p
+              key={activeAnnouncementIndex}
+              aria-live="polite"
+              className="px-2 text-center text-[11px] font-semibold uppercase tracking-[0.04em] sm:text-sm"
+            >
+              {announcementMessages[activeAnnouncementIndex]}
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                setAnnouncementIndex((current) => (current + 1) % announcementMessages.length)
+              }
+              aria-label="Next announcement"
+              className="flex h-8 w-8 shrink-0 items-center justify-center text-white/75 transition-colors hover:text-white"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {saleCampaign && secondsLeft !== null && secondsLeft > 0 && (
         <div className="bg-[#631119] px-3 py-[9px] text-white sm:py-[10px]">
           <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-center gap-3 sm:gap-4">
@@ -331,40 +388,33 @@ export function Header() {
         </div>
       )}
 
-      <div className="border-b border-white bg-white text-[11px] text-[#3B2117] sm:text-xs">
-        <div className="mx-auto flex h-9 max-w-[1380px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10">
-          <div className="flex min-w-0 items-center gap-3 truncate sm:gap-4">
+      <div className="bg-white px-3 py-0 sm:px-[30px]">
+        <div className="grid h-[34px] grid-cols-[1fr_auto_1fr] items-center bg-[#F4EBDD] px-3 text-[9px] text-[#3B2117] sm:h-[44px] sm:px-8 sm:text-[13px] lg:px-[4.5%]">
+          <div className="flex min-w-0 items-center gap-2 truncate sm:gap-7">
             <Link
               href="/shipping-returns"
               className="whitespace-nowrap transition-colors hover:text-[#7A2021]"
             >
               Delivery across Pakistan
             </Link>
-            <span aria-hidden="true" className="text-[#CBBBA8]">|</span>
+            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[#D8B878] sm:h-6" />
             <Link
               href="/shipping-returns"
               className="hidden whitespace-nowrap transition-colors hover:text-[#7A2021] sm:inline"
             >
               Worldwide shipping
             </Link>
-            <span aria-hidden="true" className="hidden text-[#CBBBA8] sm:inline">|</span>
-            <Link
-              href="/track-order"
-              className="hidden whitespace-nowrap transition-colors hover:text-[#7A2021] md:inline"
-            >
-              Track Order
-            </Link>
           </div>
 
-          <div className="relative flex shrink-0 items-center">
+          <div className="relative flex h-full shrink-0 items-center">
             <button
               type="button"
               onClick={() => setCurrencyOpen((open) => !open)}
               aria-expanded={currencyOpen}
-              className="inline-flex items-center gap-1 border-x border-[#E2D6C6] px-3 py-1 font-medium text-[#2A1D17] transition-colors hover:bg-[#EFE5D7]"
+              className="inline-flex h-full items-center gap-1 border-x border-[#E2D6C6] px-3 font-semibold text-[#2A1D17] transition-colors hover:bg-[#EFE5D7] sm:px-6"
             >
               <span>PKR</span>
-              <ChevronDown className="h-3 w-3 text-[#6B574C]" />
+              <ChevronDown className="h-3 w-3 text-[#8E6F36]" />
             </button>
             {currencyOpen && (
               <div className="absolute left-1/2 top-full z-50 mt-1 w-52 -translate-x-1/2 rounded-[6px] border border-[#E5D7C6] bg-white p-2.5 text-[11px] text-[#5C4A40] shadow-lg">
@@ -378,7 +428,7 @@ export function Header() {
 
           <Link
             href="/contact"
-            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-medium text-[#2A1D17] underline decoration-[#C8B7A6] underline-offset-4 transition-colors hover:text-[#7A2021]"
+            className="inline-flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap font-semibold text-[#2A1D17] underline decoration-[#C8B7A6] underline-offset-4 transition-colors hover:text-[#7A2021]"
           >
             <span className="hidden sm:inline">Store locations</span>
             <span className="sm:hidden">Stores</span>
@@ -389,10 +439,10 @@ export function Header() {
 
       <div
         ref={searchBarRef}
-        className="relative border-b border-[#EFE7DC] bg-white shadow-[0_6px_22px_-16px_rgba(43,34,29,0.18)]"
+        className="relative rounded-b-[24px] border-b border-[#EFE7DC] bg-white shadow-[0_6px_22px_-16px_rgba(43,34,29,0.18)]"
       >
-        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-10">
-          <div className="flex h-[66px] items-center justify-between gap-4 sm:h-[72px]">
+        <div className="mx-auto max-w-[1800px] px-4 sm:px-8 lg:px-14">
+          <div className="flex h-[64px] items-center justify-between gap-4 sm:h-[104px]">
             <div className="flex items-center gap-3 sm:gap-5">
               <button
                 type="button"
@@ -401,60 +451,48 @@ export function Header() {
                 aria-expanded={drawerOpen}
                 className="-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-[6px] text-[#2A1D17] transition-colors hover:bg-[#F6EFE5]"
               >
-                <Menu className="h-5 w-5 stroke-[1.6]" />
+                <Menu className="h-5 w-5 stroke-[1.6] sm:h-6 sm:w-6" />
               </button>
               <Link href="/" aria-label="Starry Jewels and Accessories home" className="py-1">
                 <Image
                   src="/logo.png"
                   alt="starry"
-                  width={1672}
-                  height={941}
+                  width={2167}
+                  height={726}
                   priority
-                  className="h-[46px] w-auto object-contain sm:h-[52px]"
+                  className="h-[44px] w-auto object-contain sm:h-[64px]"
                 />
               </Link>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-5">
               <button
                 type="button"
                 onClick={() => setSearchOpen((open) => !open)}
                 aria-label="Search products"
                 aria-expanded={searchOpen}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11"
               >
                 {searchOpen ? (
-                  <X className="h-[19px] w-[19px] stroke-[1.6]" />
+                  <X className="h-[19px] w-[19px] stroke-[1.6] sm:h-6 sm:w-6" />
                 ) : (
-                  <Search className="h-[19px] w-[19px] stroke-[1.6]" />
+                  <Search className="h-[19px] w-[19px] stroke-[1.6] sm:h-6 sm:w-6" />
                 )}
               </button>
               <Link
-                href="/wishlist"
-                aria-label={`Wishlist (${wishlist.length} items)`}
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021]"
-              >
-                <Heart className="h-[19px] w-[19px] stroke-[1.5]" />
-                {wishlist.length > 0 && (
-                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5D0B12] px-1 text-[9.5px] font-bold tabular-nums text-white">
-                    {wishlist.length}
-                  </span>
-                )}
-              </Link>
-              <Link
                 href="/account"
                 aria-label={user ? `My Account (${user.name})` : 'My Account'}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021]"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11"
               >
-                <User className="h-[19px] w-[19px] stroke-[1.5]" />
+                <User className="h-[19px] w-[19px] stroke-[1.5] sm:h-6 sm:w-6" />
               </Link>
               <button
                 type="button"
                 onClick={() => setCartDrawerOpen(true)}
                 aria-label={`Cart (${cartCount} items)`}
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021]"
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11"
               >
-                <ShoppingBag className="h-[19px] w-[19px] stroke-[1.5]" />
+                <ShoppingBag className="h-[19px] w-[19px] stroke-[1.5] sm:h-6 sm:w-6" />
                 {cartCount > 0 && (
                   <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5D0B12] px-1 text-[9.5px] font-bold tabular-nums text-white">
                     {cartCount}
@@ -533,8 +571,8 @@ export function Header() {
                 <Image
                   src="/logo.png"
                   alt="starry"
-                  width={1672}
-                  height={941}
+                  width={2167}
+                  height={726}
                   className="h-[46px] w-auto object-contain"
                 />
               </Link>

@@ -127,7 +127,7 @@ export default function AdminBannersPage() {
           <div>
             <h2 className="text-base font-bold text-[#3B2117]">Top Announcement Bar</h2>
             <p className="text-xs text-[#7A5B4C]">
-              Controls the espresso ribbon displayed across the very top of the storefront.
+              Controls the orange rotating ribbon displayed at the very top of the storefront.
             </p>
           </div>
           <label className="inline-flex items-center gap-2 rounded-xl border border-[#EFE5DA] bg-[#FAF7F3] px-3 py-1.5 text-xs font-semibold text-[#3B2117] cursor-pointer">
@@ -151,7 +151,7 @@ export default function AdminBannersPage() {
           onChange={(e) =>
             setDraft((prev) => ({ ...prev, announcementBarText: e.target.value }))
           }
-          placeholder="Free Delivery All Over Pakistan on Orders Above Rs. 3,000"
+          placeholder="FREE DELIVERY FOR PAKISTAN ORDERS ABOVE PKR 5,000"
           className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
         />
       </div>
