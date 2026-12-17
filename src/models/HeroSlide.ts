@@ -4,6 +4,9 @@ export interface IHeroSlide extends Document {
   image: string;
   imagePublicId: string;
   imagePosition: string;
+  mobileImage: string;
+  mobileImagePublicId: string;
+  mobileImagePosition: string;
   imageScale: number;
   desktopWidth: number;
   desktopHeight: number;
@@ -20,6 +23,9 @@ const HeroSlideSchema = new Schema<IHeroSlide>(
     image: { type: String, required: true, trim: true },
     imagePublicId: { type: String, default: '', trim: true },
     imagePosition: { type: String, default: 'center center', trim: true, maxlength: 40 },
+    mobileImage: { type: String, default: '', trim: true },
+    mobileImagePublicId: { type: String, default: '', trim: true, maxlength: 255 },
+    mobileImagePosition: { type: String, default: 'center center', trim: true, maxlength: 40 },
     imageScale: { type: Number, default: 100, min: 100, max: 150 },
     desktopWidth: { type: Number, default: 1600, min: 100, max: 8192 },
     desktopHeight: { type: Number, default: 900, min: 100, max: 8192 },

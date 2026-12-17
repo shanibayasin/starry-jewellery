@@ -21,6 +21,13 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
   const [image, setImage] = useState(slide?.image ?? '');
   const [imagePublicId, setImagePublicId] = useState(slide?.imagePublicId ?? '');
   const [imagePosition, setImagePosition] = useState(slide?.imagePosition ?? 'center center');
+  const [mobileImage, setMobileImage] = useState(slide?.mobileImage ?? '');
+  const [mobileImagePublicId, setMobileImagePublicId] = useState(
+    slide?.mobileImagePublicId ?? ''
+  );
+  const [mobileImagePosition, setMobileImagePosition] = useState(
+    slide?.mobileImagePosition ?? 'center center'
+  );
   const [imageScale, setImageScale] = useState(String(slide?.imageScale ?? 100));
   const [desktopWidth, setDesktopWidth] = useState(String(slide?.desktopWidth ?? 1600));
   const [desktopHeight, setDesktopHeight] = useState(String(slide?.desktopHeight ?? 900));
@@ -39,14 +46,23 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
   const previewMobileWidth = previewSize(mobileWidth, 400);
   const previewMobileHeight = previewSize(mobileHeight, 225);
 
-  const uploadImage = async (file: File) => {
+  const uploadImage = async (file: File, target: 'desktop' | 'mobile') => {
     setUploading(true);
     setUploadProgress(0);
     setError(null);
     try {
       const result = await uploadAdminImage(file, { onProgress: setUploadProgress });
-      setImage(result.url);
-      setImagePublicId(result.publicId);
+      if (target === 'desktop') {
+        setImage(result.url);
+        setImagePublicId(result.publicId);
+      } else {
+        setMobileImage(result.url);
+        setMobileImagePublicId(result.publicId);
+        if (Number(mobileWidth) / Number(mobileHeight) > 1) {
+          setMobileWidth('400');
+          setMobileHeight('480');
+        }
+      }
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : 'Could not upload this image.');
     } finally {
@@ -91,6 +107,9 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
         image: image.trim(),
         imagePublicId,
         imagePosition,
+        mobileImage,
+        mobileImagePublicId,
+        mobileImagePosition,
         imageScale: Number(imageScale),
         desktopWidth: Number(desktopWidth),
         desktopHeight: Number(desktopHeight),
@@ -112,7 +131,7 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
           {slide ? 'Edit hero image' : 'Add hero image'}
         </h2>
         <p className="mt-1 text-xs text-[#8C6D5E]">
-          Upload the image for your homepage hero. Adjust its size and position below.
+          Keep the desktop image and optionally upload a portrait-specific image for mobile.
         </p>
       </div>
 
@@ -130,7 +149,7 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
           disabled={uploading || busy}
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
-            if (file) void uploadImage(file);
+            if (file) void uploadImage(file, 'desktop');
             event.currentTarget.value = '';
           }}
           className="block w-full text-xs text-[#7A5B4C] file:mr-3 file:rounded-lg file:border-0 file:bg-[#F1DFD0] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#5A2E1B] hover:file:bg-[#EAD8C7] disabled:opacity-60"
@@ -138,6 +157,41 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
         <span className="mt-1 block text-[11px] text-[#8C6D5E]">
           {uploading ? `Uploading image ${uploadProgress}%` : 'JPEG, PNG, WebP or AVIF · up to 20 MB'}
         </span>
+      </label>
+
+      <label className="block">
+        <span className={labelClass}>Mobile hero image (optional)</span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/avif"
+          disabled={uploading || busy}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            if (file) void uploadImage(file, 'mobile');
+            event.currentTarget.value = '';
+          }}
+          className="block w-full text-xs text-[#7A5B4C] file:mr-3 file:rounded-lg file:border-0 file:bg-[#F1DFD0] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#5A2E1B] hover:file:bg-[#EAD8C7] disabled:opacity-60"
+        />
+        <span className="mt-1 block text-[11px] text-[#8C6D5E]">
+          {uploading
+            ? `Uploading image ${uploadProgress}%`
+            : mobileImage
+              ? 'Portrait image used on screens narrower than 640px.'
+              : 'Upload a portrait crop to preserve the model and jewellery on mobile. Desktop image remains unchanged.'}
+        </span>
+        {mobileImage && (
+          <button
+            type="button"
+            onClick={() => {
+              setMobileImage('');
+              setMobileImagePublicId('');
+            }}
+            disabled={busy || uploading}
+            className="mt-2 text-xs font-semibold text-[#5A2E1B] underline underline-offset-2 disabled:opacity-60"
+          >
+            Use desktop image on mobile
+          </button>
+        )}
       </label>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -157,14 +211,30 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
             <option value="right top">Right top</option>
           </select>
         </label>
+        <label>
+          <span className={labelClass}>Mobile image position</span>
+          <select
+            value={mobileImagePosition}
+            onChange={(event) => setMobileImagePosition(event.target.value)}
+            className={inputClass}
+          >
+            <option value="center top">Center top</option>
+            <option value="center center">Center</option>
+            <option value="center bottom">Center bottom</option>
+            <option value="left center">Left center</option>
+            <option value="left top">Left top</option>
+            <option value="right center">Right center</option>
+            <option value="right top">Right top</option>
+          </select>
+        </label>
       </div>
 
       <section className="space-y-3 rounded-xl border border-[#EAE0D5] bg-[#FAF7F3] p-4">
         <div>
           <h3 className="text-sm font-semibold text-[#3B2117]">Display area</h3>
           <p className="mt-1 text-[11px] leading-relaxed text-[#8C6D5E]">
-            Set the width and height ratio for each screen size. The area scales to the available
-            screen width, and the complete image is contained inside it without cropping.
+            Set a responsive display ratio for each screen size. A portrait mobile image avoids
+            cropping important details on narrow screens.
           </p>
         </div>
 
@@ -226,11 +296,13 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
           <fieldset className="min-w-0 space-y-3 rounded-xl border border-[#E4D5C7] bg-white p-3">
             <legend className="px-1 text-xs font-semibold text-[#3B2117]">Mobile area</legend>
             <div className="mx-auto w-full max-w-[220px]">
-              {image ? (
+              {mobileImage || image ? (
                 <HeroSlideImageFrame
-                  image={image}
+                  image={mobileImage || image}
                   alt="Mobile hero display-area preview"
-                  imagePosition={imagePosition}
+                  imagePosition={mobileImage ? mobileImagePosition : imagePosition}
+                  mobileImage={mobileImage || undefined}
+                  mobileImagePosition={mobileImagePosition}
                   desktopWidth={previewDesktopWidth}
                   desktopHeight={previewDesktopHeight}
                   mobileWidth={previewMobileWidth}

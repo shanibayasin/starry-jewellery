@@ -3,6 +3,9 @@ export interface HeroSlide {
   image: string;
   imagePublicId: string;
   imagePosition: string;
+  mobileImage: string;
+  mobileImagePublicId: string;
+  mobileImagePosition: string;
   imageScale: number;
   desktopWidth: number;
   desktopHeight: number;

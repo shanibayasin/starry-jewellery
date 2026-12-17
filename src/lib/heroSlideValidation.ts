@@ -2,6 +2,10 @@ import { z } from 'zod';
 import { isSafeImageUrl } from '@/lib/validators';
 
 const imageSchema = z.string().trim().min(1).refine(isSafeImageUrl, 'Enter a valid image URL.');
+const optionalImageSchema = z
+  .string()
+  .trim()
+  .refine((value) => value === '' || isSafeImageUrl(value), 'Enter a valid image URL.');
 const imagePublicIdSchema = z.string().trim().max(255);
 const imagePositionSchema = z.string().trim().max(40);
 const imageScaleSchema = z.coerce.number().int().min(100).max(150);
@@ -46,6 +50,9 @@ export const heroSlideInputSchema = z
     image: imageSchema,
     imagePublicId: imagePublicIdSchema.optional().default(''),
     imagePosition: imagePositionSchema.optional().default('center center'),
+    mobileImage: optionalImageSchema.optional().default(''),
+    mobileImagePublicId: imagePublicIdSchema.optional().default(''),
+    mobileImagePosition: imagePositionSchema.optional().default('center center'),
     imageScale: imageScaleSchema.optional().default(100),
     desktopWidth: displayDimensionSchema.default(1600),
     desktopHeight: displayDimensionSchema.default(900),
@@ -61,6 +68,9 @@ export const heroSlideUpdateSchema = z
     image: imageSchema.optional(),
     imagePublicId: imagePublicIdSchema.optional(),
     imagePosition: imagePositionSchema.optional(),
+    mobileImage: optionalImageSchema.optional(),
+    mobileImagePublicId: imagePublicIdSchema.optional(),
+    mobileImagePosition: imagePositionSchema.optional(),
     imageScale: imageScaleSchema.optional(),
     desktopWidth: displayDimensionSchema.optional(),
     desktopHeight: displayDimensionSchema.optional(),

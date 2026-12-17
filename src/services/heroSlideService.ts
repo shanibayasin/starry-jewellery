@@ -16,6 +16,11 @@ function mapHeroSlide(
     image: String(doc.image),
     imagePublicId: String(doc.imagePublicId || extractCloudinaryPublicId(String(doc.image ?? ''))),
     imagePosition: String(doc.imagePosition ?? 'center center'),
+    mobileImage: String(doc.mobileImage ?? ''),
+    mobileImagePublicId: String(
+      doc.mobileImagePublicId || extractCloudinaryPublicId(String(doc.mobileImage ?? ''))
+    ),
+    mobileImagePosition: String(doc.mobileImagePosition ?? 'center center'),
     imageScale: Number(doc.imageScale ?? 100),
     desktopWidth: Number(doc.desktopWidth ?? 1600),
     desktopHeight: Number(doc.desktopHeight ?? 900),
@@ -49,6 +54,8 @@ export async function createHeroSlide(input: HeroSlideInput): Promise<HeroSlideD
   const doc = await HeroSlideModel.create({
     ...input,
     imagePublicId: input.imagePublicId || extractCloudinaryPublicId(input.image),
+    mobileImagePublicId:
+      input.mobileImagePublicId || extractCloudinaryPublicId(input.mobileImage || ''),
     sortOrder,
   });
   return mapHeroSlide(doc);
@@ -67,6 +74,9 @@ export async function updateHeroSlide(
         ...updates,
         ...(updates.image !== undefined && updates.imagePublicId === undefined
           ? { imagePublicId: extractCloudinaryPublicId(updates.image) }
+          : {}),
+        ...(updates.mobileImage !== undefined && updates.mobileImagePublicId === undefined
+          ? { mobileImagePublicId: extractCloudinaryPublicId(updates.mobileImage) }
           : {}),
       },
     },

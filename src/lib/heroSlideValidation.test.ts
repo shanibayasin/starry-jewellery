@@ -31,6 +31,20 @@ test('legacy hero slide input receives responsive area defaults', () => {
   assert.equal(parsed.mobileHeight, 225);
 });
 
+test('hero slide input accepts an optional mobile image and allows clearing it', () => {
+  const mobileImage = 'https://res.cloudinary.com/demo/image/upload/hero-mobile.jpg';
+  const parsed = heroSlideInputSchema.parse({
+    image,
+    mobileImage,
+    mobileImagePosition: 'center top',
+  });
+  const cleared = heroSlideUpdateSchema.parse({ mobileImage: '' });
+
+  assert.equal(parsed.mobileImage, mobileImage);
+  assert.equal(parsed.mobileImagePosition, 'center top');
+  assert.equal(cleared.mobileImage, '');
+});
+
 test('hero slide APIs reject unreasonable image-area ratios', () => {
   const createResult = heroSlideInputSchema.safeParse({
     image,

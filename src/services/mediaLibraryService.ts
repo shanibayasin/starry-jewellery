@@ -41,7 +41,9 @@ export async function findCloudinaryImageReferencesForAssets(
   const [products, categories, slides, collections, cards, banners, orders] = await Promise.all([
     ProductModel.find().select('name images cloudinaryPublicIds isActive').lean(),
     CategoryModel.find().select('name image imagePublicId isActive').lean(),
-    HeroSlideModel.find().select('image imagePublicId isActive').lean(),
+    HeroSlideModel.find()
+      .select('image imagePublicId mobileImage mobileImagePublicId isActive')
+      .lean(),
     CollectionModel.find().select('name image cloudinaryPublicId isActive').lean(),
     ShaadiSeasonCardModel.find().select('title image imagePublicId isActive').lean(),
     getHomepagePromoBanners(),
@@ -71,6 +73,8 @@ export async function findCloudinaryImageReferencesForAssets(
     const publicIds = new Set([
       slide.imagePublicId,
       extractCloudinaryPublicId(slide.image ?? ''),
+      slide.mobileImagePublicId,
+      extractCloudinaryPublicId(slide.mobileImage ?? ''),
     ].filter(Boolean));
     for (const publicId of publicIds) {
       addReference(publicId, {

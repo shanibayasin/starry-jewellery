@@ -4,7 +4,10 @@ import { heroSlideUpdateSchema } from '@/lib/heroSlideValidation';
 import { requireAdmin, verifySameOriginRequest } from '@/lib/auth';
 import { CloudinaryApiError, deleteCloudinaryImage, isCloudinaryConfigured } from '@/lib/cloudinary';
 import { deleteHeroSlide, listHeroSlides, updateHeroSlide } from '@/services/heroSlideService';
-import { findCloudinaryImageReferences } from '@/services/mediaLibraryService';
+import {
+  findCloudinaryImageReferences,
+  type MediaImageReference,
+} from '@/services/mediaLibraryService';
 
 function rejectCrossOrigin(request: NextRequest): NextResponse | null {
   return verifySameOriginRequest(request)
@@ -55,8 +58,14 @@ export async function DELETE(
       return NextResponse.json({ error: 'Hero slide not found.' }, { status: 404 });
     }
 
-    const publicId = slide?.imagePublicId;
-    if (!publicId) {
+    const publicIds = [
+      ...new Set(
+        [slide?.imagePublicId, slide?.mobileImagePublicId].filter(
+          (publicId): publicId is string => Boolean(publicId)
+        )
+      ),
+    ];
+    if (publicIds.length === 0) {
       return NextResponse.json({ ok: true });
     }
     if (!isCloudinaryConfigured()) {
@@ -66,27 +75,35 @@ export async function DELETE(
       });
     }
 
-    const references = await findCloudinaryImageReferences(publicId);
-    if (references.length > 0) {
-      return NextResponse.json({ ok: true, assetRetained: true, references });
-    }
-
-    try {
-      if (await deleteCloudinaryImage(publicId)) {
-        return NextResponse.json({ ok: true, assetDeleted: true });
+    const references: MediaImageReference[] = [];
+    const cleanupWarnings: string[] = [];
+    let assetDeleted = false;
+    for (const publicId of publicIds) {
+      const sharedReferences = await findCloudinaryImageReferences(publicId);
+      if (sharedReferences.length > 0) {
+        references.push(...sharedReferences);
+        continue;
       }
-      return NextResponse.json({
-        ok: true,
-        assetCleanupWarning: 'Hero slide was removed, but Cloudinary did not confirm image deletion.',
-      });
-    } catch (error) {
-      const details =
-        error instanceof CloudinaryApiError ? ` ${error.message}` : '';
-      return NextResponse.json({
-        ok: true,
-        assetCleanupWarning: `Hero slide was removed, but its unused Cloudinary image could not be deleted.${details}`,
-      });
+
+      try {
+        if (await deleteCloudinaryImage(publicId)) {
+          assetDeleted = true;
+        } else {
+          cleanupWarnings.push('Cloudinary did not confirm image deletion.');
+        }
+      } catch (error) {
+        const details = error instanceof CloudinaryApiError ? ` ${error.message}` : '';
+        cleanupWarnings.push(`An unused Cloudinary image could not be deleted.${details}`);
+      }
     }
+    return NextResponse.json({
+      ok: true,
+      ...(references.length > 0 ? { assetRetained: true, references } : {}),
+      ...(assetDeleted ? { assetDeleted: true } : {}),
+      ...(cleanupWarnings.length > 0
+        ? { assetCleanupWarning: `Hero slide was removed, but ${cleanupWarnings.join(' ')}` }
+        : {}),
+    });
   } catch (error) {
     return handleApiError(error, 'Failed to delete hero slide.');
   }

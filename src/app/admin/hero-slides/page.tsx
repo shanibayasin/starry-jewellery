@@ -246,7 +246,7 @@ export default function AdminHeroSlidesPage() {
                   </span>
                 </div>
                 <p className="mt-2 text-[11px] text-[#8C6D5E]">
-                  Order {slide.sortOrder} · Desktop {slide.desktopWidth} × {slide.desktopHeight} · Mobile {slide.mobileWidth} × {slide.mobileHeight}
+                  Order {slide.sortOrder} · Desktop {slide.desktopWidth} × {slide.desktopHeight} · Mobile {slide.mobileWidth} × {slide.mobileHeight}{slide.mobileImage ? ' · Mobile image set' : ''}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">

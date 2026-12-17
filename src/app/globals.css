@@ -57,9 +57,37 @@
   aspect-ratio: var(--hero-mobile-ratio, 16 / 9);
 }
 
+.hero-slide-banner-image {
+  object-position: var(--hero-desktop-image-position, center center);
+}
+
+.hero-trust-bar {
+  scrollbar-width: thin;
+}
+
+@media (max-width: 639px) {
+  .hero-slide-banner-image {
+    object-position: var(--hero-mobile-image-position, var(--hero-desktop-image-position, center center));
+  }
+}
+
 @media (min-width: 640px) {
   .hero-slide-frame:not(.hero-slide-frame--desktop):not(.hero-slide-frame--mobile) {
     aspect-ratio: var(--hero-desktop-ratio, 16 / 9);
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-slide-frame {
+    aspect-ratio: auto;
+    height: clamp(500px, 130vw, 600px);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .hero-slide-frame {
+    aspect-ratio: auto;
+    height: clamp(400px, 49vw, 500px);
   }
 }
 
