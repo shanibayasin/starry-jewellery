@@ -7,9 +7,9 @@ export function StarryHero({ slides }: { slides: HeroSlide[] }) {
   const slide = slides[0];
 
   if (!slide) return null;
-  const mobileImage = slide.mobileImage || '/images/hero/bridal-hd.jpg';
-  const mobileImageWidth = slide.mobileImage ? slide.mobileWidth : 1800;
-  const mobileImageHeight = slide.mobileImage ? slide.mobileHeight : 2705;
+  const mobileImage = slide.mobileImage || slide.image;
+  const mobileImageWidth = slide.mobileImage ? slide.mobileWidth : slide.desktopWidth;
+  const mobileImageHeight = slide.mobileImage ? slide.mobileHeight : slide.desktopHeight;
 
   return (
     <section

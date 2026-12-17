@@ -80,7 +80,7 @@
 @media (max-width: 767px) {
   .hero-slide-frame {
     aspect-ratio: auto;
-    height: clamp(500px, 130vw, 600px);
+    height: clamp(440px, 112vw, 500px);
   }
 }
 
