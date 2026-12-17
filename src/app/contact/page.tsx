@@ -1,29 +1,48 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { Check, Clock, Mail, MapPin, Phone } from 'lucide-react';
+import React, { useState } from 'react';
+import { Mail, MapPin, Phone } from 'lucide-react';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
+import { INITIAL_ADMIN_SETTINGS } from '@/data/adminMockData';
 
 export default function ContactPage() {
-  const { contentPages, settings } = useStorefrontCms();
+  const { settings } = useStorefrontCms();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [city, setCity] = useState('Lahore');
-  const [subject, setSubject] = useState('Bridal Consultation');
+  const [subject, setSubject] = useState('Order or delivery question');
   const [message, setMessage] = useState('');
-  const [submitted, setSubmitted] = useState(false);
-
-  const contactPage = useMemo(
-    () => contentPages.find((p) => p.slug === 'contact-us' || p.id === 'pg-2'),
-    [contentPages]
-  );
+  const [formError, setFormError] = useState('');
+  const [mailNotice, setMailNotice] = useState('');
+  const configuredEmail =
+    settings.general.contactEmail.trim() !== INITIAL_ADMIN_SETTINGS.general.contactEmail
+      ? settings.general.contactEmail.trim()
+      : '';
+  const configuredPhone =
+    settings.general.phoneNumber.trim() !== INITIAL_ADMIN_SETTINGS.general.phoneNumber
+      ? settings.general.phoneNumber.trim()
+      : '';
+  const configuredAddress =
+    settings.general.address.trim() !== INITIAL_ADMIN_SETTINGS.general.address
+      ? settings.general.address.trim()
+      : '';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
-    setName('');
-    setEmail('');
-    setMessage('');
+    if (!configuredEmail) {
+      setFormError('A verified support email has not been configured, so this message cannot be sent yet.');
+      return;
+    }
+
+    const body = [
+      `Name: ${name}`,
+      `Email: ${email}`,
+      `Topic: ${subject}`,
+      '',
+      message,
+    ].join('\n');
+    window.location.href = `mailto:${encodeURIComponent(configuredEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    setFormError('');
+    setMailNotice('Your email app should open with this message. Confirm sending in that app to contact the team.');
   };
 
   return (
@@ -31,17 +50,13 @@ export default function ContactPage() {
       <div className="bg-[#F1DFD0]/65 border-b border-[#EAD8C6] py-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-3">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#5A2E1B]">
-            Client Concierge
+            Customer Support
           </p>
           <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-[#3B2117]">
-            {contactPage?.status === 'Published'
-              ? contactPage.title
-              : `Contact ${settings.general.storeName}`}
+            Contact {settings.general.storeName}
           </h1>
           <p className="text-sm sm:text-base text-[#7A5B4C] max-w-2xl">
-            {contactPage?.status === 'Published' && contactPage.body
-              ? contactPage.body
-              : 'Reach our specialists for bridal appointments, gift curation, or Cash on Delivery assistance anywhere in Pakistan.'}
+            Send a question about a product or order. Include your order number when it is relevant.
           </p>
         </div>
       </div>
@@ -50,48 +65,34 @@ export default function ContactPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-5 space-y-6">
             <div className="bg-[#FFFFFF] border border-[#EAD8C6] rounded-xl p-6 sm:p-8 space-y-6">
-              <h2 className="font-serif text-2xl font-semibold text-[#3B2117]">
-                Pakistan Boutiques
-              </h2>
+              <h2 className="font-serif text-2xl font-semibold text-[#3B2117]">Contact Details</h2>
 
               <div className="space-y-5 text-sm">
-                <div className="flex items-start gap-3">
-                  <MapPin className="w-4 h-4 text-[#5A2E1B] shrink-0 mt-1" />
-                  <div>
-                    <p className="font-semibold text-[#3B2117]">Lahore Flagship Boutique</p>
-                    <p className="text-[#7A5B4C]">{settings.general.address}</p>
+                {configuredAddress && (
+                  <div className="flex items-start gap-3">
+                    <MapPin className="w-4 h-4 text-[#5A2E1B] shrink-0 mt-1" />
+                    <p className="text-[#7A5B4C]">{configuredAddress}</p>
                   </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <MapPin className="w-4 h-4 text-[#5A2E1B] shrink-0 mt-1" />
-                  <div>
-                    <p className="font-semibold text-[#3B2117]">Karachi Clifton Studio</p>
-                    <p className="text-[#7A5B4C]">Plot 18, Block 4, Clifton, Karachi</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <MapPin className="w-4 h-4 text-[#5A2E1B] shrink-0 mt-1" />
-                  <div>
-                    <p className="font-semibold text-[#3B2117]">Islamabad Lounge</p>
-                    <p className="text-[#7A5B4C]">Suite 6, Jinnah Super Market, F-7 Markaz</p>
-                  </div>
-                </div>
+                )}
 
                 <div className="pt-4 border-t border-[#EAD8C6] space-y-3">
-                  <div className="flex items-center gap-3">
-                    <Phone className="w-4 h-4 text-[#5A2E1B] shrink-0" />
-                    <span className="text-[#3B2117] tabular-nums">{settings.general.phoneNumber}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Mail className="w-4 h-4 text-[#5A2E1B] shrink-0" />
-                    <span className="text-[#3B2117]">{settings.general.contactEmail}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Clock className="w-4 h-4 text-[#5A2E1B] shrink-0" />
-                    <span className="text-[#7A5B4C]">Monday – Saturday, 11:30 AM – 9:00 PM</span>
-                  </div>
+                  {configuredPhone && (
+                    <a href={`tel:${configuredPhone}`} className="flex items-center gap-3 text-[#3B2117]">
+                      <Phone className="w-4 h-4 text-[#5A2E1B] shrink-0" />
+                      <span className="tabular-nums">{configuredPhone}</span>
+                    </a>
+                  )}
+                  {configuredEmail && (
+                    <a href={`mailto:${configuredEmail}`} className="flex items-center gap-3 text-[#3B2117]">
+                      <Mail className="w-4 h-4 text-[#5A2E1B] shrink-0" />
+                      <span>{configuredEmail}</span>
+                    </a>
+                  )}
+                  {!configuredEmail && (
+                    <p className="text-[#7A5B4C]">
+                      Support contact details are awaiting store configuration.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -102,29 +103,10 @@ export default function ContactPage() {
               Send an Inquiry
             </h2>
             <p className="text-xs text-[#7A5B4C] mb-6">
-              Our client concierge responds within one business day for boutique bookings and order updates.
+              Submitting opens your email app so you can review and send the message.
             </p>
 
-            {submitted ? (
-              <div className="p-6 bg-[#F1DFD0]/70 border border-[#D8B878]/50 rounded-xl space-y-3">
-                <div className="flex items-center gap-2 text-[#3B2117] font-semibold text-sm">
-                  <Check className="w-4 h-4 text-[#5A2E1B]" />
-                  Inquiry Received
-                </div>
-                <p className="text-sm text-[#7A5B4C]">
-                  Thank you for contacting {settings.general.storeName}. A specialist will follow up
-                  shortly.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setSubmitted(false)}
-                  className="px-4 py-2 text-xs font-semibold bg-[#5A2E1B] text-[#FFF8F1] rounded-full cursor-pointer"
-                >
-                  Send Another Inquiry
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
                     <label htmlFor="contact-name" className="text-xs font-semibold text-[#171411]">
@@ -155,22 +137,6 @@ export default function ContactPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label htmlFor="contact-city" className="text-xs font-semibold text-[#171411]">
-                      Preferred Salon / City
-                    </label>
-                    <select
-                      id="contact-city"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      className="w-full h-11 px-3.5 text-sm bg-[#F8F5EF] border border-[#171411]/15 rounded-sm focus:border-[#D97706] focus:outline-none"
-                    >
-                      <option value="Lahore">Lahore Flagship</option>
-                      <option value="Karachi">Karachi Salon</option>
-                      <option value="Islamabad">Islamabad Lounge</option>
-                      <option value="Online">Nationwide Online Support</option>
-                    </select>
-                  </div>
-                  <div className="space-y-1.5">
                     <label htmlFor="contact-subject" className="text-xs font-semibold text-[#171411]">
                       Topic
                     </label>
@@ -180,10 +146,10 @@ export default function ContactPage() {
                       onChange={(e) => setSubject(e.target.value)}
                       className="w-full h-11 px-3.5 text-sm bg-[#F8F5EF] border border-[#171411]/15 rounded-sm focus:border-[#D97706] focus:outline-none"
                     >
-                      <option value="Bridal Consultation">Bridal Consultation</option>
-                      <option value="Custom Engraving">Custom Engraving &amp; Sizing</option>
-                      <option value="Order Assistance">Order &amp; Delivery Assistance</option>
-                      <option value="Corporate Gifting">Corporate &amp; Festive Gifting</option>
+                      <option value="Order or delivery question">Order or delivery question</option>
+                      <option value="Product question">Product question</option>
+                      <option value="Bridal collection question">Bridal collection question</option>
+                      <option value="Other">Other</option>
                     </select>
                   </div>
                 </div>
@@ -198,10 +164,13 @@ export default function ContactPage() {
                     required
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Share your preferred pieces, ring size, or appointment date..."
+                    placeholder="Write your question here. Include your order number if relevant."
                     className="w-full p-3.5 text-sm bg-[#F8F5EF] border border-[#171411]/15 rounded-sm focus:border-[#D97706] focus:outline-none"
                   />
                 </div>
+
+                {formError && <p role="alert" className="text-sm text-red-700">{formError}</p>}
+                {mailNotice && <p role="status" className="text-sm text-[#5A2E1B]">{mailNotice}</p>}
 
                 <button
                   type="submit"
@@ -209,8 +178,7 @@ export default function ContactPage() {
                 >
                   Send Message
                 </button>
-              </form>
-            )}
+            </form>
           </div>
         </div>
       </div>

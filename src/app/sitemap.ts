@@ -15,9 +15,16 @@ const staticPaths = [
   '/sale',
   '/categories',
   '/collections',
+  '/help',
   '/faq',
+  '/our-story',
+  '/how-to-order',
   '/shipping-returns',
   '/track-order',
+  '/privacy-policy',
+  '/terms',
+  '/jewellery-care',
+  '/bridal-guide',
 ];
 
 function sitemapEntry(path: string): MetadataRoute.Sitemap[number] {

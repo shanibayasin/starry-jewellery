@@ -1,7 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { Eye, Heart, ShoppingBag } from 'lucide-react';
+import { Eye, Heart, Plus, ShoppingBag } from 'lucide-react';
 import type { Product } from '@/types/store';
 import { formatPkr, getDiscountPercent } from '@/data/catalog';
 import { useStore } from '@/context/StoreContext';
@@ -31,9 +32,12 @@ export function ProductCard({
   const discount = getDiscountPercent(product.pricePkr, product.oldPricePkr);
   const isNewArrivalPresentation = presentation === 'newArrival';
   const isDiscoverPresentation = presentation === 'discover';
-  const secondaryImage = [...product.gallery, ...product.images].find(
-    (image) => image && image !== product.image
+  const cardImages = [...new Set([product.image, ...product.gallery, ...product.images])];
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const secondaryImage = cardImages.find(
+    (image, index) => index !== activeImageIndex
   );
+  const primaryImage = cardImages[activeImageIndex] ?? product.image;
 
   const badgeType =
     product.badge ??
@@ -71,7 +75,7 @@ export function ProductCard({
           }}
         >
           <LuxuryImage
-            src={product.image}
+            src={primaryImage}
             alt={product.name}
             objectPosition={product.imagePosition ?? 'center center'}
             className={`product-card-primary-image absolute inset-0 w-full h-full ${
@@ -89,6 +93,26 @@ export function ProductCard({
             />
           )}
         </Link>
+
+        {isNewArrivalPresentation && cardImages.length > 1 && (
+          <div
+            className="absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 sm:bottom-3"
+            aria-label={`${cardImages.length} product images`}
+          >
+            {cardImages.map((image, index) => (
+              <button
+                key={`${product.id}-image-${index}`}
+                type="button"
+                onClick={() => setActiveImageIndex(index)}
+                aria-label={`Show image ${index + 1} of ${cardImages.length} for ${product.name}`}
+                aria-pressed={activeImageIndex === index}
+                className={`h-2 w-2 rounded-full border border-white shadow-[0_1px_3px_rgba(0,0,0,0.65)] transition-colors ${
+                  activeImageIndex === index ? 'bg-[#171411]' : 'bg-transparent'
+                }`}
+              />
+            ))}
+          </div>
+        )}
 
         {/* Top-Left Status Tag (New / Hot / Sale) */}
         {showBadge && isNewArrivalPresentation && discount ? (
@@ -130,7 +154,7 @@ export function ProductCard({
         {!isDiscoverPresentation && <div
           className={`product-card-actions absolute flex items-center ${
             isNewArrivalPresentation
-              ? 'inset-x-3 bottom-3'
+              ? 'inset-x-2 bottom-2 sm:inset-x-3 sm:bottom-3'
               : 'inset-x-2.5 bottom-2.5 gap-1.5'
           }`}
         >
@@ -151,12 +175,19 @@ export function ProductCard({
             aria-label={`Add ${product.name} to cart`}
             className={`${
               isNewArrivalPresentation
-                ? 'h-14 w-full rounded-xl bg-[#241F1B]/95 text-base'
+                ? 'h-10 w-10 rounded-xl bg-[#241F1B]/95 text-base sm:h-14 sm:w-full'
                 : 'w-9 h-9 rounded-lg bg-[#5A2E1B]/95 text-sm'
             } hover:bg-[#3B2117] text-[#FFF8F1] border border-[#EAD8C6]/70 flex items-center justify-center gap-2 font-semibold shadow-sm transition-colors cursor-pointer shrink-0`}
           >
-            <ShoppingBag className="h-4 w-4 text-[#D8B878]" />
-            {isNewArrivalPresentation && <span>Add to cart</span>}
+            {isNewArrivalPresentation ? (
+              <>
+                <Plus className="h-5 w-5 text-white sm:hidden" />
+                <ShoppingBag className="hidden h-4 w-4 text-[#D8B878] sm:block" />
+                <span className="hidden sm:inline">Add to cart</span>
+              </>
+            ) : (
+              <ShoppingBag className="h-4 w-4 text-[#D8B878]" />
+            )}
           </button>
         </div>}
       </div>
@@ -169,7 +200,7 @@ export function ProductCard({
               isDiscoverPresentation
                 ? 'text-[15px] font-normal text-[#24211F] sm:text-[18px]'
                 : isNewArrivalPresentation
-                  ? 'line-clamp-2 min-h-[2.5em] text-[14px] font-medium leading-snug text-[#3B2117] sm:line-clamp-1 sm:min-h-0 sm:text-[17px] sm:leading-normal'
+                  ? 'truncate text-[14px] font-medium leading-snug text-[#3B2117] sm:text-[17px] sm:leading-normal'
                   : 'text-[14px] font-medium text-[#3B2117] sm:text-[15px]'
             } group-hover:text-[#5A2E1B] transition-colors${
               isNewArrivalPresentation ? '' : ' truncate'
@@ -181,7 +212,9 @@ export function ProductCard({
 
         <div
           className={`flex items-center flex-wrap ${
-            isNewArrivalPresentation ? 'gap-1 sm:gap-2' : 'gap-1.5 sm:gap-2'
+            isNewArrivalPresentation
+              ? 'flex-nowrap gap-1 whitespace-nowrap sm:gap-2'
+              : 'gap-1.5 sm:gap-2'
           }`}
         >
           <span className={`tabular-nums ${

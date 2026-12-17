@@ -4,43 +4,82 @@ import { createPageMetadata } from '@/lib/seo';
 
 export function generateMetadata(): Metadata {
   return createPageMetadata({
-    title: 'Shipping & Returns | starry Jewellery',
-    description: 'Review delivery information and learn how to contact starry about a return request.',
+    title: 'Shipping & Delivery Policy | Starry Jewellery',
+    description:
+      'Review current delivery guidance and the return and exchange information available for Starry Jewellery orders.',
     path: '/shipping-returns',
   });
 }
 
 export default function ShippingReturnsPage() {
   return (
-    <main className="min-h-screen bg-[#FFF8F1]">
-      <header className="border-b border-[#EAD8C6] bg-[#FDF3E7] py-12">
-        <div className="mx-auto max-w-4xl space-y-3 px-4 sm:px-6">
+    <main className="min-h-screen bg-[#FFFEFC] text-[#3B2117]">
+      <header className="border-b border-[#E8DFC9] bg-gradient-to-b from-[#F9F0E6] to-[#FFFEFC]">
+        <div className="mx-auto max-w-[1080px] px-5 pb-10 pt-7 sm:px-8 sm:pb-14 sm:pt-10">
+          <nav aria-label="Breadcrumb" className="mb-8 flex flex-wrap items-center gap-2 text-xs text-[#766C5E]">
+            <Link href="/" className="hover:text-[#5A2E1B]">Home</Link>
+            <span aria-hidden="true">/</span>
+            <Link href="/help" className="hover:text-[#5A2E1B]">Help Center</Link>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" className="font-semibold text-[#5A2E1B]">Shipping &amp; Delivery</span>
+          </nav>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#9A7138]">Customer care</p>
-          <h1 className="font-serif text-4xl font-semibold text-[#3B2117]">Shipping &amp; Returns</h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-[#7A5B4C]">
-            Order-specific delivery fees and options are shown at checkout before you place your order.
+          <h1 className="mt-3 font-serif text-4xl font-medium text-[#30231B] sm:text-5xl">
+            Shipping &amp; Delivery Policy
+          </h1>
+          <p className="mt-4 max-w-2xl text-sm leading-7 text-[#746D63] sm:text-base">
+            Review the delivery amount in your checkout summary and ask support to confirm any
+            delivery detail that is not shown for your order.
           </p>
         </div>
       </header>
-      <div className="mx-auto grid max-w-4xl gap-5 px-4 py-10 sm:px-6">
-        <section className="rounded-xl border border-[#EAD8C6] bg-white p-6">
-          <h2 className="font-serif text-2xl font-semibold text-[#3B2117]">Shipping</h2>
-          <p className="mt-3 text-sm leading-relaxed text-[#7A5B4C]">
-            Confirm your delivery address and review the shipping amount displayed at checkout.
-            Order status is available on the <Link href="/track-order" className="font-semibold underline">Track Order</Link> page
-            after signing in with the account used to place the order.
+      <div className="mx-auto max-w-[1080px] space-y-5 px-5 py-9 sm:px-8 sm:py-12">
+        <aside className="rounded-xl border border-[#D8B878]/55 bg-[#FBF4E6] px-5 py-4 text-sm leading-6 text-[#6A4D21]">
+          <strong className="font-semibold">Store configuration required: </strong>
+          Guaranteed delivery windows, delivery zones, and a complete rate table have not been
+          confirmed in the published policy. The final charge displayed in checkout is the amount
+          currently applied to your order.
+        </aside>
+
+        <section id="shipping" className="scroll-mt-24 rounded-2xl border border-[#E8DFC9] bg-white px-5 py-6 sm:px-8 sm:py-8">
+          <h2 className="font-serif text-2xl font-medium text-[#30231B] sm:text-[28px]">Shipping &amp; Delivery</h2>
+          <p className="mt-4 text-sm leading-7 text-[#665B4E] sm:text-[15px]">
+            Checkout currently asks you to choose a Pakistani city and enter a complete delivery
+            address. International destinations are not available through the current checkout
+            flow. If your city is not listed, contact support before placing an order.
           </p>
+          <p className="mt-3 text-sm leading-7 text-[#665B4E] sm:text-[15px]">
+            Review the shipping amount shown with your order total before submitting. A guaranteed
+            delivery timeline and full city-by-city rate policy are awaiting store configuration;
+            do not rely on an estimate unless it has been confirmed for your order.
+          </p>
+          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+            <Link href="/checkout" className="text-sm font-semibold text-[#80581E] underline underline-offset-4">Review checkout options →</Link>
+            <Link href="/track-order" className="text-sm font-semibold text-[#80581E] underline underline-offset-4">Track Your Order →</Link>
+            <Link href="/contact" className="text-sm font-semibold text-[#80581E] underline underline-offset-4">Ask Support →</Link>
+          </div>
         </section>
-        <section className="rounded-xl border border-[#EAD8C6] bg-white p-6">
-          <h2 className="font-serif text-2xl font-semibold text-[#3B2117]">Returns</h2>
-          <p className="mt-3 text-sm leading-relaxed text-[#7A5B4C]">
-            To ask about returning an order, contact the concierge with your order number and details
-            of the item. The team will confirm the applicable return options for that purchase.
+
+        <section id="returns" className="scroll-mt-24 rounded-2xl border border-[#E8DFC9] bg-white px-5 py-6 sm:px-8 sm:py-8">
+          <h2 className="font-serif text-2xl font-medium text-[#30231B] sm:text-[28px]">Return &amp; Exchange Policy</h2>
+          <p className="mt-4 text-sm leading-7 text-[#665B4E] sm:text-[15px]">
+            A return window, exchange eligibility rules, and customised-item terms have not been
+            configured in the published policy. Contact support with your order number and item
+            details before sending an item back; the team must confirm the available option for
+            your order.
           </p>
-          <Link href="/contact" className="mt-4 inline-block text-sm font-semibold text-[#5A2E1B] underline">
-            Contact the concierge
+          <p className="mt-3 text-sm leading-7 text-[#665B4E] sm:text-[15px]">
+            If an item appears damaged or incorrect, stop using it and contact support promptly.
+            Include clear photos of the item and packaging so the team can review your request.
+          </p>
+          <Link href="/contact" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#5A2E1B] px-5 text-sm font-semibold text-white hover:bg-[#3B2117]">
+            Contact Support
           </Link>
         </section>
+
+        <p className="text-sm text-[#746D63]">
+          More questions? Visit the <Link href="/faq" className="font-semibold text-[#80581E] underline underline-offset-4">Help Center FAQs</Link>.
+        </p>
       </div>
     </main>
   );

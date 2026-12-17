@@ -42,7 +42,9 @@ export function ProductGridSection({
       }
     >
       <div
-        className={`mx-auto px-4 sm:px-6 lg:px-8 ${
+        className={`mx-auto ${
+          variant === 'newArrivals' ? 'px-5 sm:px-6 lg:px-8' : 'px-4 sm:px-6 lg:px-8'
+        } ${
           variant !== 'default' ? 'max-w-[1920px]' : 'max-w-[1380px]'
         }`}
       >

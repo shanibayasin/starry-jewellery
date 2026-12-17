@@ -52,6 +52,7 @@ const NAV_ITEMS = [
   { label: 'Discounts & Coupons', href: '/admin/discounts', icon: Tag },
   { label: 'Sale Campaigns', href: '/admin/sale-campaign', icon: Tag },
   { label: 'Reviews', href: '/admin/reviews', icon: MessageSquare },
+  { label: 'FAQ Management', href: '/admin/faqs', icon: MessageSquare },
   { label: 'Banners & Homepage', href: '/admin/banners', icon: LayoutTemplate },
   { label: 'Hero Images', href: '/admin/hero-slides', icon: ImageIcon },
   { label: 'Media Library', href: '/admin/media', icon: ImagePlus },

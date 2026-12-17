@@ -19,9 +19,6 @@ export function CartDrawer() {
 
   if (!isCartDrawerOpen) return null;
 
-  const freeShippingThreshold = 3000;
-  const remainingForFreeShipping = Math.max(0, freeShippingThreshold - cartSubtotal);
-
   return (
     <div
       role="dialog"
@@ -41,9 +38,7 @@ export function CartDrawer() {
               Shopping Bag ({cartCount})
             </h2>
             <p className="text-xs text-[#7A5B4C] mt-0.5">
-              {remainingForFreeShipping === 0
-                ? 'Qualifies for Free Delivery across Pakistan'
-                : `Add ${formatPkr(remainingForFreeShipping)} more for Free Delivery across Pakistan`}
+              Delivery charges, if applicable, are shown at checkout.
             </p>
           </div>
           <button

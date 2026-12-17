@@ -4,8 +4,9 @@ import { createPageMetadata } from '@/lib/seo';
 
 export function generateMetadata(): Metadata {
   return createPageMetadata({
-    title: 'Our Story | starry Jewellery',
-    description: 'Discover starry’s approach to thoughtful design, heritage craft and jewellery for women and men.',
+    title: 'About Starry Jewellery',
+    description:
+      'Explore the Starry Jewellery collection and find current details for everyday, occasion, and bridal pieces.',
     path: '/about',
   });
 }

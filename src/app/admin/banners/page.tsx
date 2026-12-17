@@ -173,7 +173,7 @@ export default function AdminBannersPage() {
           onChange={(e) =>
             setDraft((prev) => ({ ...prev, announcementBarText: e.target.value }))
           }
-          placeholder="FREE DELIVERY FOR PAKISTAN ORDERS ABOVE PKR 5,000"
+          placeholder="Discover the Starry Jewellery collection"
           className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3.5 py-2.5 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
         />
       </div>

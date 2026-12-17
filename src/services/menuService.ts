@@ -46,7 +46,9 @@ function mapLink(doc: IMenuLink | (Record<string, unknown> & { _id: unknown })):
   let href = savedHref;
   if (normalizedLabel.includes('track')) {
     href = '/track-order';
-  } else if (normalizedLabel.includes('faq') || normalizedLabel.includes('how to order')) {
+  } else if (normalizedLabel.includes('how to order')) {
+    href = '/how-to-order';
+  } else if (normalizedLabel.includes('faq')) {
     href = '/faq';
   } else if (
     normalizedLabel.includes('shipping') ||

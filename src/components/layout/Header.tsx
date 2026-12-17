@@ -157,10 +157,12 @@ export function Header() {
       )
     : homeCategories;
   const menuLinks = menuData?.quickLinks ?? FALLBACK_MENU_LINKS;
+  const configuredAnnouncement = homepageConfig.announcementBarText.trim();
   const announcementMessages = [
-    homepageConfig.announcementBarText.trim() ||
-      'FREE DELIVERY FOR PAKISTAN ORDERS ABOVE PKR 5,000',
-    'WORLDWIDE SHIPPING',
+    configuredAnnouncement.toLocaleLowerCase() ===
+    'free delivery for pakistan orders above pkr 5,000'.toLocaleLowerCase()
+      ? 'Discover the Starry Jewellery collection'
+      : configuredAnnouncement || 'Discover the Starry Jewellery collection',
   ];
   const activeAnnouncementIndex = announcementIndex % announcementMessages.length;
 
@@ -395,7 +397,7 @@ export function Header() {
               href="/shipping-returns"
               className="whitespace-nowrap transition-colors hover:text-[#7A2021]"
             >
-              Delivery across Pakistan
+              Shipping information
             </Link>
             <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[#D8B878] sm:h-6" />
             <Link
@@ -430,8 +432,8 @@ export function Header() {
             href="/contact"
             className="inline-flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap font-semibold text-[#2A1D17] underline decoration-[#C8B7A6] underline-offset-4 transition-colors hover:text-[#7A2021]"
           >
-            <span className="hidden sm:inline">Store locations</span>
-            <span className="sm:hidden">Stores</span>
+            <span className="hidden sm:inline">Contact Us</span>
+            <span className="sm:hidden">Contact</span>
             <ArrowUpRight className="h-3 w-3" />
           </Link>
         </div>

@@ -4,6 +4,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { CMS_SYNC_EVENT } from '@/lib/storefrontSync';
 import { ProductGridSection } from '@/components/home/ProductGridSection';
+import { HomeFaqSection } from '@/components/home/HomeFaqSection';
 import { StarryHero } from '@/components/home/StarryHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { PromoBanners } from '@/components/home/PromoBanners';
@@ -279,6 +280,7 @@ export function HomeClient({
         ))}
       {!sectionOrder.includes('newArrivals') &&
         renderFeaturedProductsAndWeddingOccasions()}
+      <HomeFaqSection />
     </div>
   );
 }

@@ -51,11 +51,28 @@ Confirm the project link before running either command. Provisioning needs `ADMI
 commands need `MONGODB_URI` configured in Vercel Production.
 Updating or resetting an administrator increments `authVersion`, invalidating their existing sessions.
 
+## FAQ and Help Center
+
+The public Help Center is available at `/help`; the searchable FAQs are at `/faq`. Authorized
+administrators can manage FAQ categories, questions, answers, links, visibility, and ordering at
+`/admin/faqs`. Changes are saved to the MongoDB `FaqContent` document through the protected admin
+API. When no FAQ document exists, the public pages use the built-in starter content. If MongoDB is
+temporarily unreachable, public FAQs show starter content with a warning; the admin API continues
+to report the database error and does not claim that changes were saved.
+
+FAQ answers flag unverified business policies for configuration. Before publishing, an administrator
+should replace those notes only with confirmed store details. The Contact page reads the contact
+email, phone, and address from **Admin → Settings → General**; replace the demo defaults with
+verified contact information. Shipping windows, delivery zones/rates, return windows, and
+custom-item terms are explicitly marked as awaiting confirmation on `/shipping-returns` and should
+be updated in that page when the store has approved its policies.
+
 ## Footer menu defaults
 
 The storefront uses saved footer links when any exist in `MenuLink`. If none exist, it displays
 the built-in footer links. To save those links to MongoDB, run `npm run menu:seed`; the script
-skips seeding when any footer links already exist.
+skips seeding when any footer links already exist. Existing saved links can be changed in
+**Admin → Menu Management**.
 
 ## Featured products
 

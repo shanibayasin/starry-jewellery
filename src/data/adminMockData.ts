@@ -1121,7 +1121,7 @@ export const INITIAL_ADMIN_REVIEWS: AdminReview[] = [
 
 export const INITIAL_HOMEPAGE_CONFIG: AdminHomepageConfig = {
   announcementBarEnabled: true,
-  announcementBarText: 'FREE DELIVERY FOR PAKISTAN ORDERS ABOVE PKR 5,000',
+  announcementBarText: 'Discover the Starry Jewellery collection',
   promoBanners: [
     {
       id: 'promo-1',
