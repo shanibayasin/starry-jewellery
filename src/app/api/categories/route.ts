@@ -1,22 +1,31 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { handleApiError } from '@/lib/apiResponse';
-import { getAuthSession, requireAdmin } from '@/lib/auth';
+import { requireAdmin, verifySameOriginRequest } from '@/lib/auth';
 import { DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
 import { categoryInputSchema } from '@/lib/validators';
 import { createCategory, listCategories } from '@/services/categoryService';
+
+function revalidateCategoryPages() {
+  revalidatePath('/', 'page');
+  revalidatePath('/shop', 'page');
+  revalidatePath('/categories', 'page');
+  revalidatePath('/category/[slug]', 'page');
+  revalidatePath('/api/categories');
+  revalidatePath('/api/menu');
+}
 
 export async function GET(request: NextRequest) {
   try {
     const includeInactiveRequested =
       request.nextUrl.searchParams.get('includeInactive') === 'true';
-    let includeInactive = false;
     if (includeInactiveRequested) {
-      const session = await getAuthSession(request);
-      includeInactive = session?.role === 'admin';
+      const auth = await requireAdmin(request);
+      if ('response' in auth) return auth.response;
     }
 
-    const result = await listCategories({ includeInactive });
-    return NextResponse.json(result);
+    const result = await listCategories({ includeInactive: includeInactiveRequested });
+    return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     return handleApiError(err, 'Failed to load categories.');
   }
@@ -24,6 +33,9 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    if (!verifySameOriginRequest(request)) {
+      return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+    }
     const auth = await requireAdmin(request);
     if ('response' in auth) return auth.response;
 
@@ -41,6 +53,7 @@ export async function POST(request: NextRequest) {
     }
 
     const category = await createCategory(parsed.data);
+    revalidateCategoryPages();
     return NextResponse.json({ category }, { status: 201 });
   } catch (err) {
     return handleApiError(err, 'Failed to create category.');

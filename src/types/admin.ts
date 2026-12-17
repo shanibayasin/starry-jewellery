@@ -27,7 +27,7 @@ export interface AdminProduct {
   material: string;
   variations: AdminProductVariation[];
   tags: string[];
-  showOnHomepage: boolean;
+  showOnHomepage?: boolean;
   featured: boolean;
   isFeatured?: boolean;
   bestSeller: boolean;
@@ -43,13 +43,21 @@ export interface AdminCategory {
   name: string;
   slug: string;
   audience?: 'Women' | 'Men' | 'Youth' | 'Curated';
+  parentId?: string | null;
   parentCategory: string | null;
   subcategories: string[];
   description: string;
   image: string;
+  sortOrder?: number;
+  showOnHomepage?: boolean;
+  showInMenu?: boolean;
+  menuOrder?: number;
+  seoTitle?: string;
+  seoDescription?: string;
   displayOrder: number;
   isActive: boolean;
   productCount: number;
+  childCategoryCount?: number;
 }
 
 export interface AdminCollection {

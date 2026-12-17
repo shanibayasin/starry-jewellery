@@ -7,6 +7,8 @@ import { createPageMetadata } from '@/lib/seo';
 
 type RouteProps = { params: Promise<{ slug: string }> };
 
+export const dynamic = 'force-dynamic';
+
 const resolveCategory = cache((slug: string) => getCategoryBySlug(slug));
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
@@ -16,8 +18,9 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
   if (!category || category.isActive !== true) notFound();
 
   return createPageMetadata({
-    title: `${category.name} | starry Jewellery`,
-    description: category.tagline,
+    title: category.seoTitle || `${category.name} | starry Jewellery`,
+    description:
+      category.seoDescription || category.description || category.tagline,
     path: `/category/${encodeURIComponent(canonicalSlug)}`,
     image: category.image || undefined,
   });

@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
-import { CATEGORIES, formatPkr, getDiscountPercent } from '@/data/catalog';
+import { formatPkr, getDiscountPercent } from '@/data/catalog';
 import { matchesStorefrontGenderFilter } from '@/lib/catalogRules';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import type { CategoryInfo, Product } from '@/types/store';
@@ -83,8 +83,7 @@ function ShopContent() {
     setPage(1);
   }, [urlQuery, urlCategory, urlSort, urlFilter, urlDiscount, urlGender]);
 
-  const allCategories: CategoryInfo[] =
-    hydrated && activeStoreCategories.length > 0 ? activeStoreCategories : CATEGORIES;
+  const allCategories: CategoryInfo[] = activeStoreCategories;
   const categories = allCategories.filter(
     (category) =>
       selectedGender === 'all' ||

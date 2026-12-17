@@ -1,15 +1,28 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { handleApiError } from '@/lib/apiResponse';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, verifySameOriginRequest } from '@/lib/auth';
 import { DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
 import { categoryUpdateSchema } from '@/lib/validators';
 import { deleteCategory, updateCategory } from '@/services/categoryService';
+
+function revalidateCategoryPages() {
+  revalidatePath('/', 'page');
+  revalidatePath('/shop', 'page');
+  revalidatePath('/categories', 'page');
+  revalidatePath('/category/[slug]', 'page');
+  revalidatePath('/api/categories');
+  revalidatePath('/api/menu');
+}
 
 export async function PUT(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    if (!verifySameOriginRequest(request)) {
+      return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+    }
     const auth = await requireAdmin(request);
     if ('response' in auth) return auth.response;
 
@@ -32,6 +45,7 @@ export async function PUT(
       return NextResponse.json({ error: 'Category not found.' }, { status: 404 });
     }
 
+    revalidateCategoryPages();
     return NextResponse.json({ category });
   } catch (err) {
     return handleApiError(err, 'Failed to update category.');
@@ -43,6 +57,9 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    if (!verifySameOriginRequest(request)) {
+      return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+    }
     const auth = await requireAdmin(request);
     if ('response' in auth) return auth.response;
 
@@ -56,6 +73,7 @@ export async function DELETE(
       return NextResponse.json({ error: 'Category not found.' }, { status: 404 });
     }
 
+    revalidateCategoryPages();
     return NextResponse.json({ ok: true });
   } catch (err) {
     return handleApiError(err, 'Failed to delete category.');

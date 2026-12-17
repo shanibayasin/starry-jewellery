@@ -21,6 +21,7 @@ export function StarryHero({ slides }: { slides: HeroSlide[] }) {
         desktopHeight={slide.desktopHeight}
         mobileWidth={slide.mobileWidth}
         mobileHeight={slide.mobileHeight}
+        mode="banner"
         preload
       />
     </section>

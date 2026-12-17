@@ -45,12 +45,11 @@ export function HomeClient({
     return filtered.length > 0 ? filtered : publishedProducts;
   }, [hydrated, publishedProducts, products]);
 
-  const sourceCategories =
-    mongoStoreCategories.length > 0
-      ? mongoStoreCategories
-      : categorySource === 'mongodb'
-        ? categories
-        : [];
+  const sourceCategories = hydrated
+    ? mongoStoreCategories
+    : categorySource === 'mongodb'
+      ? categories
+      : [];
 
   const newArrivals = useMemo(
     () => sourceProducts.filter((product) => product.isNewArrival).slice(0, 4),
@@ -161,10 +160,9 @@ export function HomeClient({
 
   return (
     <div className="bg-[#FFF8F1] text-[#3B2117]">
-      {renderSection('categories')}
-
-      {/* 3. Large Luxury Hero Banner */}
+      {/* Keep the hero above the category grid. */}
       <StarryHero slides={initialHeroSlides} />
+      {renderSection('categories')}
 
       {/* Dynamic Admin-Ordered Homepage Sections */}
       {sectionOrder

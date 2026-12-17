@@ -2,11 +2,11 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { slugify } from '@/lib/validators';
+import { dispatchCategorySync } from '@/lib/categorySync';
 import {
   isStorefrontJewelryProduct,
 } from '@/lib/catalogRules';
 import {
-  INITIAL_ADMIN_CATEGORIES,
   INITIAL_ADMIN_COLLECTIONS,
   INITIAL_ADMIN_COUPONS,
   INITIAL_ADMIN_CUSTOMERS,
@@ -108,13 +108,21 @@ function toAdminCategory(
     name: category.name,
     slug: category.slug,
     audience: category.audience,
+    parentId: category.parentId ?? null,
     parentCategory: parentName,
     subcategories: category.subcategories ?? [],
-    description: category.tagline,
+    description: category.description ?? category.tagline,
     image: category.image,
-    displayOrder,
+    sortOrder: category.sortOrder ?? displayOrder,
+    showOnHomepage: category.showOnHomepage === true,
+    showInMenu: category.showInMenu !== false,
+    menuOrder: category.menuOrder,
+    seoTitle: category.seoTitle ?? '',
+    seoDescription: category.seoDescription ?? '',
+    displayOrder: category.sortOrder ?? displayOrder,
     isActive: category.isActive === true,
     productCount: category.productCount ?? 0,
+    childCategoryCount: category.childCategoryCount ?? 0,
   };
 }
 
@@ -190,7 +198,7 @@ interface AdminContextValue {
   addCategory: (category: Omit<AdminCategory, 'id' | 'productCount' | 'displayOrder'>) => Promise<AdminCategory>;
   updateCategory: (id: string, updates: Partial<AdminCategory>) => Promise<void>;
   deleteCategory: (id: string) => void;
-  reorderCategory: (id: string, direction: 'up' | 'down') => void;
+  reorderCategory: (id: string, direction: 'up' | 'down') => Promise<void>;
 
   collections: AdminCollection[];
   addCollection: (collection: Omit<AdminCollection, 'id' | 'displayOrder'>) => Promise<AdminCollection>;
@@ -241,7 +249,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
 
   const [products, setProducts] = useState<AdminProduct[]>(INITIAL_ADMIN_PRODUCTS);
-  const [categories, setCategories] = useState<AdminCategory[]>(INITIAL_ADMIN_CATEGORIES);
+  const [categories, setCategories] = useState<AdminCategory[]>([]);
   const [collections, setCollections] = useState<AdminCollection[]>(INITIAL_ADMIN_COLLECTIONS);
   const [orders, setOrders] = useState<AdminOrder[]>(INITIAL_ADMIN_ORDERS);
   const [customers] = useState<AdminCustomer[]>(INITIAL_ADMIN_CUSTOMERS);
@@ -361,7 +369,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     try {
       const snap = loadCmsSnapshot();
       setProducts(snap.products);
-      setCategories([...snap.categories].sort((a, b) => a.displayOrder - b.displayOrder));
+      setCategories([]);
       setCollections([...snap.collections].sort((a, b) => a.displayOrder - b.displayOrder));
       setCoupons(snap.coupons);
       setHomepageConfig(snap.homepageConfig);
@@ -724,12 +732,19 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       body: JSON.stringify({
         name: input.name,
         slug: input.slug,
-        tagline: input.description,
+        description: input.description,
         audience: input.audience ?? 'Women',
         image: input.image,
+        parentId: input.parentId ?? null,
         parentCategorySlug: input.parentCategory ? slugify(input.parentCategory) : null,
         subcategories: input.subcategories,
+        sortOrder: input.sortOrder,
+        showOnHomepage: input.showOnHomepage,
+        showInMenu: input.showInMenu,
+        menuOrder: input.menuOrder,
         isActive: input.isActive,
+        seoTitle: input.seoTitle ?? '',
+        seoDescription: input.seoDescription ?? '',
       }),
     });
     const result = await readApiResponse<{ category: CategoryInfo }>(
@@ -741,7 +756,16 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       categories.length + 1,
       categories.map((category) => ({ slug: category.slug, name: category.name }))
     );
-    setCategories((prev) => [...prev, created]);
+    setCategories((previous) =>
+      [...previous, created]
+        .sort((left, right) => (left.sortOrder ?? left.displayOrder) - (right.sortOrder ?? right.displayOrder))
+        .map((category, index) => ({
+          ...category,
+          sortOrder: index + 1,
+          displayOrder: index + 1,
+        }))
+    );
+    dispatchCategorySync();
     notify(`Category "${created.name}" added to MongoDB.`);
     return created;
   };
@@ -754,8 +778,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...(typeof updates.name === 'string' ? { name: updates.name } : {}),
         ...(typeof updates.slug === 'string' ? { slug: updates.slug } : {}),
         ...(updates.audience ? { audience: updates.audience } : {}),
-        ...(typeof updates.description === 'string' ? { tagline: updates.description } : {}),
+        ...(typeof updates.description === 'string' ? { description: updates.description } : {}),
         ...(typeof updates.image === 'string' ? { image: updates.image } : {}),
+        ...(updates.parentId !== undefined ? { parentId: updates.parentId } : {}),
         ...(typeof updates.isActive === 'boolean' ? { isActive: updates.isActive } : {}),
         ...(Array.isArray(updates.subcategories) ? { subcategories: updates.subcategories } : {}),
         ...(updates.parentCategory !== undefined
@@ -765,6 +790,16 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
                   slugify(updates.parentCategory)
                 : null,
             }
+          : {}),
+        ...(typeof updates.sortOrder === 'number' ? { sortOrder: updates.sortOrder } : {}),
+        ...(typeof updates.showOnHomepage === 'boolean'
+          ? { showOnHomepage: updates.showOnHomepage }
+          : {}),
+        ...(typeof updates.showInMenu === 'boolean' ? { showInMenu: updates.showInMenu } : {}),
+        ...(typeof updates.menuOrder === 'number' ? { menuOrder: updates.menuOrder } : {}),
+        ...(typeof updates.seoTitle === 'string' ? { seoTitle: updates.seoTitle } : {}),
+        ...(typeof updates.seoDescription === 'string'
+          ? { seoDescription: updates.seoDescription }
           : {}),
       }),
     });
@@ -780,7 +815,38 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         name: category.name,
       }))
     );
-    setCategories((prev) => prev.map((category) => (category.id === id ? updated : category)));
+    if (typeof updates.sortOrder === 'number') {
+      const ordered = [...categories].sort(
+        (left, right) =>
+          (left.sortOrder ?? left.displayOrder) -
+          (right.sortOrder ?? right.displayOrder)
+      );
+      const currentIndex = ordered.findIndex((category) => category.id === id);
+      if (currentIndex >= 0) {
+        const [target] = ordered.splice(currentIndex, 1);
+        const targetIndex = Math.max(
+          0,
+          Math.min(ordered.length, (updated.sortOrder ?? updates.sortOrder) - 1)
+        );
+        ordered.splice(targetIndex, 0, { ...target, ...updated });
+        setCategories(
+          ordered.map((category, index) => ({
+            ...category,
+            sortOrder: index + 1,
+            displayOrder: index + 1,
+          }))
+        );
+      } else {
+        setCategories((previous) =>
+          previous.map((category) => (category.id === id ? updated : category))
+        );
+      }
+    } else {
+      setCategories((previous) =>
+        previous.map((category) => (category.id === id ? updated : category))
+      );
+    }
+    dispatchCategorySync();
     notify(`Category "${updated.name}" updated in MongoDB.`);
   };
 
@@ -792,7 +858,17 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
           credentials: 'same-origin',
         });
         await readApiResponse<{ ok: boolean }>(response, 'Could not delete MongoDB category.');
+        dispatchCategorySync();
         const target = categories.find((category) => category.id === id);
+        setCategories((previous) =>
+          previous
+            .filter((category) => category.id !== id)
+            .map((category, index) => ({
+              ...category,
+              sortOrder: index + 1,
+              displayOrder: index + 1,
+            }))
+        );
         if (target) {
           const wasFeatured = isCategoryFeatured(target, homepageConfig.featuredCategoryIds);
           const featuredCategoryIds = removeFeaturedCategory(
@@ -822,12 +898,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
             }
           }
         }
-        setCategories((prev) =>
-          prev
-            .filter((category) => category.id !== id)
-            .map((category, index) => ({ ...category, displayOrder: index + 1 }))
-        );
-        notify(`Category "${target?.name ?? ''}" deleted from MongoDB.`, 'warning');
+        notify(`Category "${target?.name ?? ''}" deleted from MongoDB.`);
       } catch (error) {
         notify(
           error instanceof Error ? error.message : 'Could not delete MongoDB category.',
@@ -837,19 +908,17 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     })();
   };
 
-  const reorderCategory = (id: string, direction: 'up' | 'down') => {
-    setCategories((prev) => {
-      const sorted = [...prev].sort((a, b) => a.displayOrder - b.displayOrder);
-      const idx = sorted.findIndex((c) => c.id === id);
-      if (idx === -1) return prev;
-      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
-      if (targetIdx < 0 || targetIdx >= sorted.length) return prev;
-      const next = [...sorted];
-      const [moved] = next.splice(idx, 1);
-      next.splice(targetIdx, 0, moved);
-      return next.map((c, i) => ({ ...c, displayOrder: i + 1 }));
-    });
-    notify('Category display order updated.');
+  const reorderCategory = async (id: string, direction: 'up' | 'down') => {
+    const sorted = [...categories].sort(
+      (a, b) =>
+        (a.sortOrder ?? a.displayOrder) - (b.sortOrder ?? b.displayOrder)
+    );
+    const index = sorted.findIndex((category) => category.id === id);
+    if (index === -1) return;
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= sorted.length) return;
+    const current = sorted[index];
+    await updateCategory(current.id, { sortOrder: targetIndex + 1 });
   };
 
   const addCollection = async (

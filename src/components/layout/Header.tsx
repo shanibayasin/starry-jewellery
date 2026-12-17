@@ -16,7 +16,8 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { CATEGORIES, HOME_CATEGORY_SLUGS, PRODUCTS, formatPkr } from '@/data/catalog';
+import { PRODUCTS, formatPkr } from '@/data/catalog';
+import { CATEGORY_SYNC_EVENT } from '@/lib/categorySync';
 import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
@@ -148,9 +149,8 @@ export function Header() {
   const searchBarRef = useRef<HTMLDivElement>(null);
 
   const homeCategories = hydrated
-    ? activeStoreCategories
-    : HOME_CATEGORY_SLUGS.map((slug) => CATEGORIES.find((category) => category.slug === slug))
-        .filter((category): category is NonNullable<typeof category> => Boolean(category));
+    ? activeStoreCategories.filter((category) => category.showInMenu !== false)
+    : [];
   const menuCategories = menuData
     ? menuData.categories.filter(
         (category) => category.isActive !== false && category.showInMenu !== false
@@ -175,25 +175,35 @@ export function Header() {
   }, [homepageConfig.announcementBarEnabled, announcementMessages.length]);
 
   useEffect(() => {
-    const controller = new AbortController();
-    void fetch('/api/menu', { cache: 'no-store', signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`Menu request failed with HTTP ${response.status}.`);
-        return (await response.json()) as MenuData;
-      })
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setMenuData(data);
-          setMenuDataError(null);
-        }
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setMenuDataError(
-          error instanceof Error ? error.message : 'Could not load storefront menu.'
-        );
-      });
-    return () => controller.abort();
+    let controller = new AbortController();
+    const loadMenu = () => {
+      controller.abort();
+      controller = new AbortController();
+      void fetch('/api/menu', { cache: 'no-store', signal: controller.signal })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`Menu request failed with HTTP ${response.status}.`);
+          return (await response.json()) as MenuData;
+        })
+        .then((data) => {
+          if (!controller.signal.aborted) {
+            setMenuData(data);
+            setMenuDataError(null);
+          }
+        })
+        .catch((error: unknown) => {
+          if (controller.signal.aborted) return;
+          setMenuDataError(
+            error instanceof Error ? error.message : 'Could not load storefront menu.'
+          );
+        });
+    };
+
+    loadMenu();
+    window.addEventListener(CATEGORY_SYNC_EVENT, loadMenu);
+    return () => {
+      controller.abort();
+      window.removeEventListener(CATEGORY_SYNC_EVENT, loadMenu);
+    };
   }, []);
 
   useEffect(() => {

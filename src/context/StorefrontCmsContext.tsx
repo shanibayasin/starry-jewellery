@@ -4,7 +4,6 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import {
   CMS_STORAGE_KEY,
   CMS_SYNC_EVENT,
-  adminCategoryToCategoryInfo,
   adminCollectionToCollectionInfo,
   getDefaultCmsSnapshot,
   loadCmsSnapshot,
@@ -12,8 +11,8 @@ import {
 import {
   isStorefrontJewelryProduct,
 } from '@/lib/catalogRules';
+import { CATEGORY_SYNC_EVENT } from '@/lib/categorySync';
 import type {
-  AdminCategory,
   AdminCollection,
   AdminContentPage,
   AdminHomepageConfig,
@@ -28,8 +27,8 @@ interface StorefrontCmsContextValue {
   hydrated: boolean;
   catalogLoading: boolean;
   catalogError: string | null;
+  categoryDataLoaded: boolean;
   publishedProducts: Product[];
-  activeCategories: AdminCategory[];
   activeStoreCategories: CategoryInfo[];
   mongoStoreCategories: CategoryInfo[];
   activeCollections: AdminCollection[];
@@ -53,6 +52,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [mongoCategories, setMongoCategories] = useState<CategoryInfo[]>([]);
+  const [categoryDataLoaded, setCategoryDataLoaded] = useState(false);
   const [mongoCollections, setMongoCollections] = useState<AdminCollection[]>([]);
 
   useEffect(() => {
@@ -156,6 +156,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         } else {
           throw new Error('The live category catalog is not connected to MongoDB.');
         }
+        setCategoryDataLoaded(true);
         if (collectionData.source === 'mongodb') {
           setMongoCollections(
             collectionData.collections.map((collection) => ({
@@ -179,6 +180,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       })
       .catch((error: unknown) => {
         console.error('Failed to load MongoDB categories or collections.', error);
+        if (active) setCategoryDataLoaded(true);
       });
 
     void fetchJson<{ promoBanners: StorefrontCmsSnapshot['homepageConfig']['promoBanners'] }>(
@@ -214,40 +216,39 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       }
     };
 
+    const handleCategorySync = () => {
+      void fetchJson<CategoryListResponse>('/api/categories', 'Category catalog')
+        .then((categoryData) => {
+          if (active) {
+            setMongoCategories(
+              categoryData.source === 'mongodb' ? categoryData.categories : []
+            );
+            setCategoryDataLoaded(true);
+          }
+        })
+        .catch((error: unknown) => {
+          console.error('Failed to refresh MongoDB categories.', error);
+        });
+    };
+
     window.addEventListener(CMS_SYNC_EVENT, handleSync);
     window.addEventListener('storage', handleStorage);
+    window.addEventListener(CATEGORY_SYNC_EVENT, handleCategorySync);
     return () => {
       active = false;
       window.removeEventListener(CMS_SYNC_EVENT, handleSync);
       window.removeEventListener('storage', handleStorage);
+      window.removeEventListener(CATEGORY_SYNC_EVENT, handleCategorySync);
     };
   }, []);
 
   const value = useMemo<StorefrontCmsContextValue>(() => {
-    const activeCategories = [...snapshot.categories]
-      .filter((c) => c.isActive)
-      .sort((a, b) => a.displayOrder - b.displayOrder);
-
-    const activeStoreCategories =
-      mongoCategories.length > 0
-        ? mongoCategories.filter(
-            (category) =>
-              category.isActive === true &&
-              (category.audience === 'Women' || category.audience === 'Men')
-          )
-        : activeCategories.map((category) =>
-            adminCategoryToCategoryInfo(category, snapshot.products)
-          ).filter(
-            (category) =>
-              category.audience === 'Women' || category.audience === 'Men'
-          );
-    const mongoStoreCategories = mongoCategories
-      .filter(
-        (category) =>
-          category.isActive === true &&
-          (category.audience === 'Women' || category.audience === 'Men')
-      )
-      .sort((a, b) => (a.menuOrder ?? 0) - (b.menuOrder ?? 0));
+    const activeStoreCategories = mongoCategories.filter(
+      (category) => category.isActive === true
+    );
+    const mongoStoreCategories = [...activeStoreCategories].sort(
+      (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+    );
 
     const collectionSource =
       mongoCollections.length > 0 ? mongoCollections : snapshot.collections;
@@ -273,11 +274,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
     const publishedProducts = mongoProducts;
     const dynamicCategorySlugs = new Set(
       mongoCategories
-        .filter(
-          (category) =>
-            category.isActive === true &&
-            (category.audience === 'Women' || category.audience === 'Men')
-        )
+        .filter((category) => category.isActive === true)
         .map((category) => category.slug)
     );
     const storefrontProducts = publishedProducts.filter((product) =>
@@ -289,8 +286,8 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       hydrated,
       catalogLoading,
       catalogError,
+      categoryDataLoaded,
       publishedProducts: storefrontProducts,
-      activeCategories,
       activeStoreCategories,
       mongoStoreCategories,
       activeCollections,
@@ -304,6 +301,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
     hydrated,
     catalogLoading,
     catalogError,
+    categoryDataLoaded,
     mongoProducts,
     mongoCategories,
     mongoCollections,

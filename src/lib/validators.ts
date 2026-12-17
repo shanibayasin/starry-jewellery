@@ -105,20 +105,33 @@ export const productFeaturedUpdateSchema = z
 const categoryFields = {
   name: z.string().trim().min(2, 'Category name is required').max(80),
   slug: z.string().trim().max(100).optional(),
-  tagline: z.string().trim().min(3, 'Tagline is required').max(220),
+  description: z.string().trim().max(2000).optional(),
+  tagline: z.string().trim().max(220).optional(),
   audience: z.enum(['Women', 'Men', 'Youth', 'Curated']).optional().default('Women'),
   image: z.string().trim().optional(),
   imagePosition: z.string().trim().max(40).optional(),
+  parentId: z.string().trim().nullable().optional(),
   parentCategorySlug: z.string().trim().max(100).optional().nullable(),
   subcategories: z.array(z.string().trim().min(1).max(100)).optional().default([]),
+  sortOrder: z.coerce.number().int().min(1).max(999999).optional(),
+  showOnHomepage: z.boolean().optional().default(false),
   showInMenu: z.boolean().optional().default(true),
   menuOrder: z.coerce.number().int().min(0).max(999999).optional(),
   isActive: z.boolean().optional().default(true),
+  seoTitle: z.string().trim().max(180).optional(),
+  seoDescription: z.string().trim().max(320).optional(),
 };
 
 export const categoryInputSchema = z
   .object({ ...categoryFields, image: categoryFields.image.default('') })
   .superRefine((category, context) => {
+    if (!(category.description?.trim() || category.tagline?.trim())) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Category description is required.',
+        path: ['description'],
+      });
+    }
     if (category.isActive && !category.image.trim()) {
       context.addIssue({
         code: 'custom',
@@ -138,6 +151,13 @@ export const categoryUpdateSchema = z
   .object(categoryFields)
   .partial()
   .superRefine((category, context) => {
+    if (category.description !== undefined && category.description.length < 3) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Category description must be at least 3 characters.',
+        path: ['description'],
+      });
+    }
     if (category.image && !isSafeImageUrl(category.image)) {
       context.addIssue({
         code: 'custom',

@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import { CATEGORIES } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
 import { CategoryModel } from '@/models/Category';
 import { MenuLinkModel, type IMenuLink } from '@/models/MenuLink';
@@ -95,7 +94,6 @@ async function getMenuCategories(activeOnly: boolean): Promise<CategoryInfo[]> {
       ? {
           isActive: true,
           showInMenu: { $ne: false },
-          audience: { $in: ['Women', 'Men'] },
         }
       : {}),
   })
@@ -106,13 +104,9 @@ async function getMenuCategories(activeOnly: boolean): Promise<CategoryInfo[]> {
 
 export async function getPublicMenuData(): Promise<MenuData> {
   if (!isMongoConfigured()) {
-    const categories = CATEGORIES.filter((category) => category.isActive !== false);
     return {
       settings: DEFAULT_MENU_SETTINGS,
-      categories: categories.map((category) => ({
-        ...category,
-        showInMenu: true,
-      })),
+      categories: [],
       quickLinks: mapDefaultLinks('quick', DEFAULT_QUICK_LINKS),
       footerLinks: mapDefaultLinks('footer', DEFAULT_FOOTER_LINKS),
     };

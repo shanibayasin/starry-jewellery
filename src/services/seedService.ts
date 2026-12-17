@@ -1,4 +1,4 @@
-import { CATEGORIES, CUSTOMER_REVIEWS, PRODUCTS } from '@/data/catalog';
+import { CUSTOMER_REVIEWS, PRODUCTS } from '@/data/catalog';
 import { connectDB } from '@/lib/db';
 import { CategoryModel } from '@/models/Category';
 import { CouponModel } from '@/models/Coupon';
@@ -21,26 +21,13 @@ export async function seedCatalogToMongo(): Promise<{
   let reviewsSeeded = 0;
   let couponsSeeded = 0;
 
-  // 1. Ensure all 14 categories exist
+  // 1. Use only admin-managed categories already stored in MongoDB.
   const slugToCategory = new Map<string, { id: string; isActive: boolean }>();
-  for (const cat of CATEGORIES) {
-    let existing = await CategoryModel.findOne({ slug: cat.slug });
-    if (!existing) {
-      existing = await CategoryModel.create({
-        name: cat.name,
-        slug: cat.slug,
-        tagline: cat.tagline,
-        audience: cat.audience,
-        image: cat.image,
-        imagePosition: cat.imagePosition || 'center center',
-        parentCategorySlug: cat.parentCategory?.slug || null,
-        isActive: Boolean(cat.image.trim()),
-      });
-      categoriesSeeded++;
-    }
-    slugToCategory.set(cat.slug, {
-      id: String(existing._id),
-      isActive: existing.isActive === true,
+  const categories = await CategoryModel.find({}).select('slug isActive').lean();
+  for (const category of categories) {
+    slugToCategory.set(category.slug, {
+      id: String(category._id),
+      isActive: category.isActive === true,
     });
   }
 

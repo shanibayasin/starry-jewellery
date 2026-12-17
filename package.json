@@ -13,6 +13,8 @@
     "menu:seed": "tsx scripts/seed-menu.ts",
     "shaadi-season:seed": "tsx scripts/seed-shaadi-season.ts",
     "categories:seed-gender": "tsx scripts/seed-gender-categories.ts",
+    "categories:seed": "tsx scripts/seed-categories.ts",
+    "categories:cleanup": "tsx scripts/cleanup-unused-categories.ts",
     "audit:images": "tsx scripts/audit-images.ts",
     "photos:upload": "tsx scripts/upload-photos.ts",
     "clean": "node -e \"require('fs').rmSync('.next', { recursive: true, force: true }); require('fs').rmSync('dist', { recursive: true, force: true })\"",

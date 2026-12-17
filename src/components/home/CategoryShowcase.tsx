@@ -5,7 +5,6 @@ import { ArrowUpRight } from 'lucide-react';
 import type { CategoryInfo } from '@/types/store';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
-import { isCategoryFeatured } from '@/lib/categorySelection';
 
 interface CategoryShowcaseProps {
   categories: CategoryInfo[];
@@ -19,15 +18,18 @@ export function CategoryShowcase({ categories, categorySource }: CategoryShowcas
     return null;
   }
 
-  const mongoCategories =
-    mongoStoreCategories.length > 0
+  const categoryData =
+    hydrated
       ? mongoStoreCategories
       : categorySource === 'mongodb'
         ? categories
         : [];
-  const displayCategories = mongoCategories.filter((category) =>
-    isCategoryFeatured(category, homepageConfig.featuredCategoryIds)
-  );
+  const displayCategories = categoryData
+    .filter(
+      (category) =>
+        category.isActive === true && category.showOnHomepage === true
+    )
+    .sort((left, right) => (left.sortOrder ?? 0) - (right.sortOrder ?? 0));
 
   if (displayCategories.length === 0) return null;
 

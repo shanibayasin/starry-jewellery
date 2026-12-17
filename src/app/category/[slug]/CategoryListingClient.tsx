@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { formatPkr, getDiscountPercent, CATEGORIES as STATIC_CATS } from '@/data/catalog';
+import { formatPkr, getDiscountPercent } from '@/data/catalog';
 import { matchesStorefrontGenderFilter } from '@/lib/catalogRules';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import type { CategoryInfo, ProductType } from '@/types/store';
@@ -26,6 +26,7 @@ export default function CategoryListingClient({
     hydrated,
     catalogLoading,
     catalogError,
+    categoryDataLoaded,
     activeStoreCategories,
     publishedProducts,
   } = useStorefrontCms();
@@ -37,10 +38,9 @@ export default function CategoryListingClient({
   const [inStockOnly, setInStockOnly] = useState(false);
   const [discountedOnly, setDiscountedOnly] = useState(false);
 
-  const category =
-    categories.find((c) => c.slug === normalizedSlug || c.slug === slug) ??
-    STATIC_CATS.find((c) => c.slug === normalizedSlug || c.slug === slug) ??
-    initialCategory;
+  const category = categoryDataLoaded
+    ? categories.find((candidate) => candidate.slug === normalizedSlug || candidate.slug === slug)
+    : initialCategory;
   const requestedGender = searchParams.get('gender')?.toLowerCase();
   const selectedGender =
     requestedGender === 'men' || requestedGender === 'women'
@@ -49,23 +49,44 @@ export default function CategoryListingClient({
         ? 'men'
         : 'women';
 
+  const categorySlugs = useMemo(() => {
+    const slugs = new Set<string>();
+    const ids = new Set<string>();
+    if (category) {
+      slugs.add(category.slug);
+      if (category.id) ids.add(category.id);
+    }
+
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const candidate of categories) {
+        if (slugs.has(candidate.slug)) continue;
+        const hasParent =
+          (candidate.parentId && ids.has(candidate.parentId)) ||
+          (!candidate.parentId &&
+            candidate.parentCategorySlug &&
+            slugs.has(candidate.parentCategorySlug));
+        if (hasParent) {
+          slugs.add(candidate.slug);
+          if (candidate.id) ids.add(candidate.id);
+          changed = true;
+        }
+      }
+    }
+    return slugs;
+  }, [categories, category]);
+
   const categoryProducts = useMemo(() => {
-    const matchesCategory =
-      normalizedSlug === 'jewelry' ||
-      normalizedSlug === 'womens-jewellery' ||
-      normalizedSlug === 'mens-jewellery'
-        ? publishedProducts
-        : publishedProducts.filter(
-            (product) =>
-              product.category === normalizedSlug ||
-              product.category === slug ||
-              product.secondaryCategories?.includes(normalizedSlug) ||
-              product.secondaryCategories?.includes(slug)
-          );
+    const matchesCategory = publishedProducts.filter(
+      (product) =>
+        categorySlugs.has(product.category) ||
+        product.secondaryCategories?.some((categorySlug) => categorySlugs.has(categorySlug))
+    );
     return matchesCategory.filter((product) =>
       matchesStorefrontGenderFilter(product.gender, selectedGender)
     );
-  }, [publishedProducts, normalizedSlug, slug, selectedGender]);
+  }, [publishedProducts, categorySlugs, selectedGender]);
 
   const products = useMemo(() => {
     const filtered = categoryProducts.filter((p) => {
@@ -104,7 +125,7 @@ export default function CategoryListingClient({
     );
   };
 
-  if (!loading && !category) {
+  if (categoryDataLoaded && !category) {
     return (
       <div className="bg-[#FFF8F1] min-h-screen px-4 py-20 text-center space-y-5">
         <h1 className="font-serif text-4xl font-semibold text-[#3B2117]">Category Not Found</h1>
@@ -173,12 +194,16 @@ export default function CategoryListingClient({
           <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#3B2117]">
             {category?.name ?? 'Collection'}
           </h1>
-          {category?.tagline && (
-            <p className="text-sm sm:text-base text-[#7A5B4C] max-w-2xl">{category.tagline}</p>
+          {(category?.description || category?.tagline) && (
+            <p className="text-sm sm:text-base text-[#7A5B4C] max-w-2xl">
+              {category.description || category.tagline}
+            </p>
           )}
-          {categoryProducts.length > 0 && (
+          {!loading && category && (
             <p className="text-xs font-medium text-[#7A5B4C] tabular-nums pt-0.5">
-              {categoryProducts.length} pieces · From {formatPkr(priceMin)} to {formatPkr(priceMax)}
+              {categoryProducts.length} {categoryProducts.length === 1 ? 'piece' : 'pieces'}
+              {categoryProducts.length > 0 &&
+                ` · From ${formatPkr(priceMin)} to ${formatPkr(priceMax)}`}
             </p>
           )}
         </div>
@@ -302,22 +327,28 @@ export default function CategoryListingClient({
         ) : products.length === 0 ? (
           <div className="bg-[#FFFDF9] border border-[#EAD8C6] rounded-2xl p-10 text-center space-y-3">
             <p className="font-serif text-2xl font-semibold text-[#3B2117]">
-              No matching pieces in {category?.name}
+              {categoryProducts.length === 0
+                ? `No products in ${category?.name} yet`
+                : `No matching pieces in ${category?.name}`}
             </p>
             <p className="text-sm text-[#7A5B4C]">
-              Try resetting your type or availability filters above.
+              {categoryProducts.length === 0
+                ? 'Please check back soon for new pieces in this category.'
+                : 'Try resetting your type or availability filters above.'}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedType('all');
-                setInStockOnly(false);
-                setDiscountedOnly(false);
-              }}
-              className="px-5 py-2.5 bg-[#5A2E1B] text-[#FFF8F1] text-xs font-semibold rounded-full cursor-pointer"
-            >
-              Reset Category Filters
-            </button>
+            {categoryProducts.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedType('all');
+                  setInStockOnly(false);
+                  setDiscountedOnly(false);
+                }}
+                className="px-5 py-2.5 bg-[#5A2E1B] text-[#FFF8F1] text-xs font-semibold rounded-full cursor-pointer"
+              >
+                Reset Category Filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">

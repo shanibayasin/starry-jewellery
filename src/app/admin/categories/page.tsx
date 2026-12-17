@@ -14,15 +14,10 @@ import {
   X,
 } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
-import { ADMIN_IMAGES } from '@/data/adminMockData';
 import type { AdminCategory } from '@/types/admin';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
 import { uploadAdminImage } from '@/lib/adminImageUpload';
-
-const IMAGE_CHOICES = Object.entries(ADMIN_IMAGES).map(([label, src]) => ({
-  label,
-  src,
-}));
+import { extractCloudinaryPublicId } from '@/lib/cloudinaryImage';
 
 function slugify(value: string): string {
   return value
@@ -54,29 +49,37 @@ export default function AdminCategoriesPage() {
 
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
+  const [slugEditedManually, setSlugEditedManually] = useState(false);
   const [audience, setAudience] = useState<'Women' | 'Men' | 'Youth' | 'Curated'>('Women');
   const [parentCategory, setParentCategory] = useState('');
   const [subcategoriesText, setSubcategoriesText] = useState('');
   const [description, setDescription] = useState('');
   const [image, setImage] = useState('');
   const [isActive, setIsActive] = useState(true);
+  const [showOnHomepage, setShowOnHomepage] = useState(true);
+  const [seoTitle, setSeoTitle] = useState('');
+  const [seoDescription, setSeoDescription] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
 
   const sortedCategories = useMemo(
-    () => [...categories].sort((a, b) => a.displayOrder - b.displayOrder),
+    () =>
+      [...categories].sort(
+        (a, b) => (a.sortOrder ?? a.displayOrder) - (b.sortOrder ?? b.displayOrder)
+      ),
     [categories]
   );
   const sharedImageCategoryIds = useMemo(() => {
     const categoriesByImage = new Map<string, Set<string>>();
     for (const category of categories) {
-      const imageUrl = category.image?.trim() ?? '';
-      if (!imageUrl) continue;
-      const categoryIds = categoriesByImage.get(imageUrl) ?? new Set<string>();
+      const image = category.image?.trim() ?? '';
+      if (!image) continue;
+      const imageKey = extractCloudinaryPublicId(image) || image;
+      const categoryIds = categoriesByImage.get(imageKey) ?? new Set<string>();
       categoryIds.add(category.id);
-      categoriesByImage.set(imageUrl, categoryIds);
+      categoriesByImage.set(imageKey, categoryIds);
     }
     return new Set(
       [...categoriesByImage.values()]
@@ -101,12 +104,16 @@ export default function AdminCategoriesPage() {
     setFormError(null);
     setName('');
     setSlug('');
+    setSlugEditedManually(false);
     setAudience('Women');
     setParentCategory('');
     setSubcategoriesText('');
     setDescription('');
     setImage('');
     setIsActive(true);
+    setShowOnHomepage(true);
+    setSeoTitle('');
+    setSeoDescription('');
     setModalOpen(true);
   };
 
@@ -115,12 +122,20 @@ export default function AdminCategoriesPage() {
     setFormError(null);
     setName(cat.name);
     setSlug(cat.slug);
+    setSlugEditedManually(false);
     setAudience(cat.audience ?? 'Women');
-    setParentCategory(cat.parentCategory ?? '');
+    setParentCategory(
+      cat.parentId ??
+        categories.find((category) => category.name === cat.parentCategory)?.id ??
+        ''
+    );
     setSubcategoriesText(cat.subcategories.join(', '));
     setDescription(cat.description);
     setImage(cat.image);
     setIsActive(cat.isActive);
+    setShowOnHomepage(cat.showOnHomepage === true);
+    setSeoTitle(cat.seoTitle ?? '');
+    setSeoDescription(cat.seoDescription ?? '');
     setModalOpen(true);
   };
 
@@ -150,7 +165,14 @@ export default function AdminCategoriesPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setFormError('Category name is required.');
+      return;
+    }
+    if (description.trim().length < 3) {
+      setFormError('Category description must be at least 3 characters.');
+      return;
+    }
     if (isActive && !image.trim()) {
       setFormError('Add an image before saving an active category.');
       return;
@@ -164,11 +186,16 @@ export default function AdminCategoriesPage() {
       name: name.trim(),
       slug: slug.trim() || slugify(name),
       audience,
-      parentCategory: parentCategory.trim() || null,
+      parentId: parentCategory || null,
+      parentCategory: categories.find((category) => category.id === parentCategory)?.name ?? null,
       subcategories: subs,
       description: description.trim(),
       image,
       isActive,
+      showOnHomepage,
+      sortOrder: editing?.sortOrder ?? editing?.displayOrder,
+      seoTitle: seoTitle.trim(),
+      seoDescription: seoDescription.trim(),
     };
 
     setIsSaving(true);
@@ -251,43 +278,38 @@ export default function AdminCategoriesPage() {
                 )}
 
                 {/* Status Badge Top Left */}
-                {cat.audience === 'Women' || cat.audience === 'Men' ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!cat.isActive && !categoryHasImage(cat)) {
-                        notify('Add an image before activating this category.', 'warning');
-                        return;
-                      }
-                      void updateCategory(cat.id, { isActive: !cat.isActive }).catch((error: unknown) =>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!cat.isActive && !categoryHasImage(cat)) {
+                      notify('Add an image before activating this category.', 'warning');
+                      return;
+                    }
+                    void updateCategory(cat.id, { isActive: !cat.isActive }).catch(
+                      (error: unknown) =>
                         notify(
                           error instanceof Error ? error.message : 'Could not update category.',
                           'warning'
                         )
-                      );
-                    }}
-                    title="Toggle category visibility on storefront"
-                    className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow cursor-pointer ${
-                      cat.isActive
-                        ? 'bg-[#E5F4EA] text-[#1E6B3A]'
-                        : 'bg-[#FDE9E7] text-[#A83227]'
-                    }`}
-                  >
-                    {cat.isActive ? (
-                      <>
-                        <Eye className="h-2.5 w-2.5" /> Active
-                      </>
-                    ) : (
-                      <>
-                        <EyeOff className="h-2.5 w-2.5" /> Hidden
-                      </>
-                    )}
-                  </button>
-                ) : (
-                  <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-[#FDE9E7] px-2 py-0.5 text-[10px] font-bold text-[#A83227] shadow">
-                    <EyeOff className="h-2.5 w-2.5" /> Hidden unrelated
-                  </span>
-                )}
+                    );
+                  }}
+                  title="Toggle category visibility on storefront"
+                  className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold shadow cursor-pointer ${
+                    cat.isActive
+                      ? 'bg-[#E5F4EA] text-[#1E6B3A]'
+                      : 'bg-[#FDE9E7] text-[#A83227]'
+                  }`}
+                >
+                  {cat.isActive ? (
+                    <>
+                      <Eye className="h-2.5 w-2.5" /> Active
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff className="h-2.5 w-2.5" /> Hidden
+                    </>
+                  )}
+                </button>
 
                 {(!categoryHasImage(cat) || sharedImageCategoryIds.has(cat.id)) && (
                   <span className="absolute bottom-2 left-2 rounded-full bg-[#FFF1D6] px-2 py-1 text-[10px] font-bold text-[#805500] shadow">
@@ -310,7 +332,7 @@ export default function AdminCategoriesPage() {
                     onClick={() =>
                       openConfirm({
                         title: 'Delete Category',
-                        message: `Remove "${cat.name}" from store categories?`,
+                        message: `Delete "${cat.name}"? Any inactive products assigned to it will also be deleted. Active products or child categories must be reassigned or removed first.`,
                         confirmLabel: 'Delete Category',
                         onConfirm: () => deleteCategory(cat.id),
                       })
@@ -332,20 +354,82 @@ export default function AdminCategoriesPage() {
                     </p>
                   )}
                   <p className="mt-1 text-[11px] text-[#7A5B4C] tabular-nums">
-                    {cat.subcategories.length} subcategories
+                    {cat.productCount} products · {cat.childCategoryCount ?? cat.subcategories.length} subcategories
                   </p>
+                  <label className="mt-2 inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#7A5B4C]">
+                    <input
+                      type="checkbox"
+                      checked={cat.showOnHomepage}
+                      onChange={(event) =>
+                        void updateCategory(cat.id, {
+                          showOnHomepage: event.currentTarget.checked,
+                        }).catch((error: unknown) =>
+                          notify(
+                            error instanceof Error
+                              ? error.message
+                              : 'Could not update homepage visibility.',
+                            'warning'
+                          )
+                        )
+                      }
+                      className="h-3.5 w-3.5 accent-[#5A2E1B]"
+                    />
+                    Show on homepage
+                  </label>
                 </div>
 
                 {/* Display Order Controls */}
                 <div className="mt-3 flex items-center justify-between border-t border-[#EAE0D5] pt-2">
-                  <span className="text-[10px] font-semibold text-[#8C6D5E] tabular-nums">
-                    Order #{cat.displayOrder}
-                  </span>
+                  <label className="flex items-center gap-1 text-[10px] font-semibold text-[#8C6D5E]">
+                    Order
+                    <input
+                      type="number"
+                      min={1}
+                      step={1}
+                      defaultValue={cat.sortOrder ?? cat.displayOrder}
+                      aria-label={`Sort order for ${cat.name}`}
+                      onBlur={(event) => {
+                        const input = event.currentTarget;
+                        const nextOrder = Number(input.value);
+                        const currentOrder = cat.sortOrder ?? cat.displayOrder;
+                        if (
+                          !Number.isInteger(nextOrder) ||
+                          nextOrder < 1 ||
+                          nextOrder === currentOrder
+                        ) {
+                          input.value = String(currentOrder);
+                          if (nextOrder !== currentOrder) {
+                            notify('Enter a positive whole number for category order.', 'warning');
+                          }
+                          return;
+                        }
+                        void updateCategory(cat.id, { sortOrder: nextOrder }).catch(
+                          (error: unknown) => {
+                            input.value = String(currentOrder);
+                            notify(
+                              error instanceof Error
+                                ? error.message
+                                : 'Could not update category order.',
+                              'warning'
+                            );
+                          }
+                        );
+                      }}
+                      className="w-14 rounded-md border border-[#E4D5C7] bg-white px-1 py-1 text-center text-[10px] tabular-nums text-[#3B2117]"
+                    />
+                  </label>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       disabled={idx === 0}
-                      onClick={() => reorderCategory(cat.id, 'up')}
+                      onClick={() =>
+                        void reorderCategory(cat.id, 'up').catch((error: unknown) =>
+                          notify(
+                            error instanceof Error ? error.message : 'Could not reorder categories.',
+                            'warning'
+                          )
+                        )
+                      }
                       aria-label={`Move ${cat.name} up`}
                       className="rounded-md border border-[#E4D5C7] bg-white p-1 text-[#3B2117] disabled:opacity-35 hover:bg-[#5A2E1B] hover:text-white cursor-pointer"
                     >
@@ -354,7 +438,14 @@ export default function AdminCategoriesPage() {
                     <button
                       type="button"
                       disabled={idx === filtered.length - 1}
-                      onClick={() => reorderCategory(cat.id, 'down')}
+                      onClick={() =>
+                        void reorderCategory(cat.id, 'down').catch((error: unknown) =>
+                          notify(
+                            error instanceof Error ? error.message : 'Could not reorder categories.',
+                            'warning'
+                          )
+                        )
+                      }
                       aria-label={`Move ${cat.name} down`}
                       className="rounded-md border border-[#E4D5C7] bg-white p-1 text-[#3B2117] disabled:opacity-35 hover:bg-[#5A2E1B] hover:text-white cursor-pointer"
                     >
@@ -403,7 +494,7 @@ export default function AdminCategoriesPage() {
                     value={name}
                     onChange={(e) => {
                       setName(e.target.value);
-                      if (!editing) setSlug(slugify(e.target.value));
+                      if (!slugEditedManually) setSlug(slugify(e.target.value));
                     }}
                     placeholder="Bridal Jewellery"
                     className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
@@ -417,7 +508,10 @@ export default function AdminCategoriesPage() {
                     type="text"
                     required
                     value={slug}
-                    onChange={(e) => setSlug(e.target.value)}
+                    onChange={(e) => {
+                      setSlug(e.target.value);
+                      setSlugEditedManually(true);
+                    }}
                     placeholder="bridal-jewellery"
                     className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
                   />
@@ -455,7 +549,7 @@ export default function AdminCategoriesPage() {
                   {categories
                     .filter((c) => c.id !== editing?.id)
                     .map((c) => (
-                      <option key={c.id} value={c.name}>
+                      <option key={c.id} value={c.id}>
                         {c.name}
                       </option>
                     ))}
@@ -502,6 +596,45 @@ export default function AdminCategoriesPage() {
                 />
               </label>
 
+              <label className="flex items-center justify-between rounded-xl border border-[#F0E5D9] bg-[#FAF7F3] px-3.5 py-2.5 cursor-pointer">
+                <span className="text-xs font-semibold text-[#3B2117]">
+                  Show Category on Homepage
+                </span>
+                <input
+                  type="checkbox"
+                  checked={showOnHomepage}
+                  onChange={(e) => setShowOnHomepage(e.target.checked)}
+                  className="h-4 w-4 accent-[#5A2E1B]"
+                />
+              </label>
+
+              <div className="grid grid-cols-1 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                    SEO Title
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={180}
+                    value={seoTitle}
+                    onChange={(event) => setSeoTitle(event.target.value)}
+                    className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#3B2117] mb-1">
+                    SEO Description
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={320}
+                    value={seoDescription}
+                    onChange={(event) => setSeoDescription(event.target.value)}
+                    className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-xs text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-semibold text-[#3B2117]">Category Image</label>
@@ -532,28 +665,6 @@ export default function AdminCategoriesPage() {
                       </span>
                     )}
                   </div>
-                  {IMAGE_CHOICES.map((item) => (
-                    <button
-                      key={item.label}
-                      type="button"
-                      onClick={() => {
-                        setImage(item.src);
-                        setFormError(null);
-                      }}
-                      className={`h-12 w-12 overflow-hidden rounded-xl border-2 cursor-pointer ${
-                        image === item.src
-                          ? 'border-[#5A2E1B] ring-2 ring-[#D8B878]'
-                          : 'border-[#EAE0D5] opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      <img
-                        src={item.src}
-                        alt={item.label}
-                        referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover"
-                      />
-                    </button>
-                  ))}
                 </div>
               </div>
 
@@ -567,7 +678,7 @@ export default function AdminCategoriesPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={isSaving}
+                  disabled={isSaving || isUploadingImage}
                   className="rounded-xl bg-[#5A2E1B] px-5 py-2 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214] disabled:cursor-wait disabled:opacity-70"
                 >
                   {isSaving

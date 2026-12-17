@@ -40,14 +40,18 @@ export interface CategoryInfo {
   id?: string;
   slug: CategorySlug;
   name: string;
+  description?: string;
   tagline: string;
   audience: 'Women' | 'Men' | 'Youth' | 'Curated';
+  parentId?: string | null;
   parentCategory?: {
     slug: CategorySlug;
     name: string;
   };
   parentCategorySlug?: string | null;
   subcategories?: string[];
+  sortOrder?: number;
+  showOnHomepage?: boolean;
   showInMenu?: boolean;
   menuOrder?: number;
   image: string;
@@ -55,6 +59,9 @@ export interface CategoryInfo {
   imagePosition?: string;
   isActive?: boolean;
   productCount?: number;
+  childCategoryCount?: number;
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export interface CollectionInfo {
