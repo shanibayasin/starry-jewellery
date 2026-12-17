@@ -42,10 +42,11 @@ export function HeroSlideImageFrame({
       : mode === 'mobile'
         ? ' hero-slide-frame--mobile'
         : '';
+  const radiusClass = mode === 'banner' ? 'rounded-sm' : 'rounded-[20px]';
 
   return (
     <div
-      className={`hero-slide-frame${modeClass} relative w-full overflow-hidden rounded-[20px] bg-[#F1DFD0]`}
+      className={`hero-slide-frame${modeClass} relative w-full overflow-hidden ${radiusClass} bg-[#F1DFD0]`}
       style={frameStyle}
     >
       <Image
