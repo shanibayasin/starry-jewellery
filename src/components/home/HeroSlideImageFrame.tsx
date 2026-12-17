@@ -34,10 +34,10 @@ export function HeroSlideImageFrame({
   const frameStyle: HeroFrameStyle = {
     '--hero-mobile-ratio': `${mobileWidth} / ${mobileHeight}`,
     '--hero-desktop-ratio':
-      mode === 'banner' ? '2.35 / 1' : `${desktopWidth} / ${desktopHeight}`,
+      mode === 'banner' ? '2.28 / 1' : `${desktopWidth} / ${desktopHeight}`,
   };
   const modeClass =
-    mode === 'desktop' || mode === 'banner'
+    mode === 'desktop'
       ? ' hero-slide-frame--desktop'
       : mode === 'mobile'
         ? ' hero-slide-frame--mobile'
@@ -56,7 +56,7 @@ export function HeroSlideImageFrame({
         sizes="(max-width: 639px) calc(100vw - 36px), (max-width: 1023px) calc(100vw - 40px), calc(100vw - 40px)"
         quality={100}
         preload={preload}
-        className={mode === 'banner' ? 'object-cover' : 'object-contain'}
+        className={mode === 'banner' ? 'object-contain sm:object-cover' : 'object-contain'}
         style={{ objectPosition: imagePosition }}
       />
     </div>

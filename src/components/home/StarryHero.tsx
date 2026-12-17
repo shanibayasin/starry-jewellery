@@ -8,11 +8,12 @@ export function StarryHero({ slides }: { slides: HeroSlide[] }) {
   const slide = slides[0];
 
   if (!slide) return null;
+  const isReferenceBackground = slide.image === '/images/home/hero-necklace-background.png';
 
   return (
     <section
       aria-label="Starry Jewellery"
-      className="relative w-full bg-[#F7F5F0] px-4 pb-3 pt-0 sm:px-5 sm:pb-4 sm:pt-0"
+      className="relative w-full bg-white px-1.5 pb-3 pt-0 sm:px-1.5 sm:pb-4 sm:pt-0"
     >
       <div className="relative overflow-hidden rounded-sm">
         <HeroSlideImageFrame
@@ -21,8 +22,8 @@ export function StarryHero({ slides }: { slides: HeroSlide[] }) {
           imagePosition={slide.imagePosition}
           desktopWidth={slide.desktopWidth}
           desktopHeight={slide.desktopHeight}
-          mobileWidth={slide.mobileWidth}
-          mobileHeight={slide.mobileHeight}
+          mobileWidth={isReferenceBackground ? slide.desktopWidth : slide.mobileWidth}
+          mobileHeight={isReferenceBackground ? slide.desktopHeight : slide.mobileHeight}
           mode="banner"
           preload
         />
@@ -43,7 +44,7 @@ export function StarryHero({ slides }: { slides: HeroSlide[] }) {
 
       <div
         aria-label="Store benefits"
-        className="mt-1.5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] grid-rows-2 items-center gap-x-2 gap-y-2 bg-[#F7F5F0] px-3 py-3 text-center text-[#171513] md:flex md:justify-between md:gap-3 md:px-5"
+        className="hero-trust-bar mt-1.5 flex w-full items-center gap-3 overflow-x-auto whitespace-nowrap bg-[#F7F5F0] px-3 py-2 text-[#171513] sm:justify-between sm:gap-3 sm:px-5 sm:py-2.5"
       >
         {[
           'Ethically Sourced Materials',
@@ -52,30 +53,11 @@ export function StarryHero({ slides }: { slides: HeroSlide[] }) {
           'Easy Returns & Lifetime Care',
         ].map((benefit, index) => (
           <Fragment key={benefit}>
-            <span
-              className={`font-serif text-[11px] font-normal leading-tight md:flex-1 sm:text-[13px] ${
-                index === 0
-                  ? 'col-start-1 row-start-1'
-                  : index === 1
-                    ? 'col-start-3 row-start-1'
-                    : index === 2
-                      ? 'col-start-1 row-start-2'
-                      : 'col-start-3 row-start-2'
-              }`}
-            >
+            <span className="shrink-0 font-sans text-[10px] font-normal leading-none sm:text-[13px]">
               {benefit}
             </span>
             {index < 3 && (
-              <span
-                aria-hidden="true"
-                className={`font-serif text-[9px] font-normal leading-none ${
-                  index === 1
-                    ? 'hidden md:inline-flex'
-                    : index === 0
-                      ? 'col-start-2 row-start-1'
-                      : 'col-start-2 row-start-2'
-                }`}
-              >
+              <span aria-hidden="true" className="shrink-0 font-sans text-[8px] leading-none sm:text-[9px]">
                 ★
               </span>
             )}
