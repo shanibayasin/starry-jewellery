@@ -24,6 +24,7 @@ export default function AdminBannersPage() {
     openConfirm,
   } = useAdmin();
   const [draft, setDraft] = useState<AdminHomepageConfig>(homepageConfig);
+  const [uploadingBanner, setUploadingBanner] = useState<number | null>(null);
 
   useEffect(() => {
     setDraft(homepageConfig);
@@ -45,15 +46,36 @@ export default function AdminBannersPage() {
   const handleBannerImageFile = (e: React.ChangeEvent<HTMLInputElement>, idx: number) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        updatePromo(idx, 'image', reader.result);
-        notify('Banner image updated in draft. Click Save Changes to publish.');
-      }
-    };
-    reader.readAsDataURL(file);
     e.target.value = '';
+    setUploadingBanner(idx);
+    void (async () => {
+      try {
+        const formData = new FormData();
+        formData.set('file', file);
+        const response = await fetch('/api/upload', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: formData,
+        });
+        const result = (await response.json().catch(() => ({}))) as {
+          url?: string;
+          publicId?: string;
+          error?: string;
+        };
+        if (!response.ok || !result.url || !result.publicId) {
+          throw new Error(result.error || 'Could not upload the banner image.');
+        }
+        updatePromo(idx, 'image', result.url);
+        notify('Banner image uploaded to Cloudinary. Click Save Changes to publish.');
+      } catch (error) {
+        notify(
+          error instanceof Error ? error.message : 'Could not upload the banner image.',
+          'warning'
+        );
+      } finally {
+        setUploadingBanner(null);
+      }
+    })();
   };
 
   const toggleFeaturedCategory = (catId: string) => {
@@ -174,10 +196,11 @@ export default function AdminBannersPage() {
                 />
                 <label className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-center gap-1 rounded-lg bg-[#3B2117]/85 py-1 text-[10px] font-semibold text-[#FFF8F1] cursor-pointer hover:bg-[#5A2E1B]">
                   <UploadCloud className="h-3 w-3" />
-                  <span>Upload</span>
+                  <span>{uploadingBanner === idx ? 'Uploading…' : 'Upload'}</span>
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    disabled={uploadingBanner !== null}
                     onChange={(e) => handleBannerImageFile(e, idx)}
                     className="sr-only"
                   />

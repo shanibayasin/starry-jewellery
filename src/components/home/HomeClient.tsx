@@ -1,11 +1,9 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { CMS_SYNC_EVENT } from '@/lib/storefrontSync';
-import { ProductCard } from '@/components/product/ProductCard';
+import { ProductGridSection } from '@/components/home/ProductGridSection';
 import { StarryHero } from '@/components/home/StarryHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { PromoBanners } from '@/components/home/PromoBanners';
@@ -177,41 +175,15 @@ export function HomeClient({
       case 'newArrivals':
         if (hydrated && !homepageConfig.showNewArrivals) return null;
         return (
-          <section
+          <ProductGridSection
             key="newArrivals"
             id="new-arrivals"
-            aria-labelledby="new-arrivals-heading"
-            className="py-8 lg:py-10"
-          >
-            <div className="mx-auto w-full px-5">
-              <div className="relative mb-6 flex items-center justify-between">
-                <h2
-                  id="new-arrivals-heading"
-                  className="font-serif text-[30px] font-normal text-[#3B2117] sm:text-[38px]"
-                >
-                  {homepageConfig.newArrivalsTitle || 'New Arrivals'}
-                </h2>
-                <Link
-                  href="/shop?filter=new"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#5A2E1B] transition-colors hover:text-[#3B2117] sm:text-sm"
-                >
-                  <span>View All</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-5">
-                {newArrivals.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    showBadge
-                    presentation="newArrival"
-                  />
-                ))}
-              </div>
-            </div>
-          </section>
+            heading={homepageConfig.newArrivalsTitle || 'New Arrivals'}
+            viewAllHref="/shop?filter=new"
+            products={newArrivals}
+            showBadge
+            presentation="newArrival"
+          />
         );
 
       case 'promoBanners':
@@ -220,44 +192,14 @@ export function HomeClient({
       case 'bestSellers':
         if (hydrated && !homepageConfig.showBestSellers) return null;
         return (
-          <section
+          <ProductGridSection
             key="bestSellers"
             id="best-sellers"
-            aria-labelledby="best-sellers-heading"
-            className="py-8 lg:py-10"
-          >
-            <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="relative flex items-center justify-center gap-4 sm:gap-6 mb-6">
-                <span
-                  className="hidden sm:block h-[1px] flex-1 max-w-[180px] bg-[#DEC5AD]"
-                  aria-hidden="true"
-                />
-                <h2
-                  id="best-sellers-heading"
-                  className="font-serif text-[26px] sm:text-[32px] font-semibold text-[#3B2117] text-center whitespace-nowrap"
-                >
-                  {homepageConfig.bestSellersTitle || 'Best Sellers'}
-                </h2>
-                <span
-                  className="hidden sm:block h-[1px] flex-1 max-w-[180px] bg-[#DEC5AD]"
-                  aria-hidden="true"
-                />
-                <Link
-                  href="/shop?sort=popular"
-                  className="sm:absolute sm:right-0 inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[#5A2E1B] hover:text-[#3B2117] transition-colors whitespace-nowrap"
-                >
-                  <span>View All</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
-                {bestSellers.map((product) => (
-                  <ProductCard key={product.id} product={product} showBadge={false} />
-                ))}
-              </div>
-            </div>
-          </section>
+            heading={homepageConfig.bestSellersTitle || 'Best Sellers'}
+            viewAllHref="/shop?sort=popular"
+            products={bestSellers}
+            showBadge={false}
+          />
         );
 
       case 'testimonials':
@@ -268,31 +210,15 @@ export function HomeClient({
     }
   };
 
-  const renderFeaturedProducts = () => (
-    <section
-      key="featuredProducts"
-      aria-labelledby="featured-spotlight-heading"
-      className="py-8 lg:py-10"
-    >
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative flex items-center justify-center mb-6">
-          <h2
-            id="featured-spotlight-heading"
-            className="font-serif text-[26px] sm:text-[32px] font-semibold text-[#3B2117] text-center"
-          >
-            {homepageConfig.featuredProductsTitle &&
-            homepageConfig.featuredProductsTitle !== 'Featured Products'
-              ? homepageConfig.featuredProductsTitle
-              : 'Featured Treasures'}
-          </h2>
-          <Link
-            href="/featured-products"
-            className="absolute right-0 inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-[#5A2E1B] hover:text-[#3B2117] transition-colors whitespace-nowrap"
-          >
-            <span>View All</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
+  const renderFeaturedProducts = () => {
+    const heading =
+      homepageConfig.featuredProductsTitle &&
+      homepageConfig.featuredProductsTitle !== 'Featured Products'
+        ? homepageConfig.featuredProductsTitle
+        : 'Featured Treasures';
+
+    return (
+      <div key="featuredProducts">
         {featuredLoading ? (
           <p className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#7A5B4C]">
             Loading featured products…
@@ -305,23 +231,21 @@ export function HomeClient({
             Featured products could not be loaded. {featuredError}
           </p>
         ) : featuredHomepageProducts.length > 0 ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {featuredHomepageProducts.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                showBadge
-              />
-            ))}
-          </div>
+          <ProductGridSection
+            id="featured-spotlight"
+            heading={heading}
+            viewAllHref="/featured-products"
+            products={featuredHomepageProducts}
+            showBadge
+          />
         ) : (
           <p className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#7A5B4C]">
             Our featured collection is being curated. Please check back soon.
           </p>
         )}
       </div>
-    </section>
-  );
+    );
+  };
 
   const renderFeaturedProductsAndWeddingOccasions = () => (
     <>

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { extractCloudinaryPublicId } from '@/lib/cloudinaryImage';
 import { COLLECTIONS as STATIC_COLLECTIONS } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
 import { normalizeJewellerySpelling, normalizeStarryBrand } from '@/lib/brand';
@@ -34,7 +35,9 @@ function mapCollection(doc: ICollection | (Record<string, unknown> & { _id: unkn
     subtitle: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.subtitle || ''))),
     description: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.description || ''))),
     image: normalizeStarryBrand(String(doc.image || '')),
-    cloudinaryPublicId: String(doc.cloudinaryPublicId || ''),
+    cloudinaryPublicId: String(
+      doc.cloudinaryPublicId || extractCloudinaryPublicId(String(doc.image || ''))
+    ),
     productIds: rawProductIds.map(String),
     displayOrder: Number(doc.displayOrder ?? 100),
     isActive: doc.isActive !== false,
@@ -176,7 +179,7 @@ export async function createCollection(input: {
     subtitle: input.subtitle || '',
     description: input.description || '',
     image: input.image,
-    cloudinaryPublicId: input.cloudinaryPublicId || '',
+    cloudinaryPublicId: input.cloudinaryPublicId || extractCloudinaryPublicId(input.image),
     productIds,
     displayOrder: input.displayOrder ?? displayOrder,
     isActive: input.isActive ?? true,
@@ -205,6 +208,9 @@ export async function updateCollection(
     'isWeddingOccasion',
   ]) {
     if (input[key] !== undefined) updates[key] = input[key];
+  }
+  if (typeof input.image === 'string' && input.cloudinaryPublicId === undefined) {
+    updates.cloudinaryPublicId = extractCloudinaryPublicId(input.image);
   }
   if (typeof input.slug === 'string' && input.slug.trim()) {
     const slug = slugify(input.slug);

@@ -51,6 +51,7 @@ export interface CategoryInfo {
   showInMenu?: boolean;
   menuOrder?: number;
   image: string;
+  imagePublicId?: string;
   imagePosition?: string;
   isActive?: boolean;
   productCount?: number;

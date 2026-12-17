@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { extractCloudinaryPublicId } from '@/lib/cloudinaryImage';
 import { CATEGORIES, PRODUCTS, getDiscountPercent } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
 import { normalizeJewellerySpelling, normalizeStarryBrand } from '@/lib/brand';
@@ -137,9 +138,12 @@ export function mapProductDoc(
     subcategory: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.subcategory || ''))),
     colors: Array.isArray(doc.colors) ? doc.colors.map(String) : [],
     occasions: Array.isArray(doc.occasions) ? doc.occasions.map(String) : [],
-    cloudinaryPublicIds: Array.isArray(doc.cloudinaryPublicIds)
-      ? doc.cloudinaryPublicIds.map(String)
-      : [],
+    cloudinaryPublicIds: [
+      ...new Set([
+        ...(Array.isArray(doc.cloudinaryPublicIds) ? doc.cloudinaryPublicIds.map(String) : []),
+        ...rawImages.map(extractCloudinaryPublicId).filter(Boolean),
+      ]),
+    ],
     collection: String(doc.collectionSlug || 'everyday-fine-gold'),
     audience: inferAudienceFromGender(gender, categorySlug),
     gender,
@@ -693,7 +697,9 @@ export async function createProduct(input: {
     subcategory: input.subcategory || '',
     colors: input.colors?.length ? input.colors : [],
     occasions: input.occasions?.length ? input.occasions : [],
-    cloudinaryPublicIds: input.cloudinaryPublicIds?.length ? input.cloudinaryPublicIds : [],
+    cloudinaryPublicIds: input.cloudinaryPublicIds?.length
+      ? input.cloudinaryPublicIds
+      : input.images.map(extractCloudinaryPublicId).filter(Boolean),
     collectionSlug:
       input.collectionSlug ||
       (input.productType === 'Polki & Kundan'
@@ -826,6 +832,11 @@ export async function updateProduct(
   for (const key of allowedFields) {
     if (input[key] !== undefined) {
       updates[key] = input[key];
+    }
+    if (Array.isArray(input.images) && input.cloudinaryPublicIds === undefined) {
+      updates.cloudinaryPublicIds = input.images
+        .map(extractCloudinaryPublicId)
+        .filter(Boolean);
     }
   }
 

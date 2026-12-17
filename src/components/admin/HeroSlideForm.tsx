@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
+import { HeroSlideImageFrame } from '@/components/home/HeroSlideImageFrame';
 import type { HeroSlide } from '@/types/heroSlide';
 import type { HeroSlideInput } from '@/services/heroSlideService';
 
@@ -21,8 +21,21 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
   const [imagePublicId, setImagePublicId] = useState(slide?.imagePublicId ?? '');
   const [imagePosition, setImagePosition] = useState(slide?.imagePosition ?? 'center center');
   const [imageScale, setImageScale] = useState(String(slide?.imageScale ?? 100));
+  const [desktopWidth, setDesktopWidth] = useState(String(slide?.desktopWidth ?? 1600));
+  const [desktopHeight, setDesktopHeight] = useState(String(slide?.desktopHeight ?? 900));
+  const [mobileWidth, setMobileWidth] = useState(String(slide?.mobileWidth ?? 400));
+  const [mobileHeight, setMobileHeight] = useState(String(slide?.mobileHeight ?? 225));
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const previewSize = (value: string, fallback: number) => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 100 && parsed <= 8192 ? parsed : fallback;
+  };
+  const previewDesktopWidth = previewSize(desktopWidth, 1600);
+  const previewDesktopHeight = previewSize(desktopHeight, 900);
+  const previewMobileWidth = previewSize(mobileWidth, 400);
+  const previewMobileHeight = previewSize(mobileHeight, 225);
 
   const uploadImage = async (file: File) => {
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type)) {
@@ -64,14 +77,32 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
-    const parsedScale = Number(imageScale);
-    if (!Number.isInteger(parsedScale) || parsedScale < 100 || parsedScale > 150) {
-      setError('Image size must be between 100% and 150%.');
-      return;
-    }
     if (!image.trim()) {
       setError('Choose or upload an image before saving.');
       return;
+    }
+
+    const areas = [
+      { label: 'Desktop', width: Number(desktopWidth), height: Number(desktopHeight) },
+      { label: 'Mobile', width: Number(mobileWidth), height: Number(mobileHeight) },
+    ];
+    for (const area of areas) {
+      if (
+        !Number.isInteger(area.width) ||
+        !Number.isInteger(area.height) ||
+        area.width < 100 ||
+        area.height < 100 ||
+        area.width > 8192 ||
+        area.height > 8192
+      ) {
+        setError(`${area.label} width and height must be whole numbers between 100 and 8192.`);
+        return;
+      }
+      const ratio = area.width / area.height;
+      if (ratio < 0.25 || ratio > 4) {
+        setError(`${area.label} image area must have an aspect ratio between 1:4 and 4:1.`);
+        return;
+      }
     }
 
     try {
@@ -79,7 +110,11 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
         image: image.trim(),
         imagePublicId,
         imagePosition,
-        imageScale: parsedScale,
+        imageScale: Number(imageScale),
+        desktopWidth: Number(desktopWidth),
+        desktopHeight: Number(desktopHeight),
+        mobileWidth: Number(mobileWidth),
+        mobileHeight: Number(mobileHeight),
       });
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Could not save this image.');
@@ -124,41 +159,7 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
         </span>
       </label>
 
-      {image && (
-        <div className="relative h-40 w-full overflow-hidden rounded-xl border border-[#EAE0D5] bg-[#F1DFD0]">
-          <Image
-            src={image}
-            alt="Hero image preview"
-            fill
-            sizes="(max-width: 640px) 100vw, 600px"
-            className="object-cover"
-            style={{
-              objectPosition: imagePosition,
-              transform: `scale(${Number(imageScale || 100) / 100})`,
-              transformOrigin: imagePosition,
-            }}
-          />
-        </div>
-      )}
-
       <div className="grid gap-4 sm:grid-cols-2">
-        <label>
-          <span className={labelClass}>Image size</span>
-          <div className="flex items-center gap-3">
-            <input
-              type="range"
-              min={100}
-              max={150}
-              step={1}
-              value={imageScale}
-              onChange={(event) => setImageScale(event.target.value)}
-              className="h-2 flex-1 accent-[#5A2E1B]"
-            />
-            <span className="w-14 rounded-lg border border-[#E4D5C7] bg-[#FAF7F3] px-2 py-2 text-center text-xs font-semibold text-[#5A3E31]">
-              {imageScale}%
-            </span>
-          </div>
-        </label>
         <label>
           <span className={labelClass}>Image position</span>
           <select
@@ -176,6 +177,126 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
           </select>
         </label>
       </div>
+
+      <section className="space-y-3 rounded-xl border border-[#EAE0D5] bg-[#FAF7F3] p-4">
+        <div>
+          <h3 className="text-sm font-semibold text-[#3B2117]">Display area</h3>
+          <p className="mt-1 text-[11px] leading-relaxed text-[#8C6D5E]">
+            Set the width and height ratio for each screen size. The area scales to the available
+            screen width, and the complete image is contained inside it without cropping.
+          </p>
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-2">
+          <fieldset className="min-w-0 space-y-3 rounded-xl border border-[#E4D5C7] bg-white p-3">
+            <legend className="px-1 text-xs font-semibold text-[#3B2117]">Desktop & tablet area</legend>
+            <div className="mx-auto w-full max-w-[520px]">
+              {image ? (
+                <HeroSlideImageFrame
+                  image={image}
+                  alt="Desktop hero display-area preview"
+                  imagePosition={imagePosition}
+                  desktopWidth={previewDesktopWidth}
+                  desktopHeight={previewDesktopHeight}
+                  mobileWidth={previewMobileWidth}
+                  mobileHeight={previewMobileHeight}
+                  mode="desktop"
+                />
+              ) : (
+                <div
+                  className="relative w-full rounded-[20px] bg-[#F1DFD0]"
+                  style={{ aspectRatio: `${previewDesktopWidth} / ${previewDesktopHeight}` }}
+                />
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <label>
+                <span className={labelClass}>Width</span>
+                <input
+                  type="number"
+                  min={100}
+                  max={8192}
+                  step={1}
+                  value={desktopWidth}
+                  onChange={(event) => setDesktopWidth(event.target.value)}
+                  disabled={busy || uploading}
+                  className={inputClass}
+                />
+              </label>
+              <label>
+                <span className={labelClass}>Height</span>
+                <input
+                  type="number"
+                  min={100}
+                  max={8192}
+                  step={1}
+                  value={desktopHeight}
+                  onChange={(event) => setDesktopHeight(event.target.value)}
+                  disabled={busy || uploading}
+                  className={inputClass}
+                />
+              </label>
+            </div>
+            <p className="text-[11px] text-[#8C6D5E]">
+              {previewDesktopWidth} × {previewDesktopHeight} · responsive ratio
+            </p>
+          </fieldset>
+
+          <fieldset className="min-w-0 space-y-3 rounded-xl border border-[#E4D5C7] bg-white p-3">
+            <legend className="px-1 text-xs font-semibold text-[#3B2117]">Mobile area</legend>
+            <div className="mx-auto w-full max-w-[220px]">
+              {image ? (
+                <HeroSlideImageFrame
+                  image={image}
+                  alt="Mobile hero display-area preview"
+                  imagePosition={imagePosition}
+                  desktopWidth={previewDesktopWidth}
+                  desktopHeight={previewDesktopHeight}
+                  mobileWidth={previewMobileWidth}
+                  mobileHeight={previewMobileHeight}
+                  mode="mobile"
+                />
+              ) : (
+                <div
+                  className="relative w-full rounded-[20px] bg-[#F1DFD0]"
+                  style={{ aspectRatio: `${previewMobileWidth} / ${previewMobileHeight}` }}
+                />
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <label>
+                <span className={labelClass}>Width</span>
+                <input
+                  type="number"
+                  min={100}
+                  max={8192}
+                  step={1}
+                  value={mobileWidth}
+                  onChange={(event) => setMobileWidth(event.target.value)}
+                  disabled={busy || uploading}
+                  className={inputClass}
+                />
+              </label>
+              <label>
+                <span className={labelClass}>Height</span>
+                <input
+                  type="number"
+                  min={100}
+                  max={8192}
+                  step={1}
+                  value={mobileHeight}
+                  onChange={(event) => setMobileHeight(event.target.value)}
+                  disabled={busy || uploading}
+                  className={inputClass}
+                />
+              </label>
+            </div>
+            <p className="text-[11px] text-[#8C6D5E]">
+              {previewMobileWidth} × {previewMobileHeight} · responsive ratio
+            </p>
+          </fieldset>
+        </div>
+      </section>
 
       <div className="flex justify-end gap-2">
         <button

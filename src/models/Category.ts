@@ -6,6 +6,7 @@ export interface ICategory extends Document {
   tagline: string;
   audience: 'Women' | 'Men' | 'Youth' | 'Curated';
   image: string;
+  imagePublicId: string;
   imagePosition?: string;
   parentCategorySlug?: string | null;
   subcategories: string[];
@@ -34,6 +35,7 @@ const CategorySchema = new Schema<ICategory>(
       default: '',
       trim: true,
     },
+    imagePublicId: { type: String, default: '', trim: true },
     imagePosition: { type: String, default: 'center center' },
     parentCategorySlug: { type: String, default: null },
     subcategories: { type: [String], default: [] },

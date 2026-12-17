@@ -4,6 +4,7 @@ import { HeroSlideModel, type IHeroSlide } from '@/models/HeroSlide';
 import type { HeroSlide as HeroSlideData } from '@/types/heroSlide';
 import type { z } from 'zod';
 import { heroSlideInputSchema } from '@/lib/heroSlideValidation';
+import { extractCloudinaryPublicId } from '@/lib/cloudinaryImage';
 
 export type HeroSlideInput = z.infer<typeof heroSlideInputSchema>;
 
@@ -13,9 +14,13 @@ function mapHeroSlide(
   return {
     id: String(doc._id),
     image: String(doc.image),
-    imagePublicId: String(doc.imagePublicId ?? ''),
+    imagePublicId: String(doc.imagePublicId || extractCloudinaryPublicId(String(doc.image ?? ''))),
     imagePosition: String(doc.imagePosition ?? 'center center'),
     imageScale: Number(doc.imageScale ?? 100),
+    desktopWidth: Number(doc.desktopWidth ?? 1600),
+    desktopHeight: Number(doc.desktopHeight ?? 900),
+    mobileWidth: Number(doc.mobileWidth ?? 400),
+    mobileHeight: Number(doc.mobileHeight ?? 225),
     sortOrder: Number(doc.sortOrder ?? 0),
     isActive: doc.isActive !== false,
     createdAt: new Date(doc.createdAt as string | Date).toISOString(),
@@ -41,7 +46,11 @@ export async function createHeroSlide(input: HeroSlideInput): Promise<HeroSlideD
       .lean();
     sortOrder = Number(highest?.sortOrder ?? 0) + 1;
   }
-  const doc = await HeroSlideModel.create({ ...input, sortOrder });
+  const doc = await HeroSlideModel.create({
+    ...input,
+    imagePublicId: input.imagePublicId || extractCloudinaryPublicId(input.image),
+    sortOrder,
+  });
   return mapHeroSlide(doc);
 }
 
@@ -53,7 +62,14 @@ export async function updateHeroSlide(
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
   const doc = await HeroSlideModel.findByIdAndUpdate(
     id,
-    { $set: updates },
+    {
+      $set: {
+        ...updates,
+        ...(updates.image !== undefined && updates.imagePublicId === undefined
+          ? { imagePublicId: extractCloudinaryPublicId(updates.image) }
+          : {}),
+      },
+    },
     { returnDocument: 'after', runValidators: true }
   ).lean();
   return doc ? mapHeroSlide(doc) : null;

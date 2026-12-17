@@ -4,6 +4,7 @@ export interface IShaadiSeasonCard extends Document {
   title: string;
   subtitle: string;
   image: string;
+  imagePublicId: string;
   href: string;
   cardType: 'image' | 'cta';
   buttonLabel: string;
@@ -18,6 +19,7 @@ const ShaadiSeasonCardSchema = new Schema<IShaadiSeasonCard>(
     title: { type: String, required: true, trim: true, maxlength: 100 },
     subtitle: { type: String, default: '', trim: true, maxlength: 180 },
     image: { type: String, required: true, trim: true },
+    imagePublicId: { type: String, default: '', trim: true },
     href: { type: String, required: true, trim: true, maxlength: 2048 },
     cardType: { type: String, enum: ['image', 'cta'], default: 'image' },
     buttonLabel: { type: String, default: 'BRIDAL SETS', trim: true, maxlength: 32 },

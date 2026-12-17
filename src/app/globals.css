@@ -45,6 +45,24 @@
   font-family: var(--font-script);
 }
 
+.hero-slide-frame {
+  aspect-ratio: var(--hero-mobile-ratio, 16 / 9);
+}
+
+.hero-slide-frame--desktop {
+  aspect-ratio: var(--hero-desktop-ratio, 16 / 9);
+}
+
+.hero-slide-frame--mobile {
+  aspect-ratio: var(--hero-mobile-ratio, 16 / 9);
+}
+
+@media (min-width: 640px) {
+  .hero-slide-frame:not(.hero-slide-frame--desktop):not(.hero-slide-frame--mobile) {
+    aspect-ratio: var(--hero-desktop-ratio, 16 / 9);
+  }
+}
+
 @media (min-width: 1024px) {
   .hero-title-first {
     font-family: var(--font-script);

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { extractCloudinaryPublicId } from '@/lib/cloudinaryImage';
 import { connectDB } from '@/lib/db';
 import { ShaadiSeasonCardModel, type IShaadiSeasonCard } from '@/models/ShaadiSeasonCard';
 import {
@@ -90,7 +91,11 @@ export async function createShaadiSeasonCard(
     const highest = await ShaadiSeasonCardModel.findOne().sort({ sortOrder: -1 }).select('sortOrder').lean();
     sortOrder = Number(highest?.sortOrder ?? 0) + 1;
   }
-  const doc = await ShaadiSeasonCardModel.create({ ...input, sortOrder });
+  const doc = await ShaadiSeasonCardModel.create({
+    ...input,
+    imagePublicId: extractCloudinaryPublicId(input.image),
+    sortOrder,
+  });
   return mapCard(doc);
 }
 
@@ -100,7 +105,14 @@ export async function updateShaadiSeasonCard(
 ): Promise<ShaadiSeasonCardData | null> {
   await connectDB();
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
-  const doc = await ShaadiSeasonCardModel.findByIdAndUpdate(id, { $set: updates }, {
+  const doc = await ShaadiSeasonCardModel.findByIdAndUpdate(id, {
+    $set: {
+      ...updates,
+      ...(updates.image !== undefined
+        ? { imagePublicId: extractCloudinaryPublicId(updates.image) }
+        : {}),
+    },
+  }, {
     returnDocument: 'after',
     runValidators: true,
   }).lean();

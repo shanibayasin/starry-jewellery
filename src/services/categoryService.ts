@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { CATEGORIES, PRODUCTS } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
 import { normalizeJewellerySpelling, normalizeStarryBrand } from '@/lib/brand';
+import { extractCloudinaryPublicId } from '@/lib/cloudinaryImage';
 import {
   isStorefrontJewelryCategorySlug,
   STOREFRONT_JEWELRY_GENDERS,
@@ -31,6 +32,7 @@ export function mapCategoryDoc(
       ? { slug: parentMeta.slug, name: parentMeta.name }
       : undefined,
     image: typeof doc.image === 'string' ? normalizeStarryBrand(doc.image).trim() : '',
+    imagePublicId: String(doc.imagePublicId ?? extractCloudinaryPublicId(String(doc.image ?? ''))),
     imagePosition: (doc.imagePosition as string | undefined) ?? 'center center',
     subcategories: Array.isArray(doc.subcategories)
       ? doc.subcategories.map((subcategory) =>
@@ -202,6 +204,7 @@ export async function createCategory(input: {
     tagline: input.tagline,
     audience: input.audience,
     image,
+    imagePublicId: extractCloudinaryPublicId(image),
     imagePosition: input.imagePosition || 'center center',
     parentCategorySlug: input.parentCategorySlug || null,
     subcategories: input.subcategories?.length ? input.subcategories : [],
@@ -246,6 +249,9 @@ export async function updateCategory(
   if (input.tagline !== undefined) updates.tagline = input.tagline;
   if (input.audience !== undefined) updates.audience = input.audience;
   if (input.image !== undefined) updates.image = input.image;
+  if (input.image !== undefined) {
+    updates.imagePublicId = extractCloudinaryPublicId(input.image);
+  }
   if (input.imagePosition !== undefined) updates.imagePosition = input.imagePosition;
   if (input.parentCategorySlug !== undefined) updates.parentCategorySlug = input.parentCategorySlug;
   if (input.isActive !== undefined) updates.isActive = input.isActive;

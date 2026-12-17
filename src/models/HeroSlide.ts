@@ -5,6 +5,10 @@ export interface IHeroSlide extends Document {
   imagePublicId: string;
   imagePosition: string;
   imageScale: number;
+  desktopWidth: number;
+  desktopHeight: number;
+  mobileWidth: number;
+  mobileHeight: number;
   sortOrder: number;
   isActive: boolean;
   createdAt: Date;
@@ -17,6 +21,10 @@ const HeroSlideSchema = new Schema<IHeroSlide>(
     imagePublicId: { type: String, default: '', trim: true },
     imagePosition: { type: String, default: 'center center', trim: true, maxlength: 40 },
     imageScale: { type: Number, default: 100, min: 100, max: 150 },
+    desktopWidth: { type: Number, default: 1600, min: 100, max: 8192 },
+    desktopHeight: { type: Number, default: 900, min: 100, max: 8192 },
+    mobileWidth: { type: Number, default: 400, min: 100, max: 8192 },
+    mobileHeight: { type: Number, default: 225, min: 100, max: 8192 },
     sortOrder: { type: Number, required: true, default: 0, min: 0 },
     isActive: { type: Boolean, default: true, index: true },
   },

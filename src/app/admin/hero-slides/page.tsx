@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import Image from 'next/image';
 import { ArrowDown, ArrowUp, ImagePlus, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
 import { HeroSlideForm } from '@/components/admin/HeroSlideForm';
+import { HeroSlideImageFrame } from '@/components/home/HeroSlideImageFrame';
 import type { HeroSlide } from '@/types/heroSlide';
 import type { HeroSlideInput } from '@/services/heroSlideService';
 
@@ -216,20 +216,16 @@ export default function AdminHeroSlidesPage() {
               key={slide.id}
               className="grid gap-4 rounded-2xl border border-[#EAE0D5] bg-white p-4 shadow-[0_6px_18px_-12px_rgba(59,33,23,0.14)] sm:grid-cols-[220px_1fr_auto] sm:items-center"
             >
-              <div className="relative aspect-[16/9] overflow-hidden rounded-xl bg-[#F1DFD0]">
-                <Image
-                  src={slide.image}
-                  alt={`Hero image ${index + 1}`}
-                  fill
-                  sizes="220px"
-                  className="object-cover"
-                  style={{
-                    objectPosition: slide.imagePosition || 'center center',
-                    transform: `scale(${(slide.imageScale || 100) / 100})`,
-                    transformOrigin: slide.imagePosition || 'center center',
-                  }}
-                />
-              </div>
+              <HeroSlideImageFrame
+                image={slide.image}
+                alt={`Hero image ${index + 1}`}
+                imagePosition={slide.imagePosition}
+                desktopWidth={slide.desktopWidth}
+                desktopHeight={slide.desktopHeight}
+                mobileWidth={slide.mobileWidth}
+                mobileHeight={slide.mobileHeight}
+                mode="desktop"
+              />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="truncate text-sm font-semibold text-[#3B2117]">
@@ -240,7 +236,7 @@ export default function AdminHeroSlidesPage() {
                   </span>
                 </div>
                 <p className="mt-2 text-[11px] text-[#8C6D5E]">
-                  Order {slide.sortOrder} · Image size {slide.imageScale}%
+                  Order {slide.sortOrder} · Desktop {slide.desktopWidth} × {slide.desktopHeight} · Mobile {slide.mobileWidth} × {slide.mobileHeight}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
