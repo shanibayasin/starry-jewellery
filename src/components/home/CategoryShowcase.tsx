@@ -5,6 +5,7 @@ import { ArrowUpRight } from 'lucide-react';
 import type { CategoryInfo } from '@/types/store';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
+import { isCategoryFeatured } from '@/lib/categorySelection';
 
 interface CategoryShowcaseProps {
   categories: CategoryInfo[];
@@ -24,15 +25,13 @@ export function CategoryShowcase({ categories, categorySource }: CategoryShowcas
       : categorySource === 'mongodb'
         ? categories
         : [];
-  const selectedById = homepageConfig.featuredCategoryIds
-    .map((id) => mongoCategories.find((category) => category.id === id))
-    .filter((category): category is CategoryInfo => Boolean(category));
-  const displayCategories = (
-    selectedById.length > 0 ? selectedById : mongoCategories
-  ).slice(0, 8);
+  const displayCategories = mongoCategories.filter((category) =>
+    isCategoryFeatured(category, homepageConfig.featuredCategoryIds)
+  );
 
   if (displayCategories.length === 0) return null;
 
+  const sectionEyebrow = homepageConfig.categoriesEyebrow || 'Make it yours';
   const sectionHeading = homepageConfig.categoriesTitle || 'Find your kind of jewellery';
 
   return (
@@ -44,7 +43,7 @@ export function CategoryShowcase({ categories, categorySource }: CategoryShowcas
         <div className="mb-7 flex items-end justify-between gap-5 sm:mb-9">
           <div className="min-w-0">
             <p className="mb-2 text-xs font-medium uppercase tracking-[0.2em] text-[#A65A12] sm:text-sm">
-              Make it yours
+              {sectionEyebrow}
             </p>
             <h2
               id="shop-by-category-heading"

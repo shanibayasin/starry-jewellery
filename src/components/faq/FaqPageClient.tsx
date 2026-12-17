@@ -87,7 +87,12 @@ export function FaqPageClient({
             {initialContent.title}
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-[#746D63] sm:text-base">
-            {initialContent.subtitle}
+            <Link
+              href="/shop"
+              className="font-semibold text-[#59412A] underline decoration-[#B58A4D] underline-offset-2 hover:text-[#3B2117]"
+            >
+              {initialContent.subtitle}
+            </Link>
           </p>
 
           {dataWarning && (

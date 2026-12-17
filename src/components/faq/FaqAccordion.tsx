@@ -1,9 +1,69 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Link2, Plus } from 'lucide-react';
-import type { FaqQuestion } from '@/types/faq';
+import type { FaqQuestion, FaqAnswerLink } from '@/types/faq';
+
+function renderAnswer(answer: string, links: FaqAnswerLink[]) {
+  const sortedLinks = [...links].sort((left, right) => right.label.length - left.label.length);
+  const matchingLinks = sortedLinks.filter((link) =>
+    answer.toLocaleLowerCase().includes(link.label.toLocaleLowerCase())
+  );
+  const linkByLabel = new Map(
+    matchingLinks.map((link) => [link.label.toLocaleLowerCase(), link])
+  );
+  const expression = matchingLinks.length
+    ? new RegExp(
+        `(${matchingLinks.map((link) => link.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`,
+        'gi'
+      )
+    : null;
+  const parts: ReactNode[] = [];
+  let position = 0;
+  let match: RegExpExecArray | null;
+
+  if (expression) {
+    while ((match = expression.exec(answer)) !== null) {
+      if (match.index > position) parts.push(answer.slice(position, match.index));
+      const link = linkByLabel.get(match[0].toLocaleLowerCase());
+      parts.push(
+        link ? (
+          <Link
+            key={`${link.href}-${match.index}`}
+            href={link.href}
+            className="font-semibold text-[#59412A] underline decoration-[#B58A4D] underline-offset-2 hover:text-[#3B2117]"
+          >
+            {match[0]}
+          </Link>
+        ) : match[0]
+      );
+      position = match.index + match[0].length;
+    }
+  }
+  if (position < answer.length) parts.push(answer.slice(position));
+
+  const unmatchedLinks = links.filter((link) => !matchingLinks.includes(link));
+  if (unmatchedLinks.length > 0) {
+    parts.push(' Related: ');
+    unmatchedLinks.forEach((link, index) => {
+      if (index > 0) parts.push(', ');
+      parts.push(
+        <Link
+          key={link.href}
+          href={link.href}
+          className="font-semibold text-[#59412A] underline decoration-[#B58A4D] underline-offset-2 hover:text-[#3B2117]"
+        >
+          {link.label}
+        </Link>
+      );
+    });
+    parts.push('.');
+  }
+
+  return parts;
+}
 
 export function FaqAccordion({
   questions,
@@ -84,26 +144,12 @@ export function FaqAccordion({
             >
               <div className="min-h-0 overflow-hidden">
                 <div className="max-w-3xl pb-5 pr-8 text-sm leading-7 text-[#746D63] sm:pb-6 sm:text-[15px]">
-                  <p>{question.answer}</p>
+                  <p>{renderAnswer(question.answer, question.links)}</p>
                   {question.needsConfiguration && (
                     <p className="mt-3 rounded-lg border border-[#D8B878]/50 bg-[#FBF4E6] px-3.5 py-2.5 text-xs leading-relaxed text-[#6A4D21]">
                       This store detail is awaiting confirmation. Please contact support before
                       relying on it for an order.
                     </p>
-                  )}
-                  {question.links.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-                      {question.links.map((link) => (
-                        <Link
-                          key={`${question.id}-${link.href}`}
-                          href={link.href}
-                          className="inline-flex items-center gap-1 font-semibold text-[#80581E] underline decoration-[#D8B878]/70 underline-offset-4 transition-colors hover:text-[#3B2117]"
-                        >
-                          {link.label}
-                          <span aria-hidden="true">→</span>
-                        </Link>
-                      ))}
-                    </div>
                   )}
                 </div>
               </div>

@@ -39,13 +39,11 @@ export default async function HomePage() {
   const [
     { products },
     { categories, source: categorySource },
-    featuredProducts,
     heroSlidesResult,
     saleCampaign,
   ] = await Promise.all([
     listProducts({ limit: 50, sort: 'featured' }),
     listCategories(),
-    listProducts({ isFeatured: true, limit: 20, page: 1, sort: 'featured' }),
     heroSlidesRequest,
     saleCampaignRequest,
   ]);
@@ -101,7 +99,6 @@ export default async function HomePage() {
       products={products}
       categories={categories}
       categorySource={categorySource}
-      initialFeaturedProducts={featuredProducts.products}
       initialHeroSlides={heroSlidesResult ?? []}
       saleCampaign={saleCampaign}
       reviews={reviews}

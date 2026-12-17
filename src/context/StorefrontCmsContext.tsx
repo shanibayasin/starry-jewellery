@@ -18,6 +18,7 @@ import type {
   AdminContentPage,
   AdminHomepageConfig,
   AdminSettings,
+  HomepageCategorySettings,
   StorefrontCmsSnapshot,
 } from '@/types/admin';
 import type { CategoryInfo, CollectionInfo, Product } from '@/types/store';
@@ -112,6 +113,22 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         if (active) setCatalogLoading(false);
       }
     };
+
+    void fetchJson<{ settings: HomepageCategorySettings }>(
+      '/api/homepage-categories',
+      'Homepage category settings'
+    )
+      .then(({ settings }) => {
+        if (active) {
+          setSnapshot((previous) => ({
+            ...previous,
+            homepageConfig: { ...previous.homepageConfig, ...settings },
+          }));
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('Failed to load MongoDB homepage category settings.', error);
+      });
 
     void refreshProducts().catch(() => undefined);
 

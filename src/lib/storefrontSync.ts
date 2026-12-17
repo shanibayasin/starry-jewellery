@@ -22,6 +22,7 @@ import type {
 } from '@/types/admin';
 import type { CategoryInfo, CollectionInfo, Product } from '@/types/store';
 import { normalizeJewellerySpelling, normalizeStarryBrand } from '@/lib/brand';
+import { migrateFeaturedCategoryIds } from '@/lib/categorySelection';
 
 export const CMS_STORAGE_KEY = 'starry_cms_snapshot_v1';
 const LEGACY_CMS_STORAGE_KEY = 'zarza_cms_snapshot_v1';
@@ -175,7 +176,7 @@ export function loadCmsSnapshot(): StorefrontCmsSnapshot {
             : defaults.homepageConfig.promoBanners,
         featuredCategoryIds:
           Array.isArray(parsedHomepage.featuredCategoryIds)
-            ? parsedHomepage.featuredCategoryIds
+            ? migrateFeaturedCategoryIds(parsedHomepage.featuredCategoryIds)
             : defaults.homepageConfig.featuredCategoryIds,
         sectionOrder:
           Array.isArray(parsedHomepage.sectionOrder) && parsedHomepage.sectionOrder.length > 0

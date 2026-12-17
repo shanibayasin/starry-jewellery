@@ -336,8 +336,8 @@ const questions: FaqQuestion[] = [
 ];
 
 export const DEFAULT_FAQ_CONTENT: FaqContent = {
-  title: 'How Can We Help You?',
-  subtitle: 'Find answers to your questions about shopping, orders, delivery and jewellery care.',
+  title: 'Frequently Asked Questions',
+  subtitle: 'Find answers about shopping, orders, delivery and jewellery care at Starry Jewellery.',
   categories,
   questions,
 };

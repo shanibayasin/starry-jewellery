@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Eye, Heart, Plus, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Eye, Heart, Plus, ShoppingBag } from 'lucide-react';
 import type { Product } from '@/types/store';
 import { formatPkr, getDiscountPercent } from '@/data/catalog';
 import { useStore } from '@/context/StoreContext';
@@ -12,7 +12,8 @@ interface ProductCardProps {
   product: Product;
   showBadge?: boolean;
   mobileHidden?: boolean;
-  presentation?: 'default' | 'newArrival' | 'discover';
+  presentation?: 'default' | 'newArrival' | 'discover' | 'editorialSale';
+  onImageError?: () => void;
 }
 
 const BADGE_STYLES: Record<'New' | 'Hot' | 'Sale', string> = {
@@ -26,17 +27,19 @@ export function ProductCard({
   showBadge = true,
   mobileHidden = false,
   presentation = 'default',
+  onImageError,
 }: ProductCardProps) {
   const { addToCart, toggleWishlist, isWishlisted, setQuickViewProduct } = useStore();
   const wishlisted = isWishlisted(product.id) || isWishlisted(product.slug);
   const discount = getDiscountPercent(product.pricePkr, product.oldPricePkr);
   const isNewArrivalPresentation = presentation === 'newArrival';
   const isDiscoverPresentation = presentation === 'discover';
+  const isEditorialSalePresentation = presentation === 'editorialSale';
   const cardImages = [...new Set([product.image, ...product.gallery, ...product.images])];
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const secondaryImage = cardImages.find(
-    (image, index) => index !== activeImageIndex
-  );
+  const secondaryImage = isEditorialSalePresentation
+    ? undefined
+    : cardImages.find((image, index) => index !== activeImageIndex);
   const primaryImage = cardImages[activeImageIndex] ?? product.image;
 
   const badgeType =
@@ -50,7 +53,9 @@ export function ProductCard({
       {/* Rounded Cream Image Card */}
       <div
         className={`product-card-media relative overflow-hidden transition-all duration-300 ease-luxury ${
-          isDiscoverPresentation
+          isEditorialSalePresentation
+            ? 'aspect-square rounded-[10px] bg-[#F4F1EC]'
+            : isDiscoverPresentation
             ? 'aspect-square rounded-none border-0 bg-[#F7F3ED] shadow-none'
             : isNewArrivalPresentation
               ? 'aspect-[2/3] rounded-[20px] border border-[#EAD8C6] bg-[#F7EBDD] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878] product-card-media--touch-actions'
@@ -65,6 +70,7 @@ export function ProductCard({
           aria-label={`View ${product.name}`}
           onClick={(event) => {
             if (
+              !isEditorialSalePresentation &&
               window.matchMedia(
                 '(max-width: 639px), (hover: none) and (pointer: coarse)'
               ).matches
@@ -78,6 +84,7 @@ export function ProductCard({
             src={primaryImage}
             alt={product.name}
             objectPosition={product.imagePosition ?? 'center center'}
+            onImageError={isEditorialSalePresentation ? onImageError : undefined}
             className={`product-card-primary-image absolute inset-0 w-full h-full ${
               isDiscoverPresentation ? 'object-contain' : 'object-cover'
             }`}
@@ -115,7 +122,11 @@ export function ProductCard({
         )}
 
         {/* Top-Left Status Tag (New / Hot / Sale) */}
-        {showBadge && isNewArrivalPresentation && discount ? (
+        {showBadge && isEditorialSalePresentation && discount ? (
+          <span className="absolute left-2.5 top-2.5 rounded-[2px] bg-[#24211F] px-2.5 py-1 text-[11px] font-medium tracking-wide text-white sm:left-3 sm:top-3 sm:text-xs">
+            {discount}% off
+          </span>
+        ) : showBadge && isNewArrivalPresentation && discount ? (
           <span className="absolute left-0 top-0 rounded-br-2xl bg-[#B9382C] px-3 py-2 text-center text-white shadow-md">
             <span className="block text-[9px] font-semibold uppercase tracking-[0.16em]">
               Sale
@@ -131,7 +142,9 @@ export function ProductCard({
         ) : null}
 
         {/* Top-Right Wishlist Button */}
-        {!isNewArrivalPresentation && !isDiscoverPresentation && (
+        {!isNewArrivalPresentation &&
+          !isDiscoverPresentation &&
+          !isEditorialSalePresentation && (
           <button
             type="button"
             onClick={() => toggleWishlist(product.id, product.name)}
@@ -151,7 +164,7 @@ export function ProductCard({
         )}
 
         {/* Quick Actions Bar on Hover */}
-        {!isDiscoverPresentation && <div
+        {!isDiscoverPresentation && !isEditorialSalePresentation && <div
           className={`product-card-actions absolute flex items-center ${
             isNewArrivalPresentation
               ? 'inset-x-2 bottom-2 sm:inset-x-3 sm:bottom-3'
@@ -192,7 +205,46 @@ export function ProductCard({
         </div>}
       </div>
 
-      {/* Product Name & Price Line */}
+      {isEditorialSalePresentation ? (
+        <div className="flex flex-1 flex-col pt-3">
+          <p className="mb-1.5 text-[10px] font-normal uppercase tracking-[0.14em] text-[#77716C] sm:text-xs">
+            {product.categoryLabel}
+          </p>
+          <Link href={`/product/${product.slug}`} className="block">
+            <h3 className="line-clamp-2 min-h-[2.75rem] text-[13px] font-normal leading-snug text-[#24211F] transition-colors group-hover:text-[#6A4B31] sm:text-base">
+              {product.name}
+            </h3>
+          </Link>
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="tabular-nums text-[13px] font-semibold text-[#24211F] sm:text-base">
+              {formatPkr(product.pricePkr)}
+            </span>
+            {discount && product.oldPricePkr ? (
+              <span className="tabular-nums text-[12px] text-[#77716C] line-through sm:text-sm">
+                {formatPkr(product.oldPricePkr)}
+              </span>
+            ) : null}
+          </div>
+          {product.stock === 0 ? (
+            <p className="mt-2 text-[11px] text-[#77716C] sm:text-xs">Out of stock</p>
+          ) : product.stock <= 5 ? (
+            <p className="mt-2 text-[11px] text-[#77716C] sm:text-xs">
+              Only {product.stock} left
+            </p>
+          ) : null}
+          <Link
+            href={`/product/${product.slug}`}
+            aria-label={`Choose ${product.name}`}
+            className="mt-auto flex items-center justify-between gap-3 border-b border-[#E8E4DE] pt-4 pb-2.5 text-[12px] font-semibold text-[#24211F] transition-colors hover:border-[#9A8059] sm:text-sm"
+          >
+            <span className="relative after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-current after:transition-all after:duration-300 group-hover:after:w-full">
+              Choose your piece
+            </span>
+            <ArrowRight className="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:translate-x-1" />
+          </Link>
+        </div>
+      ) : (
+      /* Product Name & Price Line */
       <div className="pt-2.5 px-0.5 space-y-1">
         <Link href={`/product/${product.slug}`} className="block">
           <h3
@@ -238,6 +290,7 @@ export function ProductCard({
           )}
         </div>
       </div>
+      )}
     </article>
   );
 }

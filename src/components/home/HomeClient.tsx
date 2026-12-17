@@ -1,8 +1,7 @@
 'use client';
 
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useMemo } from 'react';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
-import { CMS_SYNC_EVENT } from '@/lib/storefrontSync';
 import { ProductGridSection } from '@/components/home/ProductGridSection';
 import { HomeFaqSection } from '@/components/home/HomeFaqSection';
 import { StarryHero } from '@/components/home/StarryHero';
@@ -14,12 +13,12 @@ import type { HomepageSectionKey } from '@/types/admin';
 import type { CategoryInfo, Product, ReviewItem } from '@/types/store';
 import type { HeroSlide } from '@/types/heroSlide';
 import type { SaleCampaign } from '@/types/saleCampaign';
+import { getDiscountPercent } from '@/data/catalog';
 
 interface HomeClientProps {
   products: Product[];
   categories: CategoryInfo[];
   categorySource: 'mongodb' | 'static';
-  initialFeaturedProducts: Product[];
   initialHeroSlides: HeroSlide[];
   saleCampaign: SaleCampaign | null;
   reviews: ReviewItem[];
@@ -29,7 +28,6 @@ export function HomeClient({
   products,
   categories,
   categorySource,
-  initialFeaturedProducts,
   initialHeroSlides,
   saleCampaign,
   reviews,
@@ -40,85 +38,6 @@ export function HomeClient({
     mongoStoreCategories,
     homepageConfig,
   } = useStorefrontCms();
-  const [featuredProducts, setFeaturedProducts] = useState(initialFeaturedProducts);
-  const [featuredLoading, setFeaturedLoading] = useState(
-    initialFeaturedProducts.length === 0
-  );
-  const [featuredError, setFeaturedError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    let latestRequest = 0;
-    const hasInitialFeaturedProducts = initialFeaturedProducts.length > 0;
-
-    const refreshFeaturedProducts = async () => {
-      const requestId = ++latestRequest;
-      if (!hasInitialFeaturedProducts) setFeaturedLoading(true);
-
-      try {
-        const response = await fetch('/api/products?isFeatured=true&limit=20&page=1', {
-          cache: 'no-store',
-          credentials: 'same-origin',
-        });
-        const result = (await response.json()) as {
-          products?: Product[];
-          source?: 'mongodb' | 'static';
-          error?: string;
-        };
-        if (!response.ok) {
-          throw new Error(result.error || 'Featured products request failed.');
-        }
-        if (
-          (result.source !== 'mongodb' && result.source !== 'static') ||
-          !Array.isArray(result.products)
-        ) {
-          throw new Error('Featured products are not available from the product catalog.');
-        }
-
-        if (active && requestId === latestRequest) {
-          setFeaturedProducts(
-            result.products
-              .filter((product) => product.isFeatured === true && product.isActive === true)
-              .slice(0, 20)
-          );
-          setFeaturedError(null);
-        }
-      } catch (error) {
-        if (active && requestId === latestRequest && !hasInitialFeaturedProducts) {
-          console.error('Failed to load featured products.', error);
-          setFeaturedProducts([]);
-          setFeaturedError(
-            error instanceof Error ? error.message : 'Could not load featured products.'
-          );
-        }
-      } finally {
-        if (active && requestId === latestRequest && !hasInitialFeaturedProducts) {
-          setFeaturedLoading(false);
-        }
-      }
-    };
-
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === 'visible') {
-        void refreshFeaturedProducts();
-      }
-    };
-
-    void refreshFeaturedProducts();
-    window.addEventListener('focus', refreshWhenVisible);
-    window.addEventListener('pageshow', refreshWhenVisible);
-    window.addEventListener(CMS_SYNC_EVENT, refreshWhenVisible);
-    document.addEventListener('visibilitychange', refreshWhenVisible);
-
-    return () => {
-      active = false;
-      latestRequest += 1;
-      window.removeEventListener('focus', refreshWhenVisible);
-      window.removeEventListener('pageshow', refreshWhenVisible);
-      window.removeEventListener(CMS_SYNC_EVENT, refreshWhenVisible);
-      document.removeEventListener('visibilitychange', refreshWhenVisible);
-    };
-  }, [initialFeaturedProducts.length]);
 
   const sourceProducts = useMemo(() => {
     if (!hydrated || publishedProducts.length === 0) return products;
@@ -148,14 +67,17 @@ export function HomeClient({
       .slice(0, 4);
   }, [sourceProducts, newArrivals]);
 
-  const featuredHomepageProducts = useMemo(() => {
-    const alreadyShownIds = new Set(
-      [...newArrivals, ...bestSellers].map((product) => product.id)
-    );
-    return featuredProducts
-      .filter((product) => !alreadyShownIds.has(product.id))
-      .slice(0, 4);
-  }, [bestSellers, featuredProducts, newArrivals]);
+  const everydayFinds = useMemo(
+    () =>
+      sourceProducts
+        .filter((product) => getDiscountPercent(product.pricePkr, product.oldPricePkr) !== null)
+        .sort(
+          (a, b) =>
+            (getDiscountPercent(b.pricePkr, b.oldPricePkr) ?? 0) -
+            (getDiscountPercent(a.pricePkr, a.oldPricePkr) ?? 0)
+        ),
+    [sourceProducts]
+  );
 
   const sectionOrder: HomepageSectionKey[] =
     homepageConfig.sectionOrder?.length > 0
@@ -217,39 +139,16 @@ export function HomeClient({
   };
 
   const renderFeaturedProducts = () => {
-    const heading =
-      homepageConfig.featuredProductsTitle &&
-      homepageConfig.featuredProductsTitle !== 'Featured Products'
-        ? homepageConfig.featuredProductsTitle
-        : 'Featured Treasures';
-
     return (
-      <div key="featuredProducts">
-        {featuredLoading ? (
-          <p className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#7A5B4C]">
-            Loading featured products…
-          </p>
-        ) : featuredError ? (
-          <p
-            role="alert"
-            className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#8B3027]"
-          >
-            Featured products could not be loaded. {featuredError}
-          </p>
-        ) : featuredHomepageProducts.length > 0 ? (
-          <ProductGridSection
-            id="featured-spotlight"
-            heading={heading}
-            viewAllHref="/featured-products"
-            products={featuredHomepageProducts}
-            showBadge
-          />
-        ) : (
-          <p className="rounded-xl border border-[#EAD8C6] bg-white px-5 py-8 text-center text-sm text-[#7A5B4C]">
-            Our featured collection is being curated. Please check back soon.
-          </p>
-        )}
-      </div>
+      <ProductGridSection
+        id="featured-spotlight"
+        heading="Everyday finds. Better prices."
+        viewAllHref="/shop?discount=discounted"
+        products={everydayFinds}
+        showBadge
+        presentation="editorialSale"
+        variant="everydayFinds"
+      />
     );
   };
 

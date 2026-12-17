@@ -1,11 +1,16 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { ArrowDown, ArrowUp, RotateCcw, Save, UploadCloud } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import type { AdminHomepageConfig, HomepageSectionKey } from '@/types/admin';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
 import { uploadAdminImage } from '@/lib/adminImageUpload';
+import {
+  isCategoryFeatured,
+  toggleFeaturedCategory as toggleHomepageCategorySelection,
+} from '@/lib/categorySelection';
 
 const SECTION_LABELS: Record<HomepageSectionKey, string> = {
   categories: 'Shop by Category Carousel',
@@ -71,16 +76,25 @@ export default function AdminBannersPage() {
   };
 
   const toggleFeaturedCategory = (catId: string) => {
-    setDraft((prev) => {
-      const exists = prev.featuredCategoryIds.includes(catId);
-      return {
-        ...prev,
-        featuredCategoryIds: exists
-          ? prev.featuredCategoryIds.filter((id) => id !== catId)
-          : [...prev.featuredCategoryIds, catId],
-      };
-    });
+    const category = categories.find((item) => item.id === catId);
+    if (!category) return;
+    setDraft((prev) => ({
+      ...prev,
+      featuredCategoryIds: toggleHomepageCategorySelection(
+        category,
+        prev.featuredCategoryIds
+      ),
+    }));
   };
+
+  const showcaseCategories = categories.filter(
+    (category) =>
+      category.isActive &&
+      (category.audience === 'Women' || category.audience === 'Men')
+  );
+  const selectedShowcaseCategories = showcaseCategories.filter((category) =>
+    isCategoryFeatured(category, draft.featuredCategoryIds)
+  );
 
   const moveSection = (idx: number, direction: 'up' | 'down') => {
     setDraft((prev) => {
@@ -282,7 +296,29 @@ export default function AdminBannersPage() {
                 className="h-4 w-4 accent-[#5A2E1B]"
               />
             </label>
+            <label
+              htmlFor="homepage-categories-eyebrow"
+              className="block text-[11px] font-semibold text-[#7A5B4C]"
+            >
+              Section eyebrow
+            </label>
             <input
+              id="homepage-categories-eyebrow"
+              type="text"
+              value={draft.categoriesEyebrow}
+              onChange={(e) =>
+                setDraft((prev) => ({ ...prev, categoriesEyebrow: e.target.value }))
+              }
+              className="w-full rounded-lg border border-[#E4D5C7] bg-white px-3 py-1.5 text-xs text-[#3B2117]"
+            />
+            <label
+              htmlFor="homepage-categories-title"
+              className="block text-[11px] font-semibold text-[#7A5B4C]"
+            >
+              Section heading
+            </label>
+            <input
+              id="homepage-categories-title"
               type="text"
               value={draft.categoriesTitle}
               onChange={(e) =>
@@ -470,15 +506,23 @@ export default function AdminBannersPage() {
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold text-[#3B2117]">Featured Categories</h2>
               <span className="text-xs font-semibold text-[#7A5B4C] tabular-nums">
-                {draft.featuredCategoryIds.length} selected
+                {selectedShowcaseCategories.length} selected
               </span>
             </div>
-            <p className="text-xs text-[#7A5B4C]">
-              Select which categories appear in the “Shop by Category” storefront row.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-[#7A5B4C]">
+                Select exactly which categories appear in the storefront row.
+              </p>
+              <Link
+                href="/admin/categories"
+                className="text-xs font-semibold text-[#5A2E1B] underline underline-offset-2 hover:text-[#9A7026]"
+              >
+                Edit or delete categories
+              </Link>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 max-h-72 overflow-y-auto pr-1">
-              {categories.map((cat) => {
-                const selected = draft.featuredCategoryIds.includes(cat.id);
+              {showcaseCategories.map((cat) => {
+                const selected = isCategoryFeatured(cat, draft.featuredCategoryIds);
                 return (
                   <label
                     key={cat.id}

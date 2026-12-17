@@ -22,6 +22,7 @@ import {
   resetCmsSnapshot,
   saveCmsSnapshot,
 } from '@/lib/storefrontSync';
+import { isCategoryFeatured, removeFeaturedCategory } from '@/lib/categorySelection';
 import type {
   AdminCategory,
   AdminCollection,
@@ -36,6 +37,7 @@ import type {
   AdminReview,
   AdminReviewStatus,
   AdminSettings,
+  HomepageCategorySettings,
 } from '@/types/admin';
 import type { CategoryInfo, Product as StoreProduct } from '@/types/store';
 
@@ -73,6 +75,22 @@ async function readApiResponse<T>(response: Response, fallback: string): Promise
     throw new Error(data.error || fallback);
   }
   return data;
+}
+
+async function saveHomepageCategorySettings(
+  settings: HomepageCategorySettings
+): Promise<HomepageCategorySettings> {
+  const response = await fetch('/api/admin/homepage-categories', {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(settings),
+  });
+  const result = await readApiResponse<{ settings: HomepageCategorySettings }>(
+    response,
+    'Could not save homepage category settings to MongoDB.'
+  );
+  return result.settings;
 }
 
 function toAdminCategory(
@@ -353,6 +371,20 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage failures
     }
     cmsHydratedRef.current = true;
+
+    void fetch('/api/homepage-categories', { cache: 'no-store' })
+      .then((response) =>
+        readApiResponse<{ settings: HomepageCategorySettings }>(
+          response,
+          'Could not load homepage category settings from MongoDB.'
+        )
+      )
+      .then(({ settings }) => {
+        setHomepageConfig((previous) => ({ ...previous, ...settings }));
+      })
+      .catch((error: unknown) => {
+        console.error('Failed to load MongoDB homepage category settings.', error);
+      });
 
     void (async () => {
       try {
@@ -761,6 +793,35 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         });
         await readApiResponse<{ ok: boolean }>(response, 'Could not delete MongoDB category.');
         const target = categories.find((category) => category.id === id);
+        if (target) {
+          const wasFeatured = isCategoryFeatured(target, homepageConfig.featuredCategoryIds);
+          const featuredCategoryIds = removeFeaturedCategory(
+            target,
+            homepageConfig.featuredCategoryIds
+          );
+          setHomepageConfig((prev) => ({
+            ...prev,
+            featuredCategoryIds,
+          }));
+          if (wasFeatured) {
+            try {
+              const settings = await saveHomepageCategorySettings({
+                showCategories: homepageConfig.showCategories,
+                categoriesEyebrow: homepageConfig.categoriesEyebrow,
+                categoriesTitle: homepageConfig.categoriesTitle,
+                featuredCategoryIds,
+              });
+              setHomepageConfig((prev) => ({ ...prev, ...settings }));
+            } catch (error) {
+              notify(
+                error instanceof Error
+                  ? `Category deleted, but homepage selection could not be synced: ${error.message}`
+                  : 'Category deleted, but homepage selection could not be synced.',
+                'warning'
+              );
+            }
+          }
+        }
         setCategories((prev) =>
           prev
             .filter((category) => category.id !== id)
@@ -984,6 +1045,22 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       }>(response, 'Could not save homepage banners to MongoDB.');
       persistedUpdates = { ...updates, promoBanners: result.promoBanners };
     }
+    const categorySettingKeys: (keyof HomepageCategorySettings)[] = [
+      'showCategories',
+      'categoriesEyebrow',
+      'categoriesTitle',
+      'featuredCategoryIds',
+    ];
+    if (categorySettingKeys.some((key) => Object.prototype.hasOwnProperty.call(updates, key))) {
+      const settings: HomepageCategorySettings = {
+        showCategories: updates.showCategories ?? homepageConfig.showCategories,
+        categoriesEyebrow: updates.categoriesEyebrow ?? homepageConfig.categoriesEyebrow,
+        categoriesTitle: updates.categoriesTitle ?? homepageConfig.categoriesTitle,
+        featuredCategoryIds: updates.featuredCategoryIds ?? homepageConfig.featuredCategoryIds,
+      };
+      const savedSettings = await saveHomepageCategorySettings(settings);
+      persistedUpdates = { ...persistedUpdates, ...savedSettings };
+    }
     setHomepageConfig((prev) => ({ ...prev, ...persistedUpdates }));
     notify('Homepage & storefront layout saved.');
   };
@@ -1031,6 +1108,23 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setContentPages(defaults.contentPages);
     setSettings(defaults.settings);
     notify('Storefront data reset to default catalog.');
+    void saveHomepageCategorySettings({
+      showCategories: defaults.homepageConfig.showCategories,
+      categoriesEyebrow: defaults.homepageConfig.categoriesEyebrow,
+      categoriesTitle: defaults.homepageConfig.categoriesTitle,
+      featuredCategoryIds: defaults.homepageConfig.featuredCategoryIds,
+    })
+      .then((savedSettings) => {
+        setHomepageConfig((previous) => ({ ...previous, ...savedSettings }));
+      })
+      .catch((error: unknown) => {
+        notify(
+          error instanceof Error
+            ? `Defaults reset locally, but homepage categories could not be synced: ${error.message}`
+            : 'Defaults reset locally, but homepage categories could not be synced.',
+          'warning'
+        );
+      });
   };
 
   const openConfirm = (dialog: ConfirmDialogState) => setConfirmDialog(dialog);

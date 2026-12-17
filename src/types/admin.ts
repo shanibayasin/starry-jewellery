@@ -168,6 +168,7 @@ export interface AdminHomepageConfig {
   announcementBarText: string;
   promoBanners: AdminPromoBanner[];
   showCategories: boolean;
+  categoriesEyebrow: string;
   categoriesTitle: string;
   featuredCategoryIds: string[];
   showNewArrivals: boolean;
@@ -190,6 +191,11 @@ export interface AdminHomepageConfig {
   footerCopyrightText: string;
   footerOriginNote: string;
 }
+
+export type HomepageCategorySettings = Pick<
+  AdminHomepageConfig,
+  'showCategories' | 'categoriesEyebrow' | 'categoriesTitle' | 'featuredCategoryIds'
+>;
 
 export interface AdminContentPage {
   id: string;
