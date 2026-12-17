@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { ShaadiSeasonCard, ShaadiSeasonCardInput } from '@/types/shaadiSeason';
+import { uploadAdminImage } from '@/lib/adminImageUpload';
 
 const CTA_IMAGE_FALLBACK = '/images/hero_bridal_gold_set_1796227151793.jpg';
 
@@ -29,38 +30,21 @@ export function ShaadiSeasonCardForm({
   const [sortOrder, setSortOrder] = useState(String(card?.sortOrder ?? defaultSortOrder));
   const [isActive, setIsActive] = useState(card?.isActive ?? true);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const uploadImage = async (file: File) => {
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
-    if (!allowedTypes.includes(file.type)) {
-      setError('Use a JPEG, PNG, WebP, or AVIF image.');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Image size must be 5 MB or smaller.');
-      return;
-    }
-
     setUploading(true);
+    setUploadProgress(0);
     setError(null);
     try {
-      const body = new FormData();
-      body.append('file', file);
-      const response = await fetch('/api/upload', {
-        method: 'POST',
-        credentials: 'same-origin',
-        body,
-      });
-      const result = (await response.json()) as { url?: string; error?: string };
-      if (!response.ok || !result.url) {
-        throw new Error(result.error || 'Could not upload this image.');
-      }
+      const result = await uploadAdminImage(file, { onProgress: setUploadProgress });
       setImage(result.url);
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : 'Could not upload this image.');
     } finally {
       setUploading(false);
+      setUploadProgress(0);
     }
   };
 
@@ -172,7 +156,7 @@ export function ShaadiSeasonCardForm({
                 className="block w-full max-w-[260px] text-xs text-[#7A5B4C] file:mr-3 file:rounded-lg file:border-0 file:bg-[#F1DFD0] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#5A2E1B] hover:file:bg-[#EAD8C7] disabled:opacity-60"
               />
               <span className="mt-1 block text-[11px] text-[#8C6D5E]">
-                {uploading ? 'Uploading image…' : 'JPEG, PNG, WebP or AVIF · up to 5 MB'}
+                {uploading ? `Uploading image ${uploadProgress}%` : 'JPEG, PNG, WebP or AVIF · up to 20 MB'}
               </span>
             </label>
           </div>

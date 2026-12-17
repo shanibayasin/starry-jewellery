@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { HeroSlideImageFrame } from '@/components/home/HeroSlideImageFrame';
 import type { HeroSlide } from '@/types/heroSlide';
 import type { HeroSlideInput } from '@/services/heroSlideService';
+import { uploadAdminImage } from '@/lib/adminImageUpload';
 
 interface HeroSlideFormProps {
   slide: HeroSlide | null;
@@ -26,6 +27,7 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
   const [mobileWidth, setMobileWidth] = useState(String(slide?.mobileWidth ?? 400));
   const [mobileHeight, setMobileHeight] = useState(String(slide?.mobileHeight ?? 225));
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const previewSize = (value: string, fallback: number) => {
@@ -38,39 +40,18 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
   const previewMobileHeight = previewSize(mobileHeight, 225);
 
   const uploadImage = async (file: File) => {
-    if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type)) {
-      setError('Use a JPEG, PNG, WebP, or AVIF image.');
-      return;
-    }
-    if (file.size > 20 * 1024 * 1024) {
-      setError('Image size must be 20 MB or smaller.');
-      return;
-    }
-
     setUploading(true);
+    setUploadProgress(0);
     setError(null);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const response = await fetch('/api/upload', {
-        method: 'POST',
-        credentials: 'same-origin',
-        body: formData,
-      });
-      const result = (await response.json()) as {
-        url?: string;
-        publicId?: string;
-        error?: string;
-      };
-      if (!response.ok || !result.url || !result.publicId) {
-        throw new Error(result.error || 'Could not upload this image.');
-      }
+      const result = await uploadAdminImage(file, { onProgress: setUploadProgress });
       setImage(result.url);
       setImagePublicId(result.publicId);
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : 'Could not upload this image.');
     } finally {
       setUploading(false);
+      setUploadProgress(0);
     }
   };
 
@@ -155,7 +136,7 @@ export function HeroSlideForm({ slide, busy, onCancel, onSave }: HeroSlideFormPr
           className="block w-full text-xs text-[#7A5B4C] file:mr-3 file:rounded-lg file:border-0 file:bg-[#F1DFD0] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#5A2E1B] hover:file:bg-[#EAD8C7] disabled:opacity-60"
         />
         <span className="mt-1 block text-[11px] text-[#8C6D5E]">
-          {uploading ? 'Uploading image…' : 'JPEG, PNG, WebP or AVIF · up to 20 MB'}
+          {uploading ? `Uploading image ${uploadProgress}%` : 'JPEG, PNG, WebP or AVIF · up to 20 MB'}
         </span>
       </label>
 

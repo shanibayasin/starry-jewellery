@@ -7,6 +7,7 @@ import { Plus, Trash2, UploadCloud, X } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import { ADMIN_IMAGES } from '@/data/adminMockData';
 import { isSafeImageUrl } from '@/lib/validators';
+import { uploadAdminImage } from '@/lib/adminImageUpload';
 import type { AdminProduct, AdminProductStatus, AdminProductVariation } from '@/types/admin';
 import { AdminPageHeader } from './AdminUi';
 
@@ -120,6 +121,8 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
   );
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const handleNameChange = (val: string) => {
     setName(val);
@@ -137,26 +140,23 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
+    const selectedFiles = Array.from(files);
+    e.target.value = '';
+    setUploadingImages(true);
     void (async () => {
       let uploaded = 0;
-      for (const file of Array.from(files)) {
-        const formData = new FormData();
-        formData.set('file', file);
-        const response = await fetch('/api/upload', { method: 'POST', body: formData });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(data.error || 'Failed to upload image to Cloudinary.');
-        }
-        if (typeof data.url === 'string') {
-          setImages((prev) => [...prev, data.url]);
-          uploaded++;
-        }
+      for (const file of selectedFiles) {
+        const result = await uploadAdminImage(file, { onProgress: setUploadProgress });
+        setImages((prev) => prev.includes(result.url) ? prev : [...prev, result.url]);
+        uploaded += 1;
       }
       notify(`Uploaded ${uploaded} image(s) to Cloudinary.`);
     })().catch((error) =>
       notify(error instanceof Error ? error.message : 'Failed to upload images.', 'warning')
-    );
-    e.target.value = '';
+    ).finally(() => {
+      setUploadingImages(false);
+      setUploadProgress(0);
+    });
   };
 
   const handleTogglePresetImage = (src: string) => {
@@ -311,7 +311,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
             </Link>
             <button
               type="submit"
-              disabled={isSaving}
+              disabled={isSaving || uploadingImages}
               className="rounded-xl bg-[#5A2E1B] px-5 py-2 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214] transition cursor-pointer disabled:cursor-wait disabled:opacity-70"
             >
               {isSaving
@@ -344,11 +344,16 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
               <p className="text-xs font-medium text-[#5A3E31]">
                 Drag & drop images here or click to upload
               </p>
-              <p className="mt-1 text-[11px] text-[#8C6D5E]">PNG, JPG up to 5MB</p>
+              <p className="mt-1 text-[11px] text-[#8C6D5E]">
+                {uploadingImages
+                  ? `Uploading image ${uploadProgress}%`
+                  : 'JPEG, PNG, WebP or AVIF · up to 20 MB each'}
+              </p>
               <input
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/avif"
                 multiple
+                disabled={uploadingImages || isSaving}
                 onChange={handleFileUpload}
                 className="sr-only"
               />

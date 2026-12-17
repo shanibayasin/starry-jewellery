@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { handleApiError } from '@/lib/apiResponse';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, verifySameOriginRequest } from '@/lib/auth';
 import {
   deleteCloudinaryImage,
   CloudinaryApiError,
   getCloudinaryImageByPublicId,
   isCloudinaryConfigured,
   listCloudinaryImages,
+  searchCloudinaryImages,
 } from '@/lib/cloudinary';
 import { DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
 import {
-  clearCloudinaryImageReferences,
   findCloudinaryImageReferences,
   findCloudinaryImageReferencesForAssets,
 } from '@/services/mediaLibraryService';
@@ -24,7 +24,6 @@ const deleteSchema = z.object({
     .max(255)
     .regex(/^[A-Za-z0-9][A-Za-z0-9_./-]*$/, 'Invalid Cloudinary public ID.')
     .refine((value) => !value.includes('..') && !value.includes('//'), 'Invalid Cloudinary public ID.'),
-  confirmUsed: z.boolean().default(false),
 });
 
 export async function GET(request: NextRequest) {
@@ -40,7 +39,10 @@ export async function GET(request: NextRequest) {
     }
 
     const cursor = request.nextUrl.searchParams.get('next_cursor') || undefined;
-    const page = await listCloudinaryImages(cursor);
+    const search = request.nextUrl.searchParams.get('search')?.trim() ?? '';
+    const page = search
+      ? await searchCloudinaryImages(search, cursor)
+      : await listCloudinaryImages(cursor);
     const referencesById = await findCloudinaryImageReferencesForAssets(
       page.images.map((image) => image.publicId)
     );
@@ -66,6 +68,9 @@ export async function GET(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    if (!verifySameOriginRequest(request)) {
+      return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+    }
     const auth = await requireAdmin(request);
     if ('response' in auth) return auth.response;
     if (!isMongoConfigured()) throw new DatabaseNotConfiguredError();
@@ -84,34 +89,41 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const { publicId, confirmUsed } = parsed.data;
+    const { publicId } = parsed.data;
     if (!(await getCloudinaryImageByPublicId(publicId))) {
       return NextResponse.json({ error: 'Cloudinary image not found.' }, { status: 404 });
     }
 
     const references = await findCloudinaryImageReferences(publicId);
-    if (references.length > 0 && !confirmUsed) {
+    if (references.length > 0) {
       return NextResponse.json(
         {
-          error: 'This image is still referenced. Confirm deletion to replace its MongoDB references with a fallback image.',
+          error: 'This image is still in use. Remove or replace its references first; the Cloudinary asset was not deleted.',
           references,
         },
         { status: 409 }
       );
     }
 
-    if (references.length > 0) {
-      await clearCloudinaryImageReferences(publicId);
+    const latestReferences = await findCloudinaryImageReferences(publicId);
+    if (latestReferences.length > 0) {
+      return NextResponse.json(
+        {
+          error: 'This image became referenced before deletion. The Cloudinary asset was not deleted.',
+          references: latestReferences,
+        },
+        { status: 409 }
+      );
     }
 
     if (!(await deleteCloudinaryImage(publicId))) {
       return NextResponse.json(
-        { error: 'Cloudinary did not delete the image. References were cleared; retry deletion.' },
+        { error: 'Cloudinary did not delete the image. No database references were changed; retry deletion.' },
         { status: 502 }
       );
     }
 
-    return NextResponse.json({ ok: true, publicId, clearedReferences: references.length });
+    return NextResponse.json({ ok: true, publicId });
   } catch (error) {
     if (error instanceof CloudinaryApiError) {
       return NextResponse.json(

@@ -175,9 +175,9 @@ interface AdminContextValue {
   reorderCategory: (id: string, direction: 'up' | 'down') => void;
 
   collections: AdminCollection[];
-  addCollection: (collection: Omit<AdminCollection, 'id' | 'displayOrder'>) => void;
-  updateCollection: (id: string, updates: Partial<AdminCollection>) => void;
-  deleteCollection: (id: string) => void;
+  addCollection: (collection: Omit<AdminCollection, 'id' | 'displayOrder'>) => Promise<AdminCollection>;
+  updateCollection: (id: string, updates: Partial<AdminCollection>) => Promise<void>;
+  deleteCollection: (id: string) => Promise<void>;
   reorderCollection: (id: string, direction: 'up' | 'down') => void;
 
   orders: AdminOrder[];
@@ -195,7 +195,7 @@ interface AdminContextValue {
   deleteReview: (id: string) => Promise<void>;
 
   homepageConfig: AdminHomepageConfig;
-  updateHomepageConfig: (updates: Partial<AdminHomepageConfig>) => void;
+  updateHomepageConfig: (updates: Partial<AdminHomepageConfig>) => Promise<void>;
 
   contentPages: AdminContentPage[];
   updateContentPage: (id: string, updates: Partial<AdminContentPage>) => void;
@@ -265,6 +265,31 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       throw new Error('Admin categories are not connected to MongoDB.');
     }
 
+    const collectionResponse = await fetch('/api/collections?includeInactive=true', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+    const collectionData = await readApiResponse<{
+      collections: Array<{
+        id: string;
+        name: string;
+        slug: string;
+        subtitle: string;
+        description: string;
+        image: string;
+        cloudinaryPublicId: string;
+        productIds: string[];
+        displayOrder: number;
+        isActive: boolean;
+        featuredOnHome: boolean;
+        isWeddingOccasion: boolean;
+      }>;
+      source: 'mongodb' | 'static';
+    }>(collectionResponse, 'Could not load collections from MongoDB.');
+    if (collectionData.source !== 'mongodb') {
+      throw new Error('Admin collections are not connected to MongoDB.');
+    }
+
     const firstPageResponse = await fetch(
       '/api/products?includeInactive=true&limit=100&page=1',
       { cache: 'no-store', credentials: 'same-origin' }
@@ -299,6 +324,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       )
     );
     setProducts(mongoProducts.map(toAdminProduct));
+    setCollections(collectionData.collections.map((collection) => ({ ...collection })));
   }, []);
 
   const loadAdminReviews = useCallback(async () => {
@@ -355,6 +381,25 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
             setCategories([]);
             notify(
               error instanceof Error ? error.message : 'Could not load MongoDB catalog.',
+              'warning'
+            );
+          }
+          try {
+            const response = await fetch('/api/admin/promo-banners', {
+              cache: 'no-store',
+              credentials: 'same-origin',
+            });
+            const data = await readApiResponse<{ promoBanners: AdminHomepageConfig['promoBanners'] }>(
+              response,
+              'Could not load homepage banners from MongoDB.'
+            );
+            setHomepageConfig((previous) => ({
+              ...previous,
+              promoBanners: data.promoBanners,
+            }));
+          } catch (error) {
+            notify(
+              error instanceof Error ? error.message : 'Could not load homepage banners.',
               'warning'
             );
           }
@@ -746,56 +791,106 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     notify('Category display order updated.');
   };
 
-  const addCollection = (input: Omit<AdminCollection, 'id' | 'displayOrder'>) => {
-    void fetch('/api/collections', {
+  const addCollection = async (
+    input: Omit<AdminCollection, 'id' | 'displayOrder'>
+  ): Promise<AdminCollection> => {
+    const response = await fetch('/api/collections', {
       method: 'POST',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
-    }).catch(() => notify('Could not save collection to MongoDB.', 'warning'));
-    const created: AdminCollection = {
-      ...input,
-      id: `col-${Date.now()}`,
-      displayOrder: collections.length + 1,
-    };
+    });
+    const result = await readApiResponse<{ collection: AdminCollection }>(
+      response,
+      'Could not save collection to MongoDB.'
+    );
+    const created = result.collection;
     setCollections((prev) => [...prev, created]);
-    notify(`Collection "${created.name}" created.`);
+    notify(`Collection "${created.name}" saved to MongoDB.`);
+    return created;
   };
 
-  const updateCollection = (id: string, updates: Partial<AdminCollection>) => {
-    void fetch(`/api/collections/${encodeURIComponent(id)}`, {
+  const updateCollection = async (
+    id: string,
+    updates: Partial<AdminCollection>
+  ): Promise<void> => {
+    const response = await fetch(`/api/collections/${encodeURIComponent(id)}`, {
       method: 'PUT',
+      credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(updates),
-    }).catch(() => notify('Could not update MongoDB collection.', 'warning'));
-    setCollections((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
-    notify('Collection saved and synced.');
+    });
+    const result = await readApiResponse<{ collection: AdminCollection }>(
+      response,
+      'Could not update MongoDB collection.'
+    );
+    setCollections((prev) => prev.map((collection) =>
+      collection.id === id ? result.collection : collection
+    ));
+    notify('Collection saved to MongoDB.');
   };
 
-  const deleteCollection = (id: string) => {
-    void fetch(`/api/collections/${encodeURIComponent(id)}`, { method: 'DELETE' })
-      .catch(() => notify('Could not delete MongoDB collection.', 'warning'));
+  const deleteCollection = async (id: string): Promise<void> => {
+    const response = await fetch(`/api/collections/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+    });
+    await readApiResponse<{ ok: boolean }>(response, 'Could not delete MongoDB collection.');
     const target = collections.find((c) => c.id === id);
     setCollections((prev) =>
       prev
         .filter((c) => c.id !== id)
         .map((c, idx) => ({ ...c, displayOrder: idx + 1 }))
     );
-    notify(`Collection "${target?.name ?? ''}" deleted.`, 'warning');
+    notify(`Collection "${target?.name ?? ''}" deleted from MongoDB.`, 'warning');
   };
 
   const reorderCollection = (id: string, direction: 'up' | 'down') => {
-    setCollections((prev) => {
-      const sorted = [...prev].sort((a, b) => a.displayOrder - b.displayOrder);
-      const idx = sorted.findIndex((c) => c.id === id);
-      if (idx === -1) return prev;
-      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
-      if (targetIdx < 0 || targetIdx >= sorted.length) return prev;
+    void (async () => {
+      const sorted = [...collections].sort((a, b) => a.displayOrder - b.displayOrder);
+      const index = sorted.findIndex((collection) => collection.id === id);
+      if (index < 0) return;
+      const targetIndex = direction === 'up' ? index - 1 : index + 1;
+      if (targetIndex < 0 || targetIndex >= sorted.length) return;
       const next = [...sorted];
-      const [moved] = next.splice(idx, 1);
-      next.splice(targetIdx, 0, moved);
-      return next.map((c, i) => ({ ...c, displayOrder: i + 1 }));
-    });
-    notify('Collection order updated.');
+      const [moved] = next.splice(index, 1);
+      next.splice(targetIndex, 0, moved);
+      const ordered = next.map((collection, order) => ({
+        ...collection,
+        displayOrder: order + 1,
+      }));
+
+      try {
+        await Promise.all(
+          ordered.map(async (collection) => {
+            if (collection.displayOrder === sorted.find(
+              (current) => current.id === collection.id
+            )?.displayOrder) return;
+            const response = await fetch(
+              `/api/collections/${encodeURIComponent(collection.id)}`,
+              {
+                method: 'PUT',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ displayOrder: collection.displayOrder }),
+              }
+            );
+            await readApiResponse<{ collection: AdminCollection }>(
+              response,
+              'Could not save collection order to MongoDB.'
+            );
+          })
+        );
+        setCollections(ordered);
+        notify('Collection order saved to MongoDB.');
+      } catch (error) {
+        notify(
+          error instanceof Error ? error.message : 'Could not save collection order.',
+          'warning'
+        );
+        await loadAdminCatalog();
+      }
+    })();
   };
 
   const updateOrderStatus = (id: string, status: AdminOrderStatus) => {
@@ -875,8 +970,21 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const updateHomepageConfig = (updates: Partial<AdminHomepageConfig>) => {
-    setHomepageConfig((prev) => ({ ...prev, ...updates }));
+  const updateHomepageConfig = async (updates: Partial<AdminHomepageConfig>): Promise<void> => {
+    let persistedUpdates = updates;
+    if (updates.promoBanners) {
+      const response = await fetch('/api/admin/promo-banners', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ promoBanners: updates.promoBanners }),
+      });
+      const result = await readApiResponse<{
+        promoBanners: AdminHomepageConfig['promoBanners'];
+      }>(response, 'Could not save homepage banners to MongoDB.');
+      persistedUpdates = { ...updates, promoBanners: result.promoBanners };
+    }
+    setHomepageConfig((prev) => ({ ...prev, ...persistedUpdates }));
     notify('Homepage & storefront layout saved.');
   };
 

@@ -17,6 +17,7 @@ import { useAdmin } from '@/context/AdminContext';
 import { ADMIN_IMAGES } from '@/data/adminMockData';
 import type { AdminCategory } from '@/types/admin';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
+import { uploadAdminImage } from '@/lib/adminImageUpload';
 
 const IMAGE_CHOICES = Object.entries(ADMIN_IMAGES).map(([label, src]) => ({
   label,
@@ -62,6 +63,7 @@ export default function AdminCategoriesPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   const sortedCategories = useMemo(
     () => [...categories].sort((a, b) => a.displayOrder - b.displayOrder),
@@ -128,24 +130,22 @@ export default function AdminCategoriesPage() {
     e.target.value = '';
     setFormError(null);
     setIsUploadingImage(true);
-    void (async () => {
-      const formData = new FormData();
-      formData.set('file', file);
-      const response = await fetch('/api/upload', { method: 'POST', body: formData });
-      const data = (await response.json()) as { url?: string; error?: string };
-      if (!response.ok || !data.url) {
-        throw new Error(data.error || 'Failed to upload category image to Cloudinary.');
-      }
-      setImage(data.url);
-      notify('Category image uploaded to Cloudinary.');
-    })()
+    setUploadProgress(0);
+    void uploadAdminImage(file, { onProgress: setUploadProgress })
+      .then(({ url }) => {
+        setImage(url);
+        notify('Category image uploaded to Cloudinary.');
+      })
       .catch((error: unknown) => {
         const message =
           error instanceof Error ? error.message : 'Failed to upload category image.';
         setFormError(message);
         notify(message, 'warning');
       })
-      .finally(() => setIsUploadingImage(false));
+      .finally(() => {
+        setIsUploadingImage(false);
+        setUploadProgress(0);
+      });
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -507,12 +507,12 @@ export default function AdminCategoriesPage() {
                   <label className="text-xs font-semibold text-[#3B2117]">Category Image</label>
                   <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8B878] bg-[#FAF4ED] px-3 py-1 text-[11px] font-semibold text-[#5A2E1B] hover:bg-[#F1DFD0] cursor-pointer">
                     <UploadCloud className="h-3.5 w-3.5" />
-                    <span>{isUploadingImage ? 'Uploading…' : 'Upload Photo'}</span>
+                    <span>{isUploadingImage ? `Uploading ${uploadProgress}%` : 'Upload Photo'}</span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
                       onChange={handleImageUpload}
-                      disabled={isUploadingImage}
+                      disabled={isUploadingImage || isSaving}
                       className="sr-only"
                     />
                   </label>

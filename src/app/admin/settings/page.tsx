@@ -6,6 +6,7 @@ import { useAdmin } from '@/context/AdminContext';
 import type { AdminSettings } from '@/types/admin';
 import { AdminBrandLogo } from '@/components/admin/AdminBrandLogo';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
+import { uploadAdminImage } from '@/lib/adminImageUpload';
 
 type SettingsTab =
   | 'General'
@@ -38,6 +39,8 @@ export default function AdminSettingsPage() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [logoUploadProgress, setLogoUploadProgress] = useState(0);
 
   const handleSaveCurrentTab = (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,18 +74,28 @@ export default function AdminSettingsPage() {
 
   const handleLogoFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
+    setUploadingLogo(true);
+    setLogoUploadProgress(0);
+    void uploadAdminImage(file, { onProgress: setLogoUploadProgress })
+      .then(({ url }) => {
         setDraft((prev) => ({
           ...prev,
-          general: { ...prev.general, logoUrl: reader.result as string },
+          general: { ...prev.general, logoUrl: url },
         }));
-        notify('Store logo updated in preview.');
-      }
-    };
-    reader.readAsDataURL(file);
+        notify('Store logo uploaded to Cloudinary. Save settings to apply it.');
+      })
+      .catch((error: unknown) =>
+        notify(
+          error instanceof Error ? error.message : 'Could not upload the store logo.',
+          'warning'
+        )
+      )
+      .finally(() => {
+        setUploadingLogo(false);
+        setLogoUploadProgress(0);
+      });
   };
 
   return (
@@ -215,7 +228,7 @@ export default function AdminSettingsPage() {
                 <div>
                   <p className="text-xs font-medium text-[#5A3E31] mb-1.5">Store Logo</p>
                   <div className="flex flex-col items-center justify-center rounded-2xl border border-[#EAE0D5] bg-[#FAF7F3] p-5">
-                    {draft.general.logoUrl && draft.general.logoUrl.startsWith('data:') ? (
+                    {draft.general.logoUrl ? (
                       <img
                         src={draft.general.logoUrl}
                         alt={draft.general.storeName}
@@ -228,10 +241,11 @@ export default function AdminSettingsPage() {
                     <div className="mt-4 flex items-center gap-2">
                       <label className="inline-flex items-center gap-1.5 rounded-xl bg-[#5A2E1B] px-4 py-1.5 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214] cursor-pointer">
                         <UploadCloud className="h-3.5 w-3.5" />
-                        <span>Upload</span>
+                        <span>{uploadingLogo ? `Uploading ${logoUploadProgress}%` : 'Upload'}</span>
                         <input
                           type="file"
-                          accept="image/*"
+                          accept="image/jpeg,image/png,image/webp,image/avif"
+                          disabled={uploadingLogo}
                           onChange={handleLogoFile}
                           className="sr-only"
                         />

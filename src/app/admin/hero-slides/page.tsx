@@ -107,8 +107,18 @@ export default function AdminHeroSlidesPage() {
         credentials: 'same-origin',
       });
       if (!response.ok) throw await readError(response, 'Could not delete hero slide.');
+      const result = (await response.json()) as {
+        assetRetained?: boolean;
+        assetCleanupWarning?: string;
+      };
       setSlides((current) => current.filter((item) => item.id !== slide.id));
-      setFeedback({ message: 'Hero slide deleted.', isError: false });
+      setFeedback({
+        message: result.assetCleanupWarning
+          || (result.assetRetained
+            ? 'Hero slide deleted. Its image is shared by another section and was retained.'
+            : 'Hero slide and its unused Cloudinary image deleted.'),
+        isError: Boolean(result.assetCleanupWarning),
+      });
     } catch (error) {
       setFeedback({
         message: error instanceof Error ? error.message : 'Could not delete hero slide.',

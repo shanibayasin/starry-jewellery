@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, RotateCcw, Save, UploadCloud } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import type { AdminHomepageConfig, HomepageSectionKey } from '@/types/admin';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
+import { uploadAdminImage } from '@/lib/adminImageUpload';
 
 const SECTION_LABELS: Record<HomepageSectionKey, string> = {
   categories: 'Shop by Category Carousel',
@@ -25,6 +26,8 @@ export default function AdminBannersPage() {
   } = useAdmin();
   const [draft, setDraft] = useState<AdminHomepageConfig>(homepageConfig);
   const [uploadingBanner, setUploadingBanner] = useState<number | null>(null);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setDraft(homepageConfig);
@@ -32,7 +35,7 @@ export default function AdminBannersPage() {
 
   const updatePromo = (
     idx: number,
-    field: 'title' | 'subtitle' | 'ctaLabel' | 'ctaLink' | 'image' | 'active',
+    field: 'title' | 'subtitle' | 'ctaLabel' | 'ctaLink' | 'image' | 'imagePublicId' | 'active',
     value: string | boolean
   ) => {
     setDraft((prev) => ({
@@ -48,24 +51,12 @@ export default function AdminBannersPage() {
     if (!file) return;
     e.target.value = '';
     setUploadingBanner(idx);
+    setUploadProgress(0);
     void (async () => {
       try {
-        const formData = new FormData();
-        formData.set('file', file);
-        const response = await fetch('/api/upload', {
-          method: 'POST',
-          credentials: 'same-origin',
-          body: formData,
-        });
-        const result = (await response.json().catch(() => ({}))) as {
-          url?: string;
-          publicId?: string;
-          error?: string;
-        };
-        if (!response.ok || !result.url || !result.publicId) {
-          throw new Error(result.error || 'Could not upload the banner image.');
-        }
-        updatePromo(idx, 'image', result.url);
+        const uploaded = await uploadAdminImage(file, { onProgress: setUploadProgress });
+        updatePromo(idx, 'image', uploaded.url);
+        updatePromo(idx, 'imagePublicId', uploaded.publicId);
         notify('Banner image uploaded to Cloudinary. Click Save Changes to publish.');
       } catch (error) {
         notify(
@@ -74,6 +65,7 @@ export default function AdminBannersPage() {
         );
       } finally {
         setUploadingBanner(null);
+        setUploadProgress(0);
       }
     })();
   };
@@ -101,9 +93,19 @@ export default function AdminBannersPage() {
     });
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateHomepageConfig(draft);
+    setSaving(true);
+    try {
+      await updateHomepageConfig(draft);
+    } catch (error) {
+      notify(
+        error instanceof Error ? error.message : 'Could not save homepage banners.',
+        'warning'
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -134,10 +136,11 @@ export default function AdminBannersPage() {
             </button>
             <button
               type="submit"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5A2E1B] px-5 py-2.5 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214] transition cursor-pointer"
+              disabled={saving || uploadingBanner !== null}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#5A2E1B] px-5 py-2.5 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214] transition cursor-pointer disabled:cursor-wait disabled:opacity-60"
             >
               <Save className="h-3.5 w-3.5" />
-              <span>Save Changes</span>
+              <span>{saving ? 'Saving…' : 'Save Changes'}</span>
             </button>
           </>
         }
@@ -196,7 +199,9 @@ export default function AdminBannersPage() {
                 />
                 <label className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-center gap-1 rounded-lg bg-[#3B2117]/85 py-1 text-[10px] font-semibold text-[#FFF8F1] cursor-pointer hover:bg-[#5A2E1B]">
                   <UploadCloud className="h-3 w-3" />
-                  <span>{uploadingBanner === idx ? 'Uploading…' : 'Upload'}</span>
+                  <span>
+                    {uploadingBanner === idx ? `Uploading ${uploadProgress}%` : 'Upload'}
+                  </span>
                   <input
                     type="file"
                     accept="image/jpeg,image/png,image/webp,image/avif"

@@ -15,6 +15,7 @@ import {
 import { AdminPageHeader } from '@/components/admin/AdminUi';
 import { getWeddingImageFolderSlug } from '@/lib/collectionRoutes';
 import { slugify } from '@/lib/validators';
+import { uploadAdminImage } from '@/lib/adminImageUpload';
 import type { StoreCollection } from '@/services/collectionService';
 import type { Product } from '@/types/store';
 
@@ -78,6 +79,7 @@ export default function AdminWeddingCollectionsPage() {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [savingCollection, setSavingCollection] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [savingProductId, setSavingProductId] = useState<string | null>(null);
   const [uploadingProductId, setUploadingProductId] = useState<string | null>(null);
   const [assigning, setAssigning] = useState(false);
@@ -205,21 +207,10 @@ export default function AdminWeddingCollectionsPage() {
   }, [assignmentSearch, products, selectedCollection, weddingSlugs]);
 
   const uploadImage = async (file: File, occasionSlug: string) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append(
-      'folder',
-      `starry-jewellery/wedding/${getWeddingImageFolderSlug(occasionSlug)}`
-    );
-    const response = await fetch('/api/upload', {
-      method: 'POST',
-      credentials: 'same-origin',
-      body: formData,
+    const uploaded = await uploadAdminImage(file, {
+      folder: `starry-jewellery/wedding/${getWeddingImageFolderSlug(occasionSlug)}`,
+      onProgress: setUploadProgress,
     });
-    const uploaded = await readJson<{ url: string; publicId: string }>(
-      response,
-      'Cloudinary image upload failed.'
-    );
     if (!uploaded.url.startsWith('https://res.cloudinary.com/') || !uploaded.publicId) {
       throw new Error('Cloudinary returned an invalid image URL or public ID.');
     }
@@ -268,6 +259,7 @@ export default function AdminWeddingCollectionsPage() {
   const saveCollection = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSavingCollection(true);
+    setUploadProgress(0);
     setFeedback(null);
     try {
       const name = form.name.trim();
@@ -320,6 +312,7 @@ export default function AdminWeddingCollectionsPage() {
       });
     } finally {
       setSavingCollection(false);
+      setUploadProgress(0);
     }
   };
 
@@ -943,7 +936,9 @@ export default function AdminWeddingCollectionsPage() {
                 ) : (
                   <Save className="h-4 w-4" />
                 )}
-                {editing ? 'Save occasion' : 'Create occasion'}
+                {savingCollection && coverFile
+                  ? `Uploading ${uploadProgress}%`
+                  : editing ? 'Save occasion' : 'Create occasion'}
               </button>
             </div>
           </form>

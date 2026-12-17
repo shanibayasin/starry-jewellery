@@ -21,6 +21,8 @@ import { useAdmin } from '@/context/AdminContext';
 import { ADMIN_IMAGES, formatAdminPkr } from '@/data/adminMockData';
 import type { AdminCollection } from '@/types/admin';
 import { AdminPageHeader } from '@/components/admin/AdminUi';
+import { uploadAdminImage } from '@/lib/adminImageUpload';
+import { extractCloudinaryPublicId } from '@/lib/cloudinaryImage';
 
 const IMAGE_CHOICES = Object.entries(ADMIN_IMAGES).map(([label, src]) => ({
   label,
@@ -57,6 +59,10 @@ export default function AdminCollectionsPage() {
   const [subtitle, setSubtitle] = useState('');
   const [description, setDescription] = useState('');
   const [image, setImage] = useState<string>(ADMIN_IMAGES.bridalHero);
+  const [cloudinaryPublicId, setCloudinaryPublicId] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [savingCollection, setSavingCollection] = useState(false);
   const [isActive, setIsActive] = useState(true);
   const [featuredOnHome, setFeaturedOnHome] = useState(true);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
@@ -88,6 +94,7 @@ export default function AdminCollectionsPage() {
     setSubtitle('');
     setDescription('');
     setImage(ADMIN_IMAGES.bridalHero);
+    setCloudinaryPublicId(extractCloudinaryPublicId(ADMIN_IMAGES.bridalHero));
     setIsActive(true);
     setFeaturedOnHome(true);
     setSelectedProductIds([]);
@@ -101,6 +108,7 @@ export default function AdminCollectionsPage() {
     setSubtitle(col.subtitle);
     setDescription(col.description);
     setImage(col.image);
+    setCloudinaryPublicId(col.cloudinaryPublicId ?? extractCloudinaryPublicId(col.image));
     setIsActive(col.isActive);
     setFeaturedOnHome(col.featuredOnHome);
     setSelectedProductIds(col.productIds);
@@ -109,21 +117,32 @@ export default function AdminCollectionsPage() {
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setImage(reader.result);
-        notify('Collection cover image updated in preview.');
-      }
-    };
-    reader.readAsDataURL(file);
     e.target.value = '';
+    if (!file) return;
+    setUploadingImage(true);
+    setUploadProgress(0);
+    void uploadAdminImage(file, { onProgress: setUploadProgress })
+      .then(({ url, publicId }) => {
+        setImage(url);
+        setCloudinaryPublicId(publicId);
+        notify('Collection cover uploaded to Cloudinary. Save the collection to publish.');
+      })
+      .catch((error: unknown) =>
+        notify(
+          error instanceof Error ? error.message : 'Could not upload collection cover.',
+          'warning'
+        )
+      )
+      .finally(() => {
+        setUploadingImage(false);
+        setUploadProgress(0);
+      });
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    if (uploadingImage || savingCollection) return;
 
     const payload = {
       name: name.trim(),
@@ -131,17 +150,28 @@ export default function AdminCollectionsPage() {
       subtitle: subtitle.trim() || 'Curated luxury edit',
       description: description.trim(),
       image,
+      cloudinaryPublicId,
       productIds: selectedProductIds,
       isActive,
       featuredOnHome,
     };
 
-    if (editing) {
-      updateCollection(editing.id, payload);
-    } else {
-      addCollection(payload);
+    setSavingCollection(true);
+    try {
+      if (editing) {
+        await updateCollection(editing.id, payload);
+      } else {
+        await addCollection(payload);
+      }
+      setModalOpen(false);
+    } catch (error) {
+      notify(
+        error instanceof Error ? error.message : 'Could not save the collection.',
+        'warning'
+      );
+    } finally {
+      setSavingCollection(false);
     }
-    setModalOpen(false);
   };
 
   const toggleProductInCollection = (col: AdminCollection, productId: string) => {
@@ -149,8 +179,11 @@ export default function AdminCollectionsPage() {
     const nextIds = exists
       ? col.productIds.filter((id) => id !== productId)
       : [...col.productIds, productId];
-    updateCollection(col.id, { productIds: nextIds });
-    setProductsModalCol((prev) => (prev ? { ...prev, productIds: nextIds } : prev));
+    void updateCollection(col.id, { productIds: nextIds })
+      .then(() => setProductsModalCol((prev) => (prev ? { ...prev, productIds: nextIds } : prev)))
+      .catch((error: unknown) =>
+        notify(error instanceof Error ? error.message : 'Could not update collection products.', 'warning')
+      );
   };
 
   const liveProductsModalCol = useMemo(
@@ -225,7 +258,15 @@ export default function AdminCollectionsPage() {
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => updateCollection(col.id, { isActive: !col.isActive })}
+                        onClick={() =>
+                          void updateCollection(col.id, { isActive: !col.isActive }).catch(
+                            (error: unknown) =>
+                              notify(
+                                error instanceof Error ? error.message : 'Could not update collection.',
+                                'warning'
+                              )
+                          )
+                        }
                         className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold shadow-xs cursor-pointer ${
                           col.isActive
                             ? 'bg-[#E5F4EA] text-[#1E6B3A]'
@@ -332,7 +373,13 @@ export default function AdminCollectionsPage() {
                           title: 'Delete Collection',
                           message: `Delete "${col.name}" collection? Assigned products remain in your catalog.`,
                           confirmLabel: 'Delete Collection',
-                          onConfirm: () => deleteCollection(col.id),
+                          onConfirm: () =>
+                            void deleteCollection(col.id).catch((error: unknown) =>
+                              notify(
+                                error instanceof Error ? error.message : 'Could not delete collection.',
+                                'warning'
+                              )
+                            ),
                         })
                       }
                       aria-label={`Delete ${col.name}`}
@@ -462,10 +509,11 @@ export default function AdminCollectionsPage() {
                   </label>
                   <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8B878] bg-[#FAF4ED] px-3 py-1 text-[11px] font-semibold text-[#5A2E1B] hover:bg-[#F1DFD0] cursor-pointer">
                     <UploadCloud className="h-3.5 w-3.5" />
-                    <span>Upload Image</span>
+                    <span>{uploadingImage ? `Uploading ${uploadProgress}%` : 'Upload Image'}</span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      disabled={uploadingImage || savingCollection}
                       onChange={handleImageUpload}
                       className="sr-only"
                     />
@@ -485,7 +533,10 @@ export default function AdminCollectionsPage() {
                     <button
                       key={item.label}
                       type="button"
-                      onClick={() => setImage(item.src)}
+                      onClick={() => {
+                        setImage(item.src);
+                        setCloudinaryPublicId(extractCloudinaryPublicId(item.src));
+                      }}
                       className={`h-12 w-12 overflow-hidden rounded-xl border-2 cursor-pointer ${
                         image === item.src
                           ? 'border-[#5A2E1B] ring-2 ring-[#D8B878]'
@@ -555,6 +606,7 @@ export default function AdminCollectionsPage() {
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
+                  disabled={savingCollection || uploadingImage}
                   onClick={() => setModalOpen(false)}
                   className="rounded-xl border border-[#E4D5C7] px-4 py-2 text-xs font-semibold text-[#5A3E31] hover:bg-[#FAF4ED]"
                 >
@@ -562,9 +614,10 @@ export default function AdminCollectionsPage() {
                 </button>
                 <button
                   type="submit"
+                  disabled={savingCollection || uploadingImage}
                   className="rounded-xl bg-[#5A2E1B] px-5 py-2 text-xs font-semibold text-[#FFF8F1] hover:bg-[#462214]"
                 >
-                  {editing ? 'Save Collection' : 'Create Collection'}
+                  {savingCollection ? 'Saving…' : editing ? 'Save Collection' : 'Create Collection'}
                 </button>
               </div>
             </form>

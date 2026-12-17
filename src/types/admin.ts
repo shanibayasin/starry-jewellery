@@ -152,6 +152,7 @@ export interface AdminPromoBanner {
   ctaLabel: string;
   ctaLink: string;
   image: string;
+  imagePublicId?: string;
   active: boolean;
 }
 

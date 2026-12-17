@@ -1,13 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { handleApiError } from '@/lib/apiResponse';
-import { requireAdmin } from '@/lib/auth';
-import { isCloudinaryConfigured, uploadImageBufferToCloudinary } from '@/lib/cloudinary';
+import { requireAdmin, verifySameOriginRequest } from '@/lib/auth';
+import {
+  CloudinaryApiError,
+  isCloudinaryConfigured,
+  uploadImageBufferToCloudinary,
+} from '@/lib/cloudinary';
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 
 export async function POST(request: NextRequest) {
   try {
+    if (!verifySameOriginRequest(request)) {
+      return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+    }
     const auth = await requireAdmin(request);
     if ('response' in auth) return auth.response;
 
@@ -30,6 +37,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No image file provided.' }, { status: 400 });
     }
 
+    if (file.size === 0) {
+      return NextResponse.json({ error: 'The selected image is empty.' }, { status: 400 });
+    }
+
     if (!ALLOWED_TYPES.has(file.type)) {
       return NextResponse.json(
         { error: 'Unsupported image format. Use JPEG, PNG, WebP, or AVIF.' },
@@ -39,7 +50,7 @@ export async function POST(request: NextRequest) {
 
     if (file.size > MAX_FILE_BYTES) {
       return NextResponse.json(
-        { error: 'Image size must be 5 MB or smaller.' },
+        { error: 'Image size must be 20 MB or smaller.' },
         { status: 400 }
       );
     }
@@ -61,6 +72,12 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ url: uploaded.url, publicId: uploaded.publicId }, { status: 201 });
   } catch (err) {
+    if (err instanceof CloudinaryApiError) {
+      return NextResponse.json(
+        { error: `Cloudinary upload failed: ${err.message}` },
+        { status: 502 }
+      );
+    }
     return handleApiError(err, 'Failed to upload image.');
   }
 }

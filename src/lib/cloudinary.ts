@@ -40,7 +40,19 @@ export function configureCloudinary() {
   });
 }
 
-export async function listCloudinaryImages(nextCursor?: string): Promise<{
+interface CloudinaryImageResource {
+  public_id: string;
+  secure_url: string;
+  format?: string;
+  width?: number;
+  height?: number;
+  bytes?: number;
+  created_at: string;
+  folder?: string;
+  asset_folder?: string;
+}
+
+interface CloudinaryImagePage {
   images: Array<{
     publicId: string;
     url: string;
@@ -52,7 +64,28 @@ export async function listCloudinaryImages(nextCursor?: string): Promise<{
     folder: string;
   }>;
   nextCursor: string | null;
-}> {
+}
+
+function mapCloudinaryImagePage(
+  resources: CloudinaryImageResource[],
+  nextCursor?: string
+): CloudinaryImagePage {
+  return {
+    images: resources.map((resource) => ({
+      publicId: resource.public_id,
+      url: resource.secure_url,
+      format: resource.format ?? '',
+      width: resource.width ?? 0,
+      height: resource.height ?? 0,
+      bytes: resource.bytes ?? 0,
+      createdAt: resource.created_at,
+      folder: resource.folder ?? resource.asset_folder ?? '',
+    })),
+    nextCursor: nextCursor ?? null,
+  };
+}
+
+export async function listCloudinaryImages(nextCursor?: string): Promise<CloudinaryImagePage> {
   if (!isCloudinaryConfigured()) {
     throw new Error('Cloudinary environment variables are not configured.');
   }
@@ -70,28 +103,40 @@ export async function listCloudinaryImages(nextCursor?: string): Promise<{
     throw new CloudinaryApiError(cloudinaryErrorMessage(error));
   }
 
-  return {
-    images: result.resources.map((resource: {
-      public_id: string;
-      secure_url: string;
-      format: string;
-      width: number;
-      height: number;
-      bytes: number;
-      created_at: string;
-      folder?: string;
-    }) => ({
-      publicId: resource.public_id,
-      url: resource.secure_url,
-      format: resource.format,
-      width: resource.width,
-      height: resource.height,
-      bytes: resource.bytes,
-      createdAt: resource.created_at,
-      folder: resource.folder ?? '',
-    })),
-    nextCursor: result.next_cursor ?? null,
-  };
+  return mapCloudinaryImagePage(
+    result.resources as CloudinaryImageResource[],
+    result.next_cursor
+  );
+}
+
+export async function searchCloudinaryImages(
+  query: string,
+  nextCursor?: string
+): Promise<CloudinaryImagePage> {
+  if (!isCloudinaryConfigured()) {
+    throw new Error('Cloudinary environment variables are not configured.');
+  }
+
+  configureCloudinary();
+  const prefix = query.trim().replace(/[^A-Za-z0-9_./-]/g, '').slice(0, 100);
+  let result;
+  try {
+    const expression = prefix
+      ? `resource_type:image AND type:upload AND public_id:${prefix}*`
+      : 'resource_type:image AND type:upload';
+    const search = cloudinary.search
+      .expression(expression)
+      .sort_by('created_at', 'desc')
+      .max_results(100);
+    result = await (nextCursor ? search.next_cursor(nextCursor) : search).execute();
+  } catch (error) {
+    throw new CloudinaryApiError(cloudinaryErrorMessage(error));
+  }
+
+  return mapCloudinaryImagePage(
+    result.resources as CloudinaryImageResource[],
+    result.next_cursor
+  );
 }
 
 export async function deleteCloudinaryImage(publicId: string): Promise<boolean> {
@@ -134,7 +179,9 @@ export async function uploadImageBufferToCloudinary(
       },
       (error, result) => {
         if (error || !result) {
-          reject(error ?? new Error('Cloudinary upload failed.'));
+          reject(new CloudinaryApiError(
+            error ? cloudinaryErrorMessage(error) : 'Cloudinary upload failed.'
+          ));
           return;
         }
         resolve({
@@ -144,6 +191,9 @@ export async function uploadImageBufferToCloudinary(
       }
     );
 
+    stream.on('error', (error) => {
+      reject(new CloudinaryApiError(cloudinaryErrorMessage(error)));
+    });
     stream.end(buffer);
   });
 }

@@ -20,6 +20,7 @@ import { AdminPageHeader } from '@/components/admin/AdminUi';
 import { useAdmin } from '@/context/AdminContext';
 import type { MenuData, MenuLink, MenuLinkKind, MenuSettings } from '@/types/menu';
 import type { CategoryInfo } from '@/types/store';
+import { uploadAdminImage } from '@/lib/adminImageUpload';
 
 type MenuCategory = CategoryInfo & {
   id: string;
@@ -97,6 +98,7 @@ export default function MenuManagementPage() {
   const [categoryError, setCategoryError] = useState<string | null>(null);
   const [savingCategory, setSavingCategory] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [linkEditorOpen, setLinkEditorOpen] = useState(false);
   const [editingLink, setEditingLink] = useState<MenuLink | null>(null);
   const [linkForm, setLinkForm] = useState<LinkForm>(EMPTY_LINK_FORM);
@@ -191,14 +193,9 @@ export default function MenuManagementPage() {
     if (!file) return;
     setCategoryError(null);
     setUploadingImage(true);
+    setUploadProgress(0);
     try {
-      const formData = new FormData();
-      formData.set('file', file);
-      const response = await fetch('/api/upload', { method: 'POST', body: formData });
-      const uploaded = await readJson<{ url: string }>(
-        response,
-        'Failed to upload category image to Cloudinary.'
-      );
+      const uploaded = await uploadAdminImage(file, { onProgress: setUploadProgress });
       setCategoryForm((current) => ({ ...current, image: uploaded.url }));
       notify('Category image uploaded to Cloudinary.');
     } catch (error) {
@@ -208,6 +205,7 @@ export default function MenuManagementPage() {
       notify(message, 'warning');
     } finally {
       setUploadingImage(false);
+      setUploadProgress(0);
     }
   };
 
@@ -1035,7 +1033,7 @@ export default function MenuManagementPage() {
                   </label>
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#D8B878] bg-white px-3 py-2 text-[11px] font-semibold text-[#5A2E1B] hover:bg-[#F1DFD0]">
                     <ImagePlus className="h-3.5 w-3.5" />
-                    {uploadingImage ? 'Uploading…' : 'Upload to Cloudinary'}
+                    {uploadingImage ? `Uploading ${uploadProgress}%` : 'Upload to Cloudinary'}
                     <input
                       id="menu-category-image"
                       type="file"

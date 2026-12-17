@@ -164,6 +164,22 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         console.error('Failed to load MongoDB categories or collections.', error);
       });
 
+    void fetchJson<{ promoBanners: StorefrontCmsSnapshot['homepageConfig']['promoBanners'] }>(
+      '/api/promo-banners',
+      'Homepage banners'
+    )
+      .then(({ promoBanners }) => {
+        if (active) {
+          setSnapshot((previous) => ({
+            ...previous,
+            homepageConfig: { ...previous.homepageConfig, promoBanners },
+          }));
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('Failed to load MongoDB homepage banners.', error);
+      });
+
     const handleSync = (ev: Event) => {
       const customEv = ev as CustomEvent<StorefrontCmsSnapshot | undefined>;
       if (customEv.detail) {
