@@ -10,7 +10,7 @@ const SECTION_LABELS: Record<HomepageSectionKey, string> = {
   categories: 'Shop by Category Carousel',
   newArrivals: 'New Arrivals Grid',
   promoBanners: 'Bridal & Eid Promotional Banners',
-  bestSellers: 'Best Sellers Grid',
+  bestSellers: 'Discover Something New Grid',
   testimonials: 'Client Testimonials',
 };
 
@@ -310,10 +310,10 @@ export default function AdminBannersPage() {
             />
           </div>
 
-          {/* Best Sellers */}
+          {/* Discover Something New */}
           <div className="rounded-xl border border-[#F0E5D9] bg-[#FAF7F3] p-3.5 space-y-2">
             <label className="flex items-center justify-between text-xs font-bold text-[#3B2117] cursor-pointer">
-              <span>Show Best Sellers Section</span>
+              <span>Show Discover Something New Section</span>
               <input
                 type="checkbox"
                 checked={draft.showBestSellers}
@@ -329,6 +329,28 @@ export default function AdminBannersPage() {
               onChange={(e) =>
                 setDraft((prev) => ({ ...prev, bestSellersTitle: e.target.value }))
               }
+              aria-label="Discover Something New heading"
+              placeholder="Section heading"
+              className="w-full rounded-lg border border-[#E4D5C7] bg-white px-3 py-1.5 text-xs text-[#3B2117]"
+            />
+            <input
+              type="text"
+              value={draft.bestSellersLinkText}
+              onChange={(e) =>
+                setDraft((prev) => ({ ...prev, bestSellersLinkText: e.target.value }))
+              }
+              aria-label="Discover Something New link label"
+              placeholder="Explore all arrivals"
+              className="w-full rounded-lg border border-[#E4D5C7] bg-white px-3 py-1.5 text-xs text-[#3B2117]"
+            />
+            <input
+              type="text"
+              value={draft.bestSellersLinkHref}
+              onChange={(e) =>
+                setDraft((prev) => ({ ...prev, bestSellersLinkHref: e.target.value }))
+              }
+              aria-label="Discover Something New link destination"
+              placeholder="/shop?filter=new"
               className="w-full rounded-lg border border-[#E4D5C7] bg-white px-3 py-1.5 text-xs text-[#3B2117]"
             />
           </div>

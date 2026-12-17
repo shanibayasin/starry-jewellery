@@ -173,6 +173,8 @@ export interface AdminHomepageConfig {
   newArrivalsTitle: string;
   showBestSellers: boolean;
   bestSellersTitle: string;
+  bestSellersLinkText: string;
+  bestSellersLinkHref: string;
   showFeaturedProducts: boolean;
   featuredProductsTitle: string;
   showSaleBanner: boolean;

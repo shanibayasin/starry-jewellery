@@ -34,6 +34,7 @@ const PRESERVED_BRAND_IDENTIFIERS = new Set([
   'sku',
   'id',
   'ctaLink',
+  'bestSellersLinkHref',
   'url',
   'href',
   'contactEmail',
@@ -152,6 +153,22 @@ export function loadCmsSnapshot(): StorefrontCmsSnapshot {
       homepageConfig: {
         ...defaults.homepageConfig,
         ...parsedHomepage,
+        newArrivalsTitle:
+          parsedHomepage.newArrivalsTitle === 'New Arrivals' ||
+          !parsedHomepage.newArrivalsTitle?.trim()
+            ? defaults.homepageConfig.newArrivalsTitle
+            : parsedHomepage.newArrivalsTitle,
+        bestSellersTitle:
+          parsedHomepage.bestSellersTitle === 'Best Sellers' ||
+          !parsedHomepage.bestSellersTitle?.trim()
+            ? defaults.homepageConfig.bestSellersTitle
+            : parsedHomepage.bestSellersTitle,
+        bestSellersLinkText:
+          parsedHomepage.bestSellersLinkText?.trim() ||
+          defaults.homepageConfig.bestSellersLinkText,
+        bestSellersLinkHref:
+          parsedHomepage.bestSellersLinkHref?.trim() ||
+          defaults.homepageConfig.bestSellersLinkHref,
         promoBanners:
           Array.isArray(parsedHomepage.promoBanners) && parsedHomepage.promoBanners.length > 0
             ? parsedHomepage.promoBanners

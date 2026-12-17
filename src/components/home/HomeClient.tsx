@@ -183,6 +183,8 @@ export function HomeClient({
             products={newArrivals}
             showBadge
             presentation="newArrival"
+            viewAllLabel="View all"
+            variant="newArrivals"
           />
         );
 
@@ -194,11 +196,14 @@ export function HomeClient({
         return (
           <ProductGridSection
             key="bestSellers"
-            id="best-sellers"
-            heading={homepageConfig.bestSellersTitle || 'Best Sellers'}
-            viewAllHref="/shop?sort=popular"
+            id="discover-something-new"
+            heading={homepageConfig.bestSellersTitle || 'Discover something new'}
+            viewAllHref={homepageConfig.bestSellersLinkHref || '/shop?filter=new'}
+            viewAllLabel={homepageConfig.bestSellersLinkText || 'Explore all arrivals'}
             products={bestSellers}
             showBadge={false}
+            presentation="discover"
+            variant="discover"
           />
         );
 

@@ -11,7 +11,7 @@ interface ProductCardProps {
   product: Product;
   showBadge?: boolean;
   mobileHidden?: boolean;
-  presentation?: 'default' | 'newArrival';
+  presentation?: 'default' | 'newArrival' | 'discover';
 }
 
 const BADGE_STYLES: Record<'New' | 'Hot' | 'Sale', string> = {
@@ -30,6 +30,7 @@ export function ProductCard({
   const wishlisted = isWishlisted(product.id) || isWishlisted(product.slug);
   const discount = getDiscountPercent(product.pricePkr, product.oldPricePkr);
   const isNewArrivalPresentation = presentation === 'newArrival';
+  const isDiscoverPresentation = presentation === 'discover';
   const secondaryImage = [...product.gallery, ...product.images].find(
     (image) => image && image !== product.image
   );
@@ -44,11 +45,13 @@ export function ProductCard({
     <article className={`group flex flex-col${mobileHidden ? ' hidden sm:flex' : ''}`}>
       {/* Rounded Cream Image Card */}
       <div
-        className={`product-card-media relative ${
-          isNewArrivalPresentation
-            ? 'aspect-[2/3] rounded-[20px] product-card-media--touch-actions'
-            : 'aspect-square rounded-xl'
-        } overflow-hidden bg-[#F7EBDD] border border-[#EAD8C6] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878] transition-all duration-300 ease-luxury${
+        className={`product-card-media relative overflow-hidden transition-all duration-300 ease-luxury ${
+          isDiscoverPresentation
+            ? 'aspect-square rounded-none border-0 bg-[#F7F3ED] shadow-none'
+            : isNewArrivalPresentation
+              ? 'aspect-[2/3] rounded-[20px] border border-[#EAD8C6] bg-[#F7EBDD] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878] product-card-media--touch-actions'
+              : 'aspect-square rounded-xl border border-[#EAD8C6] bg-[#F7EBDD] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878]'
+        }${
           secondaryImage ? ' product-card-media--has-secondary' : ''
         }`}
       >
@@ -71,14 +74,18 @@ export function ProductCard({
             src={product.image}
             alt={product.name}
             objectPosition={product.imagePosition ?? 'center center'}
-            className="product-card-primary-image absolute inset-0 w-full h-full object-cover"
+            className={`product-card-primary-image absolute inset-0 w-full h-full ${
+              isDiscoverPresentation ? 'object-contain' : 'object-cover'
+            }`}
           />
           {secondaryImage && (
             <LuxuryImage
               src={secondaryImage}
               alt={`${product.name} alternate view`}
               objectPosition={product.imagePosition ?? 'center center'}
-              className="product-card-secondary-image absolute inset-0 w-full h-full object-cover"
+              className={`product-card-secondary-image absolute inset-0 w-full h-full ${
+                isDiscoverPresentation ? 'object-contain' : 'object-cover'
+              }`}
             />
           )}
         </Link>
@@ -100,7 +107,7 @@ export function ProductCard({
         ) : null}
 
         {/* Top-Right Wishlist Button */}
-        {!isNewArrivalPresentation && (
+        {!isNewArrivalPresentation && !isDiscoverPresentation && (
           <button
             type="button"
             onClick={() => toggleWishlist(product.id, product.name)}
@@ -120,7 +127,7 @@ export function ProductCard({
         )}
 
         {/* Quick Actions Bar on Hover */}
-        <div
+        {!isDiscoverPresentation && <div
           className={`product-card-actions absolute flex items-center ${
             isNewArrivalPresentation
               ? 'inset-x-3 bottom-3'
@@ -151,7 +158,7 @@ export function ProductCard({
             <ShoppingBag className="h-4 w-4 text-[#D8B878]" />
             {isNewArrivalPresentation && <span>Add to cart</span>}
           </button>
-        </div>
+        </div>}
       </div>
 
       {/* Product Name & Price Line */}
@@ -159,17 +166,29 @@ export function ProductCard({
         <Link href={`/product/${product.slug}`} className="block">
           <h3
             className={`font-sans ${
-              isNewArrivalPresentation
-                ? 'text-[15px] sm:text-[17px]'
-                : 'text-[14px] sm:text-[15px]'
-            } font-medium text-[#3B2117] group-hover:text-[#5A2E1B] transition-colors truncate`}
+              isDiscoverPresentation
+                ? 'text-[15px] font-normal text-[#24211F] sm:text-[18px]'
+                : isNewArrivalPresentation
+                  ? 'line-clamp-2 min-h-[2.5em] text-[14px] font-medium leading-snug text-[#3B2117] sm:line-clamp-1 sm:min-h-0 sm:text-[17px] sm:leading-normal'
+                  : 'text-[14px] font-medium text-[#3B2117] sm:text-[15px]'
+            } group-hover:text-[#5A2E1B] transition-colors${
+              isNewArrivalPresentation ? '' : ' truncate'
+            }`}
           >
             {product.name}
           </h3>
         </Link>
 
-        <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
-          <span className="text-[14px] sm:text-[15px] font-bold text-[#3B2117] tabular-nums">
+        <div
+          className={`flex items-center flex-wrap ${
+            isNewArrivalPresentation ? 'gap-1 sm:gap-2' : 'gap-1.5 sm:gap-2'
+          }`}
+        >
+          <span className={`tabular-nums ${
+            isDiscoverPresentation
+              ? 'text-[16px] font-normal text-[#24211F] sm:text-[18px]'
+              : 'text-[14px] font-bold text-[#3B2117] sm:text-[15px]'
+          }`}>
             {formatPkr(product.pricePkr)}
           </span>
 
