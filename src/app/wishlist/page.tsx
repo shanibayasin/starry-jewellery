@@ -15,7 +15,7 @@ export default function WishlistPage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    fetch('/api/products?limit=100', { cache: 'no-store' })
+    fetch('/api/products?scope=all&limit=100', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data: { products?: Product[] }) => {
         if (active) setProducts(data.products ?? []);

@@ -168,6 +168,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         displayOrder: number;
         isActive: boolean;
         featuredOnHome: boolean;
+        isBridalCollection: boolean;
         isWeddingOccasion: boolean;
       }>; source: 'mongodb' | 'static' }>('/api/collections', 'Collection catalog'),
     ])
@@ -193,6 +194,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
               displayOrder: collection.displayOrder,
               isActive: collection.isActive,
               featuredOnHome: collection.featuredOnHome,
+              isBridalCollection: collection.isBridalCollection,
               isWeddingOccasion: collection.isWeddingOccasion,
             }))
           );
@@ -280,7 +282,9 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         const products = mongoProducts.filter(
           (product) =>
             collection.productIds.includes(product.id) ||
-            product.collection === collection.slug
+            product.collection === collection.slug ||
+            product.collectionSlugs?.includes(collection.slug) === true ||
+            product.weddingEvents?.includes(collection.slug) === true
         );
         if (products.length === 0) return null;
         return {

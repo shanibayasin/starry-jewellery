@@ -8,8 +8,10 @@ import { wouldCreateCategoryCycle } from '@/lib/categoryTree';
 import { CategoryModel, type ICategory } from '@/models/Category';
 import { ProductModel } from '@/models/Product';
 import { deleteCloudinaryImage } from '@/lib/cloudinary';
+import { hasCloudinaryImageReferences } from '@/services/cloudinaryImageReferences';
 import { MAX_CATEGORY_CHILDREN } from '@/types/category';
 import type { CategoryInfo } from '@/types/store';
+import { isBridalCategoryRecord } from '@/lib/bridalCatalog';
 
 type CategoryDocument = ICategory | (Record<string, unknown> & { _id: unknown });
 
@@ -64,6 +66,8 @@ export function mapCategoryDoc(
       : '',
     imagePublicId: String(doc.imagePublicId ?? extractCloudinaryPublicId(String(doc.image ?? ''))),
     imagePosition: (doc.imagePosition as string | undefined) ?? 'center center',
+    isBridalCategory: isBridalCategoryRecord(doc),
+    isJewelleryStyle: doc.isJewelleryStyle === true,
     subcategories: [
       ...new Map(
         knownCategories
@@ -127,9 +131,28 @@ async function hasDuplicateActiveCategoryImage(
 
 export async function normalizeCategorySortOrder(
   preferredId?: string,
-  targetOrder?: number
+  targetOrder?: number,
+  scope?: 'general' | 'bridal'
 ): Promise<void> {
-  const categories = await CategoryModel.find({})
+  const scopeFilter =
+    scope === 'bridal'
+      ? {
+          $or: [
+            { isBridalCategory: true },
+            { slug: /^bridal(?:-|$)/i },
+            { slug: 'complete-bridal-sets' },
+          ],
+        }
+      : scope === 'general'
+        ? {
+            $and: [
+              { isBridalCategory: { $ne: true } },
+              { slug: { $not: /^bridal(?:-|$)/i } },
+              { slug: { $ne: 'complete-bridal-sets' } },
+            ],
+          }
+        : {};
+  const categories = await CategoryModel.find(scopeFilter)
     .select('_id sortOrder menuOrder createdAt')
     .lean();
   const ordered = normalizeCategoryOrder(categories, preferredId, targetOrder);
@@ -206,6 +229,7 @@ async function migrateLegacyCategoryFields(): Promise<void> {
 
 export async function listCategories(options?: {
   includeInactive?: boolean;
+  scope?: 'general' | 'bridal' | 'all';
 }): Promise<{ categories: CategoryInfo[]; source: 'mongodb' | 'static' }> {
   if (!isMongoConfigured()) {
     return { categories: [], source: 'static' };
@@ -213,10 +237,35 @@ export async function listCategories(options?: {
 
   await connectDB();
   await migrateLegacyCategoryFields();
-  if (options?.includeInactive) {
-    await normalizeCategorySortOrder();
+  if (options?.includeInactive && options.scope !== 'bridal') {
+    await normalizeCategorySortOrder(
+      undefined,
+      undefined,
+      options.scope === 'general' ? 'general' : undefined
+    );
   }
-  const docs = await CategoryModel.find(options?.includeInactive ? {} : { isActive: true })
+  const scopeFilter =
+    options?.scope === 'bridal'
+      ? {
+          $or: [
+            { isBridalCategory: true },
+            { slug: /^bridal(?:-|$)/i },
+            { slug: 'complete-bridal-sets' },
+          ],
+        }
+      : options?.scope === 'general'
+        ? {
+            $and: [
+              { isBridalCategory: { $ne: true } },
+              { slug: { $not: /^bridal(?:-|$)/i } },
+              { slug: { $ne: 'complete-bridal-sets' } },
+            ],
+          }
+        : {};
+  const docs = await CategoryModel.find({
+    ...(options?.includeInactive ? {} : { isActive: true }),
+    ...scopeFilter,
+  })
     .sort({ sortOrder: 1, createdAt: 1 })
     .lean();
   const productCounts = docs.length
@@ -260,6 +309,12 @@ export async function listCategories(options?: {
                         $in: [
                           '$$categoryName',
                           { $ifNull: ['$secondaryCategories', []] },
+                        ],
+                      },
+                      {
+                        $in: [
+                          '$$categorySlug',
+                          { $ifNull: ['$bridalStyles', []] },
                         ],
                       },
                     ],
@@ -391,6 +446,8 @@ type CategoryMutationFields = {
   audience?: CategoryInfo['audience'];
   image: string;
   imagePosition?: string;
+  isBridalCategory?: boolean;
+  isJewelleryStyle?: boolean;
   parentId?: string | null;
   isActive?: boolean;
   sortOrder?: number;
@@ -452,26 +509,9 @@ async function assertCategoryParent(
   return parent._id;
 }
 
-async function deleteUnreferencedCategoryImage(publicId: string, excludeId?: string) {
+async function deleteUnreferencedCategoryImage(publicId: string) {
   if (!publicId) return;
-  const imagePattern = { $regex: escapeRegex(publicId) };
-  const [categoryReference, productReference] = await Promise.all([
-    CategoryModel.findOne({
-      ...(excludeId ? { _id: { $ne: excludeId } } : {}),
-      $or: [{ imagePublicId: publicId }, { image: imagePattern }],
-    })
-      .select('_id')
-      .lean(),
-    ProductModel.findOne({
-      $or: [
-        { cloudinaryPublicIds: publicId },
-        { images: imagePattern },
-      ],
-    })
-      .select('_id')
-      .lean(),
-  ]);
-  if (categoryReference || productReference) return;
+  if (await hasCloudinaryImageReferences(publicId)) return;
   if (!(await deleteCloudinaryImage(publicId))) {
     throw new CategoryImageCleanupError(
       'Category was saved, but its previous Cloudinary image could not be deleted.'
@@ -487,26 +527,33 @@ export async function createCategory(input: CategoryMutationFields): Promise<Cat
   const description = input.description.trim();
   const image = input.image.trim();
   const isActive = input.isActive ?? true;
+  const isJewelleryStyle = input.isJewelleryStyle === true;
   const slug = slugify(input.slug ?? name);
   if (!slug) throw new Error('Category slug must contain letters or numbers.');
   if (description.length < 20 || description.length > 500) {
     throw new Error('Category description must be between 20 and 500 characters.');
   }
-  if (isActive && !image) throw new Error('An image is required before activating a category.');
+  if (isActive && !isJewelleryStyle && !image) {
+    throw new Error('An image is required before activating a category.');
+  }
   if (image && !isCategoryCloudinaryImageUrl(image)) {
     throw new Error('Category image must be hosted in this store’s Cloudinary account.');
   }
 
   await assertCategoryUnique(name, slug);
-  if (isActive && (await hasDuplicateActiveCategoryImage(image))) {
+  if (isActive && image && (await hasDuplicateActiveCategoryImage(image))) {
     throw new CategoryConflictError('Active categories must use different images.');
   }
   const parentId = await assertCategoryParent(input.parentId, '');
 
-  await normalizeCategorySortOrder();
+  if (input.isBridalCategory !== true) {
+    await normalizeCategorySortOrder(undefined, undefined, 'general');
+  }
   const [highestMenuOrder, categoryCount] = await Promise.all([
     CategoryModel.findOne().sort({ menuOrder: -1 }).select('menuOrder').lean(),
-    CategoryModel.countDocuments({}),
+    CategoryModel.countDocuments(
+      input.isBridalCategory === true ? { isBridalCategory: true } : {}
+    ),
   ]);
   const doc = await CategoryModel.create({
     name,
@@ -516,6 +563,8 @@ export async function createCategory(input: CategoryMutationFields): Promise<Cat
     image,
     imagePublicId: extractCloudinaryPublicId(image),
     imagePosition: input.imagePosition || 'center center',
+    isBridalCategory: input.isBridalCategory === true,
+    isJewelleryStyle,
     parentId,
     sortOrder: categoryCount + 1,
     showOnHomepage: isActive && input.showOnHomepage === true,
@@ -526,7 +575,9 @@ export async function createCategory(input: CategoryMutationFields): Promise<Cat
     seoDescription: input.seoDescription ?? '',
   });
 
-  await normalizeCategorySortOrder();
+  if (input.isBridalCategory !== true) {
+    await normalizeCategorySortOrder(undefined, undefined, 'general');
+  }
   const categories = await CategoryModel.find({}).lean();
   const saved = categories.find((category) => String(category._id) === String(doc._id));
   return mapCategoryDoc(saved ?? doc, 0, categories, 0);
@@ -554,6 +605,7 @@ export async function updateCategory(
   const description = (input.description ?? previous.description).trim();
   const image = (input.image ?? previous.image).trim();
   const isActive = input.isActive ?? previous.isActive;
+  const isJewelleryStyle = input.isJewelleryStyle ?? (previous.isJewelleryStyle === true);
   const parentId = input.parentId !== undefined
     ? await assertCategoryParent(input.parentId, id, true)
     : previous.parentId ?? null;
@@ -563,13 +615,15 @@ export async function updateCategory(
   if (description.length < 20 || description.length > 500) {
     throw new Error('Category description must be between 20 and 500 characters.');
   }
-  if (isActive && !image) throw new Error('An image is required before activating a category.');
+  if (isActive && !isJewelleryStyle && !image) {
+    throw new Error('An image is required before activating a category.');
+  }
   if (image && !isCategoryCloudinaryImageUrl(image)) {
     throw new Error('Category image must be hosted in this store’s Cloudinary account.');
   }
 
   await assertCategoryUnique(name, slug, id);
-  if (isActive && await hasDuplicateActiveCategoryImage(image, id)) {
+  if (isActive && image && await hasDuplicateActiveCategoryImage(image, id)) {
     throw new CategoryConflictError('Active categories must use different images.');
   }
   if (
@@ -602,6 +656,8 @@ export async function updateCategory(
     updates.imagePublicId = extractCloudinaryPublicId(image);
   }
   if (input.imagePosition !== undefined) updates.imagePosition = input.imagePosition;
+  if (input.isBridalCategory !== undefined) updates.isBridalCategory = input.isBridalCategory;
+  if (input.isJewelleryStyle !== undefined) updates.isJewelleryStyle = input.isJewelleryStyle;
   if (input.sortOrder !== undefined) updates.sortOrder = input.sortOrder;
   if (input.showInMenu !== undefined) updates.showInMenu = input.showInMenu;
   if (input.menuOrder !== undefined) updates.menuOrder = input.menuOrder;
@@ -634,19 +690,33 @@ export async function updateCategory(
         { $set: { 'secondaryCategories.$[matched]': updated.slug } },
         { arrayFilters: [{ matched: previous.slug }] }
       );
+      await ProductModel.updateMany(
+        { bridalStyles: previous.slug },
+        { $set: { 'bridalStyles.$[matched]': updated.slug } },
+        { arrayFilters: [{ matched: previous.slug }] }
+      );
     }
   }
 
-  if (input.sortOrder !== undefined) await normalizeCategorySortOrder(id, input.sortOrder);
+  if (input.sortOrder !== undefined) {
+    await normalizeCategorySortOrder(
+      id,
+      input.sortOrder,
+      isBridalCategoryRecord(updated) ? 'bridal' : 'general'
+    );
+  }
   const oldPublicId = String(
     previous.imagePublicId ?? extractCloudinaryPublicId(String(previous.image ?? ''))
   );
   const newPublicId = extractCloudinaryPublicId(image);
   if (oldPublicId && oldPublicId !== newPublicId) {
-    await deleteUnreferencedCategoryImage(oldPublicId, id);
+    await deleteUnreferencedCategoryImage(oldPublicId);
   }
 
-  const result = await listCategories({ includeInactive: true });
+  const result = await listCategories({
+    includeInactive: true,
+    scope: isBridalCategoryRecord(updated) ? 'bridal' : 'general',
+  });
   return result.categories.find((category) => category.id === id) ?? null;
 }
 
@@ -656,7 +726,7 @@ export async function deleteCategory(id: string): Promise<boolean> {
   if (!mongoose.Types.ObjectId.isValid(id)) return false;
 
   const category = await CategoryModel.findById(id)
-    .select('slug name image imagePublicId')
+    .select('slug name image imagePublicId isBridalCategory isJewelleryStyle')
     .lean();
   if (!category) return false;
 
@@ -673,6 +743,7 @@ export async function deleteCategory(id: string): Promise<boolean> {
         { categorySlug: { $regex: `^${escapedName}$`, $options: 'i' } },
         { secondaryCategories: category.slug },
         { secondaryCategories: { $regex: `^${escapedName}$`, $options: 'i' } },
+        ...(category.isJewelleryStyle ? [{ bridalStyles: category.slug }] : []),
       ],
     }),
     CategoryModel.collection.countDocuments({
@@ -698,7 +769,11 @@ export async function deleteCategory(id: string): Promise<boolean> {
   );
   const deleted = await CategoryModel.findByIdAndDelete(category._id);
   if (!deleted) return false;
-  await normalizeCategorySortOrder();
+  await normalizeCategorySortOrder(
+    undefined,
+    undefined,
+    isBridalCategoryRecord(category) ? 'bridal' : 'general'
+  );
   await deleteUnreferencedCategoryImage(publicId);
   return true;
 }

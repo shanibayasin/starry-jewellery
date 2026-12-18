@@ -33,6 +33,14 @@ test('adds the category delivery transformation once', () => {
   );
 });
 
+test('uses the requested responsive transformation in place of an existing one', () => {
+  const url = 'https://res.cloudinary.com/demo/image/upload/w_400,f_auto,q_auto/ring.jpg';
+  assert.equal(
+    getCloudinaryImageUrl(url, 'w_600,f_auto,q_auto'),
+    'https://res.cloudinary.com/demo/image/upload/w_600,f_auto,q_auto/ring.jpg'
+  );
+});
+
 test('does not infer Cloudinary IDs from local or unrelated image URLs', () => {
   assert.equal(extractCloudinaryPublicId('/images/ring.jpg'), '');
   assert.equal(extractCloudinaryPublicId('https://example.com/ring.jpg'), '');

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { formatPkr, getDiscountPercent } from '@/data/catalog';
+import { JEWELLERY_TYPE_OPTIONS } from '@/data/jewelleryTypes';
 import { matchesStorefrontGenderFilter } from '@/lib/catalogRules';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import type { CategoryInfo, Product } from '@/types/store';
@@ -46,6 +47,7 @@ function ShopContent() {
     publishedProducts,
     newArrivalProducts,
     activeStoreCategories,
+    activeCollections,
   } = useStorefrontCms();
 
   const [query, setQuery] = useState(urlQuery);
@@ -91,7 +93,26 @@ function ShopContent() {
       category.audience === (selectedGender === 'men' ? 'Men' : 'Women')
   );
 
-  const catalogProducts: Product[] = newArrivalsOnly ? newArrivalProducts : publishedProducts;
+  const bridalCollectionSlugs = useMemo(
+    () =>
+      new Set(
+        activeCollections
+          .filter((collection) => collection.isBridalCollection)
+          .map((collection) => collection.slug)
+      ),
+    [activeCollections]
+  );
+  const sourceProducts: Product[] = newArrivalsOnly ? newArrivalProducts : publishedProducts;
+  const catalogProducts = useMemo(
+    () =>
+      sourceProducts.filter((product) => {
+        const assignments = product.collectionSlugs ?? [product.collection];
+        const belongsToBridal = assignments.some((slug) => bridalCollectionSlugs.has(slug));
+        const belongsToGeneral = assignments.some((slug) => !bridalCollectionSlugs.has(slug));
+        return !belongsToBridal || belongsToGeneral;
+      }),
+    [sourceProducts, bridalCollectionSlugs]
+  );
 
   const activePreset = useMemo(
     () => PRICE_PRESETS.find((p) => p.id === selectedPricePreset) ?? PRICE_PRESETS[0],
@@ -114,7 +135,8 @@ function ShopContent() {
       if (
         selectedCategory !== 'all' &&
         p.category !== selectedCategory &&
-        !p.secondaryCategories?.includes(selectedCategory)
+        !p.secondaryCategories?.includes(selectedCategory) &&
+        !p.jewelleryTypes?.includes(selectedCategory)
       ) {
         return false;
       }
@@ -177,7 +199,11 @@ function ShopContent() {
       counts[c.slug] = catalogProducts.filter(
         (p) =>
           matchesStorefrontGenderFilter(p.gender, selectedGender) &&
-          (p.category === c.slug || p.secondaryCategories?.includes(c.slug))
+          (
+            p.category === c.slug ||
+            p.secondaryCategories?.includes(c.slug) ||
+            p.jewelleryTypes?.includes(c.slug)
+          )
       ).length;
     }
     return counts;
@@ -224,14 +250,18 @@ function ShopContent() {
 
   const pageHeading = useMemo(() => {
     if (selectedCategory !== 'all') {
-      return categories.find((c) => c.slug === selectedCategory)?.name ?? 'Collection';
+      return (
+        categories.find((c) => c.slug === selectedCategory)?.name ??
+        JEWELLERY_TYPE_OPTIONS.find((type) => type.slug === selectedCategory)?.label ??
+        'Collection'
+      );
     }
     if (newArrivalsOnly) return 'New Arrivals';
     if (discountFilter !== 'all') return 'Sale Collection';
     if (urlSort === 'best-selling' || urlSort === 'popular') return 'Best Sellers';
     if (selectedGender === 'men') return "Men's Jewellery";
     if (selectedGender === 'women') return "Women's Jewellery";
-    return 'All Products';
+    return 'All Jewellery';
   }, [selectedCategory, categories, newArrivalsOnly, discountFilter, urlSort, selectedGender]);
 
   return (
@@ -245,7 +275,7 @@ function ShopContent() {
                 Home
               </Link>
               <span aria-hidden="true">/</span>
-              <span className="text-[#3B2117] font-semibold">Shop All</span>
+              <span className="text-[#3B2117] font-semibold">All Jewellery</span>
             </nav>
             <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#3B2117]">
               {pageHeading}{' '}
@@ -282,6 +312,27 @@ function ShopContent() {
             The live product catalog could not be loaded: {catalogError}
           </p>
         )}
+
+        <nav aria-label="Jewellery types" className="mb-7 flex gap-2 overflow-x-auto pb-2">
+          {JEWELLERY_TYPE_OPTIONS.map((type) => (
+            <button
+              key={type.slug}
+              type="button"
+              onClick={() => {
+                setSelectedCategory(type.slug);
+                setPage(1);
+              }}
+              aria-pressed={selectedCategory === type.slug}
+              className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
+                selectedCategory === type.slug
+                  ? 'border-[#5A2E1B] bg-[#5A2E1B] text-[#FFF8F1]'
+                  : 'border-[#EAD8C6] bg-[#FFFDF9] text-[#5A3E31] hover:border-[#5A2E1B]'
+              }`}
+            >
+              {type.label}
+            </button>
+          ))}
+        </nav>
 
         {/* Mobile Filter Trigger */}
         <div className="lg:hidden mb-5 flex items-center justify-between gap-3">

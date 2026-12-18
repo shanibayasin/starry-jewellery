@@ -43,9 +43,9 @@ export default async function HomePage() {
     heroSlidesResult,
     saleCampaign,
   ] = await Promise.all([
-    listProducts({ limit: 50, sort: 'featured' }),
-    listNewArrivals({ limit: 4 }),
-    listCategories(),
+    listProducts({ limit: 50, sort: 'featured', scope: 'general' }),
+    listNewArrivals({ limit: 4, scope: 'general' }),
+    listCategories({ scope: 'general' }),
     heroSlidesRequest,
     saleCampaignRequest,
   ]);

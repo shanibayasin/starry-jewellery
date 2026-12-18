@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import { handleApiError } from '@/lib/apiResponse';
 import { requireAdmin } from '@/lib/auth';
+import { connectDB } from '@/lib/db';
 import {
   deleteCollection,
   updateCollection,
 } from '@/services/collectionService';
 import { z } from 'zod';
-import { isSafeImageUrl } from '@/lib/validators';
+import { isSafeImageUrl, slugify } from '@/lib/validators';
+import { CollectionModel } from '@/models/Collection';
+import { BRIDAL_ROOT_COLLECTION_SLUG, isBridalCategorySlug } from '@/lib/bridalCatalog';
 
 const collectionUpdateSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
@@ -19,6 +23,7 @@ const collectionUpdateSchema = z.object({
   displayOrder: z.coerce.number().int().min(0).max(999999).optional(),
   isActive: z.boolean().optional(),
   featuredOnHome: z.boolean().optional(),
+  isBridalCollection: z.boolean().optional(),
   isWeddingOccasion: z.boolean().optional(),
 });
 
@@ -29,11 +34,38 @@ export async function PUT(
   try {
     const auth = await requireAdmin(request);
     if ('response' in auth) return auth.response;
+    await connectDB();
     const parsed = collectionUpdateSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Invalid collection data.' }, { status: 400 });
     }
+    const updatedSlug = parsed.data.slug ? slugify(parsed.data.slug) : '';
+    if (
+      parsed.data.isBridalCollection === true ||
+      parsed.data.isWeddingOccasion === true ||
+      updatedSlug === BRIDAL_ROOT_COLLECTION_SLUG ||
+      (updatedSlug && isBridalCategorySlug(updatedSlug))
+    ) {
+      return NextResponse.json(
+        { error: 'Manage Bridal collections in Bridal Management.' },
+        { status: 400 }
+      );
+    }
     const { id } = await context.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'Collection not found.' }, { status: 404 });
+    }
+    const existing = await CollectionModel.findOne({ _id: id })
+      .select('slug isBridalCollection isWeddingOccasion')
+      .lean();
+    if (
+      !existing ||
+      existing.isBridalCollection === true ||
+      existing.isWeddingOccasion === true ||
+      existing.slug === BRIDAL_ROOT_COLLECTION_SLUG
+    ) {
+      return NextResponse.json({ error: 'Collection not found.' }, { status: 404 });
+    }
     const collection = await updateCollection(id, parsed.data);
     if (!collection) {
       return NextResponse.json({ error: 'Collection not found.' }, { status: 404 });
@@ -51,7 +83,22 @@ export async function DELETE(
   try {
     const auth = await requireAdmin(_request);
     if ('response' in auth) return auth.response;
+    await connectDB();
     const { id } = await context.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'Collection not found.' }, { status: 404 });
+    }
+    const existing = await CollectionModel.findOne({ _id: id })
+      .select('slug isBridalCollection isWeddingOccasion')
+      .lean();
+    if (
+      !existing ||
+      existing.isBridalCollection === true ||
+      existing.isWeddingOccasion === true ||
+      existing.slug === BRIDAL_ROOT_COLLECTION_SLUG
+    ) {
+      return NextResponse.json({ error: 'Collection not found.' }, { status: 404 });
+    }
     const deleted = await deleteCollection(id);
     if (!deleted) {
       return NextResponse.json({ error: 'Collection not found.' }, { status: 404 });

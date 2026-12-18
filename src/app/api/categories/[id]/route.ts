@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
+import mongoose from 'mongoose';
 import { revalidatePath } from 'next/cache';
 import { handleApiError } from '@/lib/apiResponse';
 import { requireAdmin, verifySameOriginRequest } from '@/lib/auth';
-import { DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
+import { connectDB, DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
 import { categoryUpdateSchema } from '@/lib/validators';
 import { deleteCategory, updateCategory } from '@/services/categoryService';
+import { CategoryModel } from '@/models/Category';
+import { isBridalCategoryRecord, isBridalCategorySlug } from '@/lib/bridalCatalog';
+import { slugify } from '@/lib/validators';
 
 function revalidateCategoryPages() {
   revalidatePath('/', 'page');
@@ -29,13 +33,32 @@ export async function PUT(
     if (!isMongoConfigured()) {
       throw new DatabaseNotConfiguredError();
     }
+    await connectDB();
 
     const { id } = await context.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'Category not found.' }, { status: 404 });
+    }
     const body = await request.json();
     const parsed = categoryUpdateSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || 'Invalid category update fields.' },
+        { status: 400 }
+      );
+    }
+
+    const existing = await CategoryModel.findOne({ _id: id }).select('slug isBridalCategory').lean();
+    if (!existing || isBridalCategoryRecord(existing)) {
+      return NextResponse.json({ error: 'Category not found.' }, { status: 404 });
+    }
+    if (
+      parsed.data.isBridalCategory === true ||
+      parsed.data.isJewelleryStyle === true ||
+      (parsed.data.slug && isBridalCategorySlug(slugify(parsed.data.slug)))
+    ) {
+      return NextResponse.json(
+        { error: 'Manage Bridal categories in Bridal Management.' },
         { status: 400 }
       );
     }
@@ -66,8 +89,16 @@ export async function DELETE(
     if (!isMongoConfigured()) {
       throw new DatabaseNotConfiguredError();
     }
+    await connectDB();
 
     const { id } = await context.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return NextResponse.json({ error: 'Category not found.' }, { status: 404 });
+    }
+    const existing = await CategoryModel.findOne({ _id: id }).select('slug isBridalCategory').lean();
+    if (!existing || isBridalCategoryRecord(existing)) {
+      return NextResponse.json({ error: 'Category not found.' }, { status: 404 });
+    }
     const deleted = await deleteCategory(id);
     if (!deleted) {
       return NextResponse.json({ error: 'Category not found.' }, { status: 404 });

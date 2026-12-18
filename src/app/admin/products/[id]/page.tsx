@@ -27,5 +27,5 @@ export default function EditAdminProductPage() {
     );
   }
 
-  return <AdminProductForm existingProduct={product} />;
+  return <AdminProductForm key={product.id} existingProduct={product} />;
 }

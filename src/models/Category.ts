@@ -10,6 +10,8 @@ export interface ICategory extends Document {
   image: string;
   imagePublicId: string;
   imagePosition?: string;
+  isBridalCategory: boolean;
+  isJewelleryStyle: boolean;
   parentId?: mongoose.Types.ObjectId | null;
   parentCategorySlug?: string | null;
   subcategories?: string[];
@@ -37,13 +39,15 @@ const CategorySchema = new Schema<ICategory>(
     image: {
       type: String,
       required: function (this: ICategory) {
-        return this.isActive;
+        return this.isActive && this.isJewelleryStyle !== true;
       },
       default: '',
       trim: true,
     },
     imagePublicId: { type: String, default: '', trim: true },
     imagePosition: { type: String, default: 'center center' },
+    isBridalCategory: { type: Boolean, default: false, index: true },
+    isJewelleryStyle: { type: Boolean, default: false, index: true },
     parentId: { type: Schema.Types.ObjectId, ref: 'Category', default: null, index: true },
     sortOrder: { type: Number, default: 100, min: 1, index: true },
     showOnHomepage: { type: Boolean, default: false },
@@ -55,6 +59,15 @@ const CategorySchema = new Schema<ICategory>(
   },
   { timestamps: true }
 );
+
+const existingCategoryModel = mongoose.models.Category as Model<ICategory> | undefined;
+if (
+  existingCategoryModel &&
+  (!existingCategoryModel.schema.path('isBridalCategory') ||
+    !existingCategoryModel.schema.path('isJewelleryStyle'))
+) {
+  mongoose.deleteModel('Category');
+}
 
 export const CategoryModel: Model<ICategory> =
   mongoose.models.Category || mongoose.model<ICategory>('Category', CategorySchema);

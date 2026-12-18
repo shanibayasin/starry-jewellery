@@ -42,6 +42,7 @@ export default function AdminCollectionsPage() {
   const {
     collections,
     products,
+    updateProduct,
     addCollection,
     updateCollection,
     deleteCollection,
@@ -65,6 +66,8 @@ export default function AdminCollectionsPage() {
   const [savingCollection, setSavingCollection] = useState(false);
   const [isActive, setIsActive] = useState(true);
   const [featuredOnHome, setFeaturedOnHome] = useState(true);
+  const [isBridalCollection, setIsBridalCollection] = useState(false);
+  const [isWeddingOccasion, setIsWeddingOccasion] = useState(false);
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
 
   // Separate quick "Manage Products" checklist modal
@@ -97,6 +100,8 @@ export default function AdminCollectionsPage() {
     setCloudinaryPublicId(extractCloudinaryPublicId(ADMIN_IMAGES.bridalHero));
     setIsActive(true);
     setFeaturedOnHome(true);
+    setIsBridalCollection(false);
+    setIsWeddingOccasion(false);
     setSelectedProductIds([]);
     setModalOpen(true);
   };
@@ -111,6 +116,8 @@ export default function AdminCollectionsPage() {
     setCloudinaryPublicId(col.cloudinaryPublicId ?? extractCloudinaryPublicId(col.image));
     setIsActive(col.isActive);
     setFeaturedOnHome(col.featuredOnHome);
+    setIsBridalCollection(col.isBridalCollection ?? false);
+    setIsWeddingOccasion(col.isWeddingOccasion ?? false);
     setSelectedProductIds(col.productIds);
     setModalOpen(true);
   };
@@ -154,6 +161,8 @@ export default function AdminCollectionsPage() {
       productIds: selectedProductIds,
       isActive,
       featuredOnHome,
+      isBridalCollection,
+      isWeddingOccasion,
     };
 
     setSavingCollection(true);
@@ -174,16 +183,48 @@ export default function AdminCollectionsPage() {
     }
   };
 
-  const toggleProductInCollection = (col: AdminCollection, productId: string) => {
-    const exists = col.productIds.includes(productId);
-    const nextIds = exists
-      ? col.productIds.filter((id) => id !== productId)
-      : [...col.productIds, productId];
-    void updateCollection(col.id, { productIds: nextIds })
-      .then(() => setProductsModalCol((prev) => (prev ? { ...prev, productIds: nextIds } : prev)))
-      .catch((error: unknown) =>
-        notify(error instanceof Error ? error.message : 'Could not update collection products.', 'warning')
+  const toggleProductInCollection = async (col: AdminCollection, productId: string) => {
+    const product = products.find((item) => item.id === productId);
+    if (!product) return;
+    const directAssignments = product.collectionSlugs ?? [product.collectionSlug ?? ''];
+    const assignedDirectly = directAssignments.includes(col.slug);
+    const assignedAsEvent = product.weddingEvents?.includes(col.slug) === true;
+    const assignedByIds = col.productIds.includes(productId);
+
+    try {
+      if (assignedDirectly || assignedAsEvent) {
+        const nextAssignments = directAssignments.filter((slug) => slug !== col.slug);
+        const nextPrimary =
+          product.collectionSlug === col.slug
+            ? nextAssignments[0] ?? 'everyday-fine-gold'
+            : product.collectionSlug;
+        await updateProduct(productId, {
+          collectionSlug: nextPrimary,
+          collectionSlugs: nextAssignments,
+          weddingEvents: (product.weddingEvents ?? []).filter((slug) => slug !== col.slug),
+        });
+      } else if (assignedByIds) {
+        const nextIds = col.productIds.filter((id) => id !== productId);
+        await updateCollection(col.id, { productIds: nextIds });
+        setProductsModalCol((prev) => (prev ? { ...prev, productIds: nextIds } : prev));
+      } else {
+        if (col.isWeddingOccasion) {
+          await updateProduct(productId, {
+            weddingEvents: [...new Set([...(product.weddingEvents ?? []), col.slug])],
+          });
+        } else {
+          await updateProduct(productId, {
+            collectionSlug: product.collectionSlug,
+            collectionSlugs: [...new Set([...directAssignments, col.slug])],
+          });
+        }
+      }
+    } catch (error: unknown) {
+      notify(
+        error instanceof Error ? error.message : 'Could not update collection product assignment.',
+        'warning'
       );
+    }
   };
 
   const liveProductsModalCol = useMemo(
@@ -241,7 +282,12 @@ export default function AdminCollectionsPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {filtered.map((col, idx) => {
-            const assignedProducts = products.filter((p) => col.productIds.includes(p.id));
+            const assignedProducts = products.filter(
+              (p) =>
+                col.productIds.includes(p.id) ||
+                p.collectionSlug === col.slug ||
+                p.collectionSlugs?.includes(col.slug)
+            );
             return (
               <div
                 key={col.id}
@@ -500,6 +546,26 @@ export default function AdminCollectionsPage() {
                   />
                 </label>
               </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="flex items-center justify-between rounded-xl border border-[#EFE5DA] bg-[#FAF7F3] px-3.5 py-2.5 cursor-pointer">
+                  <span className="text-xs font-semibold text-[#3B2117]">Bridal collection</span>
+                  <input
+                    type="checkbox"
+                    checked={isBridalCollection}
+                    onChange={(e) => setIsBridalCollection(e.target.checked)}
+                    className="h-4 w-4 accent-[#5A2E1B]"
+                  />
+                </label>
+                <label className="flex items-center justify-between rounded-xl border border-[#EFE5DA] bg-[#FAF7F3] px-3.5 py-2.5 cursor-pointer">
+                  <span className="text-xs font-semibold text-[#3B2117]">Wedding event</span>
+                  <input
+                    type="checkbox"
+                    checked={isWeddingOccasion}
+                    onChange={(e) => setIsWeddingOccasion(e.target.checked)}
+                    className="h-4 w-4 accent-[#5A2E1B]"
+                  />
+                </label>
+              </div>
 
               {/* Image Upload & Presets */}
               <div className="space-y-2">
@@ -662,7 +728,10 @@ export default function AdminCollectionsPage() {
 
             <div className="flex-1 overflow-y-auto space-y-2 pr-1">
               {filteredModalProducts.map((prod) => {
-                const selected = liveProductsModalCol.productIds.includes(prod.id);
+                const selected =
+                  liveProductsModalCol.productIds.includes(prod.id) ||
+                  prod.collectionSlug === liveProductsModalCol.slug ||
+                  prod.collectionSlugs?.includes(liveProductsModalCol.slug) === true;
                 return (
                   <button
                     key={prod.id}

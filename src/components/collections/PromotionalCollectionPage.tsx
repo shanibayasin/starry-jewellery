@@ -65,6 +65,7 @@ export function PromotionalCollectionPage({
     if (productType !== 'all') query.set('productType', productType);
     if (isBridal) {
       query.set('collection', 'bridal-atelier');
+      query.set('scope', 'bridal');
       query.set('availability', 'in-stock');
     } else {
       query.set('discount', 'discounted');

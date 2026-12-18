@@ -10,6 +10,7 @@ import { slugify } from '@/lib/validators';
 import { CategoryModel } from '@/models/Category';
 import { CollectionModel, type ICollection } from '@/models/Collection';
 import { ProductModel } from '@/models/Product';
+import { BRIDAL_ROOT_COLLECTION_SLUG } from '@/lib/bridalCatalog';
 
 export interface StoreCollection {
   id: string;
@@ -23,6 +24,7 @@ export interface StoreCollection {
   displayOrder: number;
   isActive: boolean;
   featuredOnHome: boolean;
+  isBridalCollection: boolean;
   isWeddingOccasion: boolean;
 }
 
@@ -42,6 +44,7 @@ function mapCollection(doc: ICollection | (Record<string, unknown> & { _id: unkn
     displayOrder: Number(doc.displayOrder ?? 100),
     isActive: doc.isActive !== false,
     featuredOnHome: doc.featuredOnHome !== false,
+    isBridalCollection: doc.isBridalCollection === true,
     isWeddingOccasion: doc.isWeddingOccasion === true,
   };
 }
@@ -62,6 +65,7 @@ function mapStaticCollection(slug: string): StoreCollection | null {
         displayOrder: index + 1,
         isActive: true,
         featuredOnHome: true,
+        isBridalCollection: false,
         isWeddingOccasion: false,
       }
     : null;
@@ -101,44 +105,85 @@ export async function getActiveCollectionBySlug(slug: string): Promise<StoreColl
 
 export async function listCollections(
   includeInactive = false,
-  kind?: 'wedding'
+  kind?: 'wedding' | 'bridal' | 'general'
 ): Promise<StoreCollection[]> {
+  if (!isMongoConfigured()) return [];
   await connectDB();
   const filter = {
     ...(includeInactive ? {} : { isActive: true }),
-    ...(kind === 'wedding' ? { isWeddingOccasion: true } : {}),
+    ...(kind === 'wedding'
+      ? { isWeddingOccasion: true }
+      : kind === 'bridal'
+        ? { isBridalCollection: true }
+        : kind === 'general'
+          ? {
+              isBridalCollection: { $ne: true },
+              isWeddingOccasion: { $ne: true },
+              slug: { $not: /^bridal(?:-|$)/i, $ne: 'complete-bridal-sets' },
+            }
+          : {}),
   };
   const docs = await CollectionModel.find(filter).sort({ displayOrder: 1, createdAt: 1 }).lean();
-  if (includeInactive || docs.length === 0) {
-    return docs.map((doc) => mapCollection(doc));
-  }
+  if (docs.length === 0) return [];
 
-  const [womenCategorySlugs, menCategorySlugs] = await Promise.all([
-    getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Women']),
-    getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Men']),
-  ]);
-  const products = await ProductModel.find(
-    {
-      isActive: true,
+  const productFilter: Record<string, unknown> = includeInactive ? {} : { isActive: true };
+  if (kind === 'general') {
+    const bridalCategorySlugs = await CategoryModel.distinct('slug', {
       $or: [
-        { gender: { $in: ['Women', 'Girls'] }, categorySlug: { $in: womenCategorySlugs } },
-        { gender: 'Men', categorySlug: { $in: menCategorySlugs } },
-        {
-          gender: 'Unisex',
-          categorySlug: { $in: [...womenCategorySlugs, ...menCategorySlugs] },
-        },
+        { isBridalCategory: true },
+        { slug: /^bridal(?:-|$)/i },
+        { slug: 'complete-bridal-sets' },
       ],
-    },
-    { collectionSlug: 1, images: 1 }
+    });
+    productFilter.$nor = [
+      { collectionSlug: BRIDAL_ROOT_COLLECTION_SLUG },
+      { collectionSlugs: BRIDAL_ROOT_COLLECTION_SLUG },
+      ...(bridalCategorySlugs.length
+        ? [
+            { categorySlug: { $in: bridalCategorySlugs } },
+            { secondaryCategories: { $in: bridalCategorySlugs } },
+          ]
+        : []),
+    ];
+  } else if (kind === 'bridal' || kind === 'wedding') {
+    productFilter.$and = [
+      {
+        $or: [
+          { collectionSlug: BRIDAL_ROOT_COLLECTION_SLUG },
+          { collectionSlugs: BRIDAL_ROOT_COLLECTION_SLUG },
+        ],
+      },
+    ];
+  }
+  if (!includeInactive) {
+    const [womenCategorySlugs, menCategorySlugs] = await Promise.all([
+      getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Women']),
+      getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Men']),
+    ]);
+    productFilter.$or = [
+      { gender: { $in: ['Women', 'Girls'] }, categorySlug: { $in: womenCategorySlugs } },
+      { gender: 'Men', categorySlug: { $in: menCategorySlugs } },
+      {
+        gender: 'Unisex',
+        categorySlug: { $in: [...womenCategorySlugs, ...menCategorySlugs] },
+      },
+    ];
+  }
+  const products = await ProductModel.find(
+    productFilter,
+    { collectionSlug: 1, collectionSlugs: 1, weddingEvents: 1, images: 1 }
   ).lean();
 
   return docs.flatMap((doc) => {
     const savedProductIds = new Set((doc.productIds ?? []).map(String));
     const matchingProducts = products.filter(
       (product) =>
-        product.collectionSlug === doc.slug || savedProductIds.has(String(product._id))
+        product.collectionSlug === doc.slug ||
+        product.collectionSlugs?.includes(doc.slug) === true ||
+        product.weddingEvents?.includes(doc.slug) === true ||
+        savedProductIds.has(String(product._id))
     );
-    if (matchingProducts.length === 0) return [];
+    if (matchingProducts.length === 0 && !includeInactive && kind !== 'bridal') return [];
 
     const collection = mapCollection(doc);
     return [{
@@ -159,6 +204,7 @@ export async function createCollection(input: {
   displayOrder?: number;
   isActive?: boolean;
   featuredOnHome?: boolean;
+  isBridalCollection?: boolean;
   isWeddingOccasion?: boolean;
 }): Promise<StoreCollection> {
   await connectDB();
@@ -184,6 +230,7 @@ export async function createCollection(input: {
     displayOrder: input.displayOrder ?? displayOrder,
     isActive: input.isActive ?? true,
     featuredOnHome: input.featuredOnHome ?? true,
+    isBridalCollection: input.isBridalCollection ?? false,
     isWeddingOccasion: input.isWeddingOccasion ?? false,
   });
   return mapCollection(doc);
@@ -205,6 +252,7 @@ export async function updateCollection(
     'displayOrder',
     'isActive',
     'featuredOnHome',
+    'isBridalCollection',
     'isWeddingOccasion',
   ]) {
     if (input[key] !== undefined) updates[key] = input[key];

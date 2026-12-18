@@ -31,5 +31,5 @@ export default async function ProductPage({ params }: RouteProps) {
     notFound();
   }
 
-  return <ProductDetailsClient slug={product.slug} />;
+  return <ProductDetailsClient slug={product.slug} initialProduct={product} />;
 }

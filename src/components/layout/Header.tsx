@@ -27,11 +27,11 @@ import type { Product } from '@/types/store';
 
 const FALLBACK_MENU_LINKS = [
   { id: 'home', label: 'Home', href: '/' },
-  { id: 'shop-all', label: 'Shop All Jewellery', href: '/shop' },
+  { id: 'shop-all', label: 'All Jewellery', href: '/shop' },
   { id: 'new-arrivals', label: 'New Arrivals', href: '/shop?filter=new' },
   { id: 'featured', label: 'Featured', href: '/featured-products' },
   { id: 'best-sellers', label: 'Best Sellers', href: '/shop?sort=best-selling' },
-  { id: 'bridal', label: 'Bridal Collection', href: '/collections/bridal-atelier' },
+  { id: 'bridal', label: 'Bridal Jewellery', href: '/collections/bridal' },
   { id: 'sale', label: 'Sale', href: '/sale' },
 ];
 
@@ -156,7 +156,13 @@ export function Header() {
         (category) => category.isActive !== false && category.showInMenu !== false
       )
     : homeCategories;
-  const menuLinks = menuData?.quickLinks ?? FALLBACK_MENU_LINKS;
+  const savedMenuLinks = menuData?.quickLinks ?? [];
+  const menuLinks = [
+    ...savedMenuLinks,
+    ...FALLBACK_MENU_LINKS.filter(
+      (fallback) => !savedMenuLinks.some((saved) => saved.href === fallback.href)
+    ),
+  ];
   const configuredAnnouncement = homepageConfig.announcementBarText.trim();
   const announcementMessages = [
     configuredAnnouncement.toLocaleLowerCase() ===

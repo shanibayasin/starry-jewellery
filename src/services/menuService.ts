@@ -20,11 +20,11 @@ export const DEFAULT_MENU_SETTINGS: MenuSettings = {
 
 const DEFAULT_QUICK_LINKS = [
   { label: 'Home', href: '/' },
-  { label: 'Shop All Jewellery', href: '/shop' },
+  { label: 'All Jewellery', href: '/shop' },
   { label: 'New Arrivals', href: '/shop?filter=new' },
   { label: 'Featured', href: '/featured-products' },
   { label: 'Best Sellers', href: '/shop?sort=best-selling' },
-  { label: 'Bridal Collection', href: '/collections/bridal-atelier' },
+  { label: 'Bridal Jewellery', href: '/collections/bridal' },
   { label: 'Sale', href: '/sale' },
 ];
 
@@ -58,8 +58,12 @@ function mapLink(doc: IMenuLink | (Record<string, unknown> & { _id: unknown })):
     href = '/#customer-reviews';
   } else if (savedHref === '/category/jewellery-sets') {
     href = '/category/jewelry-sets';
-  } else if (savedHref === '/collections/bridal' || savedHref === '/collections/bridal/') {
-    href = '/collections/bridal-atelier';
+  } else if (
+    normalizedLabel.includes('bridal') ||
+    savedHref === '/collections/bridal' ||
+    savedHref === '/collections/bridal/'
+  ) {
+    href = '/collections/bridal';
   }
 
   return {

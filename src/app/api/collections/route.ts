@@ -7,7 +7,8 @@ import {
   listCollections,
 } from '@/services/collectionService';
 import { z } from 'zod';
-import { isSafeImageUrl } from '@/lib/validators';
+import { isSafeImageUrl, slugify } from '@/lib/validators';
+import { BRIDAL_ROOT_COLLECTION_SLUG, isBridalCategorySlug } from '@/lib/bridalCatalog';
 
 const collectionSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -20,6 +21,7 @@ const collectionSchema = z.object({
   displayOrder: z.coerce.number().int().min(0).max(999999).optional(),
   isActive: z.boolean().optional().default(true),
   featuredOnHome: z.boolean().optional().default(true),
+  isBridalCollection: z.boolean().optional().default(false),
   isWeddingOccasion: z.boolean().optional().default(false),
 });
 
@@ -33,7 +35,14 @@ export async function GET(request: NextRequest) {
     if (includeInactive) {
       canIncludeInactive = (await getAuthSession(request))?.role === 'admin';
     }
-    const kind = request.nextUrl.searchParams.get('kind') === 'wedding' ? 'wedding' : undefined;
+    const requestedKind = request.nextUrl.searchParams.get('kind');
+    const kind =
+      requestedKind === 'wedding' || requestedKind === 'bridal' || requestedKind === 'general'
+        ? requestedKind
+        : undefined;
+    if (requestedKind && !kind) {
+      return NextResponse.json({ error: 'Invalid collection scope.' }, { status: 400 });
+    }
     const collections = await listCollections(canIncludeInactive, kind);
     return NextResponse.json({ collections, source: 'mongodb' });
   } catch (err) {
@@ -49,6 +58,18 @@ export async function POST(request: NextRequest) {
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || 'Invalid collection data.' },
+        { status: 400 }
+      );
+    }
+    const slug = slugify(parsed.data.slug ?? parsed.data.name);
+    if (
+      parsed.data.isBridalCollection ||
+      parsed.data.isWeddingOccasion ||
+      slug === BRIDAL_ROOT_COLLECTION_SLUG ||
+      isBridalCategorySlug(slug)
+    ) {
+      return NextResponse.json(
+        { error: 'Manage Bridal collections in Bridal Management.' },
         { status: 400 }
       );
     }

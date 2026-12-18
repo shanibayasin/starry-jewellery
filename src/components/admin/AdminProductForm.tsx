@@ -1,13 +1,16 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Trash2, UploadCloud, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2, UploadCloud, X } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import { ADMIN_IMAGES } from '@/data/adminMockData';
-import { isSafeImageUrl } from '@/lib/validators';
-import { uploadAdminImage } from '@/lib/adminImageUpload';
+import { JEWELLERY_TYPE_OPTIONS } from '@/data/jewelleryTypes';
+import { isProductImageCandidateUrl } from '@/lib/validators';
+import { deleteAdminImage, uploadAdminImage } from '@/lib/adminImageUpload';
+import { compressProductImage } from '@/lib/productImageCompression';
+import { MAX_PRODUCT_IMAGE_COUNT, MAX_PRODUCT_UPLOAD_BYTES } from '@/lib/productImageRules';
 import type { AdminProduct, AdminProductStatus, AdminProductVariation } from '@/types/admin';
 import { AdminPageHeader } from './AdminUi';
 
@@ -54,13 +57,14 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
     () =>
       categories.filter(
         (item) =>
-          (item.isActive &&
+          !item.isBridalCategory &&
+          ((item.isActive &&
             (gender === 'Men'
               ? item.audience === 'Men'
               : gender === 'Unisex'
                 ? item.audience === 'Women' || item.audience === 'Men'
                 : item.audience === 'Women')) ||
-          item.name === existingProduct?.category
+            item.name === existingProduct?.category)
       ),
     [categories, existingProduct, gender]
   );
@@ -75,9 +79,40 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
       productCategories[0]?.name ??
       'Earrings'
   );
+  const [weddingEvents, setWeddingEvents] = useState<string[]>(
+    existingProduct?.weddingEvents ?? []
+  );
   const selectedCategoryObj = useMemo(
     () => productCategories.find((c) => c.name === category) ?? productCategories[0],
     [productCategories, category]
+  );
+  const jewelleryTypeOptions = useMemo(
+    () => {
+      const options = new Map<string, { id: string; slug: string; name: string }>();
+      for (const item of JEWELLERY_TYPE_OPTIONS.filter((item) => item.slug !== 'all')) {
+        options.set(item.slug, { id: item.slug, slug: item.slug, name: item.label });
+      }
+      for (const item of productCategories.filter(
+        (item) =>
+          !['womens-jewellery', 'mens-jewellery', 'girls-jewellery', 'boys-jewellery'].includes(
+            item.slug
+          )
+      )) {
+        options.set(item.slug, { id: item.id, slug: item.slug, name: item.name });
+      }
+      return [...options.values()];
+    },
+    [productCategories]
+  );
+  const weddingEventCollections = useMemo(
+    () =>
+      collections.filter(
+        (item) =>
+          !item.isBridalCollection &&
+          !item.isWeddingOccasion &&
+          weddingEvents.includes(item.slug)
+      ),
+    [collections, weddingEvents]
   );
 
   const [subcategory, setSubcategory] = useState(
@@ -100,6 +135,16 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
   const [collectionSlug, setCollectionSlug] = useState(
     existingProduct?.collectionSlug ?? 'everyday-fine-gold'
   );
+  const [collectionSlugs, setCollectionSlugs] = useState<string[]>(
+    existingProduct?.collectionSlugs?.filter((slug) => slug !== existingProduct.collectionSlug) ?? []
+  );
+  const [subcategories, setSubcategories] = useState<string[]>(
+    existingProduct?.subcategories ?? []
+  );
+  const [jewelleryTypes, setJewelleryTypes] = useState<string[]>(
+    existingProduct?.jewelleryTypes ??
+      (existingProduct?.categorySlug ? [existingProduct.categorySlug] : [])
+  );
   const [variations, setVariations] = useState<AdminProductVariation[]>(
     existingProduct?.variations?.length
       ? existingProduct.variations
@@ -119,7 +164,11 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
   const [tags, setTags] = useState<string[]>(existingProduct?.tags ?? ['Jewellery']);
   const [tagInput, setTagInput] = useState('');
   const [showOnHomepage, setShowOnHomepage] = useState(existingProduct?.showOnHomepage ?? true);
-  const [featured, setFeatured] = useState(existingProduct?.featured ?? true);
+  const [featured, setFeatured] = useState(
+    existingProduct
+      ? Boolean(existingProduct.isFeatured || existingProduct.featured)
+      : true
+  );
   const [bestSeller, setBestSeller] = useState(existingProduct?.bestSeller ?? false);
   const [newArrival, setNewArrival] = useState(existingProduct?.newArrival ?? false);
   const [newArrivalUntil, setNewArrivalUntil] = useState(
@@ -133,9 +182,29 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
     existingProduct?.status ?? 'Published'
   );
   const [error, setError] = useState<string | null>(null);
+  const [rejectedImageUrls, setRejectedImageUrls] = useState<Set<string>>(new Set());
   const [isSaving, setIsSaving] = useState(false);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const uploadedImagesRef = useRef(new Map<string, string>());
+  const uploadControllerRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(false);
+  const saveCompletedRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      uploadControllerRef.current?.abort();
+      if (!saveCompletedRef.current) {
+        for (const publicId of uploadedImagesRef.current.keys()) {
+          void deleteAdminImage(publicId).catch((cleanupError: unknown) =>
+            console.error('Could not remove an unsaved product image.', cleanupError)
+          );
+        }
+      }
+    };
+  }, []);
 
   const handleNameChange = (val: string) => {
     setName(val);
@@ -148,6 +217,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
     setCategory(nextCategory);
     const cat = categories.find((c) => c.name === nextCategory);
     setSubcategory(cat?.subcategories[0] ?? '');
+    setSubcategories([]);
   };
 
   const handleNewArrivalChange = (enabled: boolean) => {
@@ -163,38 +233,118 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    const selectedFiles = Array.from(files);
-    e.target.value = '';
+  const handleFilesUpload = (
+    selectedFiles: File[],
+    replacement?: { index: number; url: string }
+  ) => {
+    if (selectedFiles.length === 0) return;
+    const additionalImageCount = selectedFiles.length - (replacement ? 1 : 0);
+    if (images.length + additionalImageCount > MAX_PRODUCT_IMAGE_COUNT) {
+      setError(`A product can have up to ${MAX_PRODUCT_IMAGE_COUNT} images.`);
+      return;
+    }
+
+    const controller = new AbortController();
+    uploadControllerRef.current = controller;
     setUploadingImages(true);
+    setError(null);
     void (async () => {
       let uploaded = 0;
       for (const file of selectedFiles) {
-        const result = await uploadAdminImage(file, { onProgress: setUploadProgress });
-        setImages((prev) => prev.includes(result.url) ? prev : [...prev, result.url]);
+        const compressedFile = await compressProductImage(file);
+        const result = await uploadAdminImage(compressedFile, {
+          folder: 'starry-jewellery/products',
+          maxBytes: MAX_PRODUCT_UPLOAD_BYTES,
+          signal: controller.signal,
+          onProgress: setUploadProgress,
+        });
+        uploadedImagesRef.current.set(result.publicId, result.url);
+        if (!mountedRef.current) {
+          void deleteAdminImage(result.publicId).catch((cleanupError: unknown) =>
+            console.error('Could not remove an unsaved product image.', cleanupError)
+          );
+          uploadedImagesRef.current.delete(result.publicId);
+          return;
+        }
+        setImages((prev) => {
+          if (replacement && prev[replacement.index] === replacement.url) {
+            const next = [...prev];
+            next[replacement.index] = result.url;
+            return next;
+          }
+          return prev.length < MAX_PRODUCT_IMAGE_COUNT && !prev.includes(result.url)
+            ? [...prev, result.url]
+            : prev;
+        });
+        if (replacement) {
+          setRejectedImageUrls((prev) => {
+            const next = new Set(prev);
+            next.delete(replacement.url);
+            return next;
+          });
+        }
         uploaded += 1;
       }
-      notify(`Uploaded ${uploaded} image(s) to Cloudinary.`);
-    })().catch((error) =>
-      notify(error instanceof Error ? error.message : 'Failed to upload images.', 'warning')
-    ).finally(() => {
-      setUploadingImages(false);
-      setUploadProgress(0);
-    });
+      if (mountedRef.current) notify(`Uploaded ${uploaded} image(s) to Cloudinary.`);
+    })()
+      .catch((uploadError: unknown) => {
+        const message =
+          uploadError instanceof Error ? uploadError.message : 'Failed to upload images.';
+        if (mountedRef.current) {
+          setError(message);
+          notify(message, 'warning');
+        }
+      })
+      .finally(() => {
+        if (uploadControllerRef.current === controller) uploadControllerRef.current = null;
+        if (mountedRef.current) {
+          setUploadingImages(false);
+          setUploadProgress(0);
+        }
+      });
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    handleFilesUpload(Array.from(files));
+    e.target.value = '';
   };
 
   const handleTogglePresetImage = (src: string) => {
+    if (!images.includes(src) && images.length >= MAX_PRODUCT_IMAGE_COUNT) {
+      setError(`A product can have up to ${MAX_PRODUCT_IMAGE_COUNT} images.`);
+      return;
+    }
+    setImages((prev) => prev.includes(src)
+      ? (prev.length > 1 ? prev.filter((item) => item !== src) : prev)
+      : [...prev, src]);
+  };
+
+  const moveImage = (index: number, direction: -1 | 1) => {
+    setImages((prev) => {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[targetIndex]] = [next[targetIndex], next[index]];
+      return next;
+    });
+  };
+
+  const makePrimaryImage = (index: number) => {
     setImages((prev) =>
-      prev.includes(src) ? (prev.length > 1 ? prev.filter((item) => item !== src) : prev) : [...prev, src]
+      index === 0 ? prev : [prev[index], ...prev.filter((_, imageIndex) => imageIndex !== index)]
     );
   };
 
   const handleAddImageUrl = () => {
     const url = imageUrlInput.trim();
-    if (!isSafeImageUrl(url)) {
-      setError('Image URL must be an HTTPS, HTTP, or /images/ URL.');
+    if (!isProductImageCandidateUrl(url)) {
+      setError('Use a /images/ path or this store’s Cloudinary upload URL.');
+      return;
+    }
+    if (!images.includes(url) && images.length >= MAX_PRODUCT_IMAGE_COUNT) {
+      setError(`A product can have up to ${MAX_PRODUCT_IMAGE_COUNT} images.`);
       return;
     }
     setImages((prev) => (prev.includes(url) ? prev : [...prev, url]));
@@ -234,6 +384,20 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadingImages) {
+      setError('Wait for all image uploads to finish before saving.');
+      return;
+    }
+    const invalidImageIndex = images.findIndex(
+      (image) => !isProductImageCandidateUrl(image)
+    );
+    if (invalidImageIndex !== -1) {
+      setRejectedImageUrls((prev) => new Set(prev).add(images[invalidImageIndex]));
+      setError(
+        `Image ${invalidImageIndex + 1} is hosted outside the allowed image sources. Upload a replacement or remove it before saving.`
+      );
+      return;
+    }
     const numericPrice = Number(price);
     const numericSale = onSale && salePrice.trim() ? Number(salePrice) : null;
     const numericStock = Number(stock);
@@ -280,7 +444,11 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
       category,
       gender,
       collectionSlug,
+      collectionSlugs,
       subcategory: subcategory.trim(),
+      subcategories,
+      jewelleryTypes,
+      weddingEvents,
       description: description.trim(),
       images: images.length > 0 ? images : [ADMIN_IMAGES.jhumka],
       price: Math.round(numericPrice),
@@ -293,6 +461,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
       tags,
       showOnHomepage,
       featured,
+      isFeatured: featured && status === 'Published',
       bestSeller,
       newArrival,
       newArrivalUntil: newArrival
@@ -311,13 +480,35 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
       } else {
         await addProduct(payload);
       }
+      saveCompletedRef.current = true;
+      const unusedUploads = [...uploadedImagesRef.current.entries()].filter(
+        ([, url]) => !payload.images.includes(url)
+      );
+      uploadedImagesRef.current.clear();
+      await Promise.all(
+        unusedUploads.map(([publicId]) =>
+          deleteAdminImage(publicId).catch((cleanupError: unknown) => {
+            console.error('Could not remove an unused product image after saving.', cleanupError);
+          })
+        )
+      );
       router.push('/admin/products');
     } catch (saveError) {
-      setError(
+      const message =
         saveError instanceof Error
           ? saveError.message
-          : 'Could not save product. Please try again.'
-      );
+          : 'Could not save product. Please try again.';
+      const rejectedIndexes = [...message.matchAll(/images\.(\d+)/g)]
+        .map((match) => Number(match[1]))
+        .filter((index) => Number.isInteger(index) && index >= 0 && index < images.length);
+      if (rejectedIndexes.length > 0) {
+        setRejectedImageUrls((prev) => {
+          const next = new Set(prev);
+          for (const index of rejectedIndexes) next.add(images[index]);
+          return next;
+        });
+      }
+      setError(message);
     } finally {
       setIsSaving(false);
     }
@@ -373,12 +564,12 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
             <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#DFCBB7] bg-[#FAF7F3] px-4 py-8 text-center cursor-pointer hover:border-[#5A2E1B] transition">
               <UploadCloud className="h-8 w-8 text-[#8C6D5E] mb-2" />
               <p className="text-xs font-medium text-[#5A3E31]">
-                Drag & drop images here or click to upload
+                Choose images to upload
               </p>
               <p className="mt-1 text-[11px] text-[#8C6D5E]">
                 {uploadingImages
                   ? `Uploading image ${uploadProgress}%`
-                  : 'JPEG, PNG, WebP or AVIF · up to 20 MB each'}
+                  : 'JPEG, PNG, WebP or AVIF · compressed below 2 MB each · max 10'}
               </p>
               <input
                 type="file"
@@ -395,7 +586,16 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
               {images.map((src, idx) => (
                 <div
                   key={`${src}-${idx}`}
-                  className="group relative aspect-square overflow-hidden rounded-xl border border-[#EAE0D5] bg-[#FAF4ED]"
+                  title={
+                    !rejectedImageUrls.has(src) && isProductImageCandidateUrl(src)
+                      ? undefined
+                      : 'This image was rejected by the product image allowlist.'
+                  }
+                  className={`group relative aspect-square overflow-hidden rounded-xl border bg-[#FAF4ED] ${
+                    !rejectedImageUrls.has(src) && isProductImageCandidateUrl(src)
+                      ? 'border-[#EAE0D5]'
+                      : 'border-[#B94A3E]'
+                  }`}
                 >
                   <img
                     src={src}
@@ -403,10 +603,69 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
                     referrerPolicy="no-referrer"
                     className="h-full w-full object-cover"
                   />
+                  {rejectedImageUrls.has(src) && (
+                    <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-1 bg-[#8C2E24]/90 px-1.5 py-1 text-[10px] font-semibold text-white">
+                      <span>Image URL rejected</span>
+                      <label
+                        htmlFor={`replace-product-image-${idx}`}
+                        className="cursor-pointer rounded bg-white px-1.5 py-0.5 text-[#8C2E24]"
+                      >
+                        Replace
+                      </label>
+                      <input
+                        id={`replace-product-image-${idx}`}
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
+                        className="sr-only"
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) handleFilesUpload([file], { index: idx, url: src });
+                          event.target.value = '';
+                        }}
+                      />
+                    </div>
+                  )}
+                  <div className="absolute bottom-1 left-1 flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => moveImage(idx, -1)}
+                      disabled={idx === 0}
+                      aria-label={`Move image ${idx + 1} up`}
+                      className="rounded-full bg-[#3B2117]/80 p-1 text-white disabled:opacity-40"
+                    >
+                      <ArrowUp className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => makePrimaryImage(idx)}
+                      disabled={idx === 0}
+                      aria-label={`Make image ${idx + 1} primary`}
+                      aria-pressed={idx === 0}
+                      className="rounded-md bg-[#3B2117]/80 px-1.5 py-0.5 text-xs font-semibold text-white disabled:cursor-default"
+                    >
+                      {idx === 0 ? 'Primary' : 'Make primary'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveImage(idx, 1)}
+                      disabled={idx === images.length - 1}
+                      aria-label={`Move image ${idx + 1} down`}
+                      className="rounded-full bg-[#3B2117]/80 p-1 text-white disabled:opacity-40"
+                    >
+                      <ArrowDown className="h-3 w-3" />
+                    </button>
+                  </div>
                   {images.length > 1 && (
                     <button
                       type="button"
-                      onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
+                      onClick={() => {
+                        setImages((prev) => prev.filter((_, i) => i !== idx));
+                        setRejectedImageUrls((prev) => {
+                          const next = new Set(prev);
+                          next.delete(src);
+                          return next;
+                        });
+                      }}
                       aria-label="Remove image"
                       className="absolute right-1 top-1 rounded-full bg-[#3B2117]/80 p-1 text-white opacity-0 group-hover:opacity-100 transition"
                     >
@@ -447,7 +706,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
 
             <div className="mt-4 flex gap-2 border-t border-[#F2E8DE] pt-3">
               <input
-                type="url"
+                type="text"
                 value={imageUrlInput}
                 onChange={(e) => setImageUrlInput(e.target.value)}
                 placeholder="https://... or /images/..."
@@ -501,7 +760,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
 
             <div>
               <label className="block text-xs font-semibold text-[#3B2117] mb-1">
-                Collection
+                Main collection
               </label>
               <select
                 value={collectionSlug}
@@ -510,9 +769,10 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
               >
                 {[...new Map([
                   { slug: 'everyday-fine-gold', name: 'Everyday Fine Gold' },
-                  { slug: 'bridal-atelier', name: 'Bridal Collection' },
                   { slug: 'royal-heritage-kundan', name: 'Royal Heritage Kundan' },
-                  ...collections.map((item) => ({ slug: item.slug, name: item.name })),
+                  ...collections
+                    .filter((item) => !item.isBridalCollection && !item.isWeddingOccasion)
+                    .map((item) => ({ slug: item.slug, name: item.name })),
                   ...(collectionSlug && !collections.some((item) => item.slug === collectionSlug)
                     ? [{ slug: collectionSlug, name: collectionSlug }]
                     : []),
@@ -523,8 +783,65 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
                 ))}
               </select>
               <p className="mt-1 text-[11px] text-[#7A5B4C]">
-                Assign products to the Bridal Collection here.
+                Choose the primary storefront collection for this product.
               </p>
+              <fieldset className="mt-3 rounded-xl border border-[#EFE5DA] bg-[#FAF7F3] p-3">
+                <legend className="px-1 text-[11px] font-semibold text-[#3B2117]">
+                  Also include in collections
+                </legend>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {collections
+                    .filter((item) => item.isActive || collectionSlugs.includes(item.slug))
+                    .map((item) => (
+                      <label key={item.id} className="flex items-center gap-2 text-xs text-[#5A3E31]">
+                        <input
+                          type="checkbox"
+                          checked={collectionSlugs.includes(item.slug)}
+                          onChange={(event) =>
+                            setCollectionSlugs((current) =>
+                              event.target.checked
+                                ? [...new Set([...current, item.slug])]
+                                : current.filter((slug) => slug !== item.slug)
+                            )
+                          }
+                          className="h-3.5 w-3.5 accent-[#5A2E1B]"
+                        />
+                        <span>{item.name}</span>
+                      </label>
+                    ))}
+                </div>
+                {collections.length === 0 && (
+                  <p className="text-[11px] text-[#7A5B4C]">
+                    Create collections in Admin → Collections to add more assignments.
+                  </p>
+                )}
+              </fieldset>
+              {weddingEventCollections.length > 0 && (
+                <fieldset className="mt-3 rounded-xl border border-[#EFE5DA] bg-[#FAF7F3] p-3">
+                  <legend className="px-1 text-[11px] font-semibold text-[#3B2117]">
+                    Wedding event categories
+                  </legend>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {weddingEventCollections.map((item) => (
+                      <label key={item.id} className="flex items-center gap-2 text-xs text-[#5A3E31]">
+                        <input
+                          type="checkbox"
+                          checked={weddingEvents.includes(item.slug)}
+                          onChange={(event) =>
+                            setWeddingEvents((current) =>
+                              event.target.checked
+                                ? [...new Set([...current, item.slug])]
+                                : current.filter((slug) => slug !== item.slug)
+                            )
+                          }
+                          className="h-3.5 w-3.5 accent-[#5A2E1B]"
+                        />
+                        <span>{item.name}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
             </div>
 
             <div>
@@ -747,6 +1064,67 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
                   />
                 )}
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <fieldset className="rounded-xl border border-[#EFE5DA] bg-[#FAF7F3] p-3">
+                <legend className="px-1 text-xs font-semibold text-[#3B2117]">
+                  Subcategories
+                </legend>
+                {selectedCategoryObj?.subcategories.length ? (
+                  <div className="max-h-44 space-y-2 overflow-y-auto">
+                    {selectedCategoryObj.subcategories.map((item) => (
+                      <label key={item} className="flex items-center gap-2 text-xs text-[#5A3E31]">
+                        <input
+                          type="checkbox"
+                          checked={subcategories.includes(item)}
+                          onChange={(event) =>
+                            setSubcategories((current) =>
+                              event.target.checked
+                                ? [...new Set([...current, item])]
+                                : current.filter((value) => value !== item)
+                            )
+                          }
+                          className="h-3.5 w-3.5 accent-[#5A2E1B]"
+                        />
+                        <span>{item}</span>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] leading-5 text-[#7A5B4C]">
+                    Add child categories in Admin → Categories to manage subcategories.
+                  </p>
+                )}
+              </fieldset>
+
+              <fieldset className="rounded-xl border border-[#EFE5DA] bg-[#FAF7F3] p-3">
+                <legend className="px-1 text-xs font-semibold text-[#3B2117]">
+                  Jewellery types
+                </legend>
+                <div className="max-h-44 space-y-2 overflow-y-auto">
+                  {jewelleryTypeOptions.map((item) => (
+                    <label key={item.id} className="flex items-center gap-2 text-xs text-[#5A3E31]">
+                      <input
+                        type="checkbox"
+                        checked={jewelleryTypes.includes(item.slug)}
+                        onChange={(event) =>
+                          setJewelleryTypes((current) =>
+                            event.target.checked
+                              ? [...new Set([...current, item.slug])]
+                              : current.filter((slug) => slug !== item.slug)
+                          )
+                        }
+                        className="h-3.5 w-3.5 accent-[#5A2E1B]"
+                      />
+                      <span>{item.name}</span>
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-2 text-[10px] leading-4 text-[#7A5B4C]">
+                  Manage jewellery types from Admin → Categories.
+                </p>
+              </fieldset>
             </div>
 
             <div>

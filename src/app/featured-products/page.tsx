@@ -38,13 +38,14 @@ export default async function FeaturedProductsPage({
     : 'featured';
 
   try {
-    let result = await listProducts({ isFeatured: true, page, limit: 12, sort });
+    let result = await listProducts({ isFeatured: true, page, limit: 12, sort, scope: 'general' });
     if (result.total > 0 && page > result.totalPages) {
       result = await listProducts({
         isFeatured: true,
         page: result.totalPages,
         limit: 12,
         sort,
+        scope: 'general',
       });
     }
     const safePage = Math.min(result.page, result.totalPages);

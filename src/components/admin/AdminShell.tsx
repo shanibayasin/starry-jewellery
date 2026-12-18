@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Crown,
   ExternalLink,
   FileText,
   FolderOpen,
@@ -41,11 +42,9 @@ const NAV_ITEMS = [
   { label: 'Dashboard', href: '/admin', icon: Home },
   { label: 'Products', href: '/admin/products', icon: Package },
   { label: 'Featured Products', href: '/admin/featured-products', icon: Sparkles },
-  { label: 'Shaadi Season', href: '/admin/shaadi-season', icon: Sparkles },
   { label: 'Categories', href: '/admin/categories', icon: FolderOpen },
   { label: 'Menu Management', href: '/admin/menu-management', icon: Menu },
   { label: 'Collections', href: '/admin/collections', icon: Layers },
-  { label: 'Wedding Collections', href: '/admin/wedding-collections', icon: Sparkles },
   { label: 'Orders', href: '/admin/orders', icon: ShoppingCart },
   { label: 'Customers', href: '/admin/customers', icon: Users },
   { label: 'Inventory', href: '/admin/inventory', icon: Boxes },
@@ -59,6 +58,16 @@ const NAV_ITEMS = [
   { label: 'Content Pages', href: '/admin/content', icon: FileText },
   { label: 'Reports & Analytics', href: '/admin/reports', icon: BarChart3 },
   { label: 'Settings', href: '/admin/settings', icon: Settings },
+] as const;
+
+const BRIDAL_NAV_ITEMS = [
+  { label: 'Bridal Overview', href: '/admin/bridal' },
+  { label: 'Bridal Products', href: '/admin/bridal/products' },
+  { label: 'Bridal Categories', href: '/admin/bridal/categories' },
+  { label: 'Jewellery Styles', href: '/admin/bridal/styles' },
+  { label: 'Wedding Occasions', href: '/admin/bridal/occasions' },
+  { label: 'Bridal Banners', href: '/admin/bridal/banners' },
+  { label: 'Featured Bridal Products', href: '/admin/bridal/featured-products' },
 ] as const;
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -81,6 +90,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [bridalExpanded, setBridalExpanded] = useState(pathname.startsWith('/admin/bridal'));
+  const [mobileBridalExpanded, setMobileBridalExpanded] = useState(pathname.startsWith('/admin/bridal'));
   const [globalSearch, setGlobalSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -99,6 +110,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     }
     if (!isAuthenticated) router.replace('/admin/login');
   }, [authReady, isAuthenticated, pathname, router]);
+
+  useEffect(() => {
+    if (pathname.startsWith('/admin/bridal')) {
+      setBridalExpanded(true);
+      setMobileBridalExpanded(true);
+    }
+  }, [pathname]);
 
   const searchResults = useMemo(() => {
     const q = globalSearch.trim().toLowerCase();
@@ -204,19 +222,59 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             const Icon = item.icon;
             const active = isNavActive(item.href);
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                title={collapsed ? item.label : undefined}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition ${
-                  active
-                    ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] text-[#3B2117] font-semibold shadow-sm'
-                    : 'text-[#F3E6D8]/85 hover:bg-white/10 hover:text-white font-medium'
-                } ${collapsed ? 'justify-center px-2' : ''}`}
-              >
-                <Icon className="h-4 w-4 shrink-0" />
-                {!collapsed && <span className="truncate">{item.label}</span>}
-              </Link>
+              <React.Fragment key={item.href}>
+                <Link
+                  href={item.href}
+                  title={collapsed ? item.label : undefined}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition ${
+                    active
+                      ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] text-[#3B2117] font-semibold shadow-sm'
+                      : 'text-[#F3E6D8]/85 hover:bg-white/10 hover:text-white font-medium'
+                  } ${collapsed ? 'justify-center px-2' : ''}`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </Link>
+                {item.href === '/admin/collections' && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setBridalExpanded((expanded) => !expanded)}
+                      aria-expanded={bridalExpanded}
+                      title={collapsed ? 'Bridal Management' : undefined}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition ${
+                        pathname.startsWith('/admin/bridal')
+                          ? 'bg-white/10 text-white font-semibold'
+                          : 'text-[#F3E6D8]/85 hover:bg-white/10 hover:text-white font-medium'
+                      } ${collapsed ? 'justify-center px-2' : ''}`}
+                    >
+                      <Crown className="h-4 w-4 shrink-0" />
+                      {!collapsed && <span className="flex-1 truncate text-left">Bridal Management</span>}
+                      {!collapsed && <ChevronDown className={`h-4 w-4 transition-transform ${bridalExpanded ? 'rotate-180' : ''}`} />}
+                    </button>
+                    {bridalExpanded && !collapsed && (
+                      <div className="ml-4 mt-1 space-y-1 border-l border-white/15 pl-3">
+                        {BRIDAL_NAV_ITEMS.map((bridalItem) => {
+                          const bridalActive = isNavActive(bridalItem.href);
+                          return (
+                            <Link
+                              key={bridalItem.href}
+                              href={bridalItem.href}
+                              className={`block rounded-lg px-3 py-2 text-xs transition ${
+                                bridalActive
+                                  ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] font-semibold text-[#3B2117]'
+                                  : 'text-[#F3E6D8]/80 hover:bg-white/10 hover:text-white'
+                              }`}
+                            >
+                              {bridalItem.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </React.Fragment>
             );
           })}
         </nav>
@@ -269,19 +327,59 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 const Icon = item.icon;
                 const active = isNavActive(item.href);
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition ${
-                      active
-                        ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] text-[#3B2117] font-semibold'
-                        : 'text-[#F3E6D8]/90 hover:bg-white/10'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span>{item.label}</span>
-                  </Link>
+                  <React.Fragment key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition ${
+                        active
+                          ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] text-[#3B2117] font-semibold'
+                          : 'text-[#F3E6D8]/90 hover:bg-white/10'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </Link>
+                    {item.href === '/admin/collections' && (
+                      <div className="pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setMobileBridalExpanded((expanded) => !expanded)}
+                          aria-expanded={mobileBridalExpanded}
+                          className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition ${
+                            pathname.startsWith('/admin/bridal')
+                              ? 'bg-white/10 font-semibold text-white'
+                              : 'text-[#F3E6D8]/90 hover:bg-white/10'
+                          }`}
+                        >
+                          <Crown className="h-4 w-4 shrink-0" />
+                          <span className="flex-1 text-left">Bridal Management</span>
+                          <ChevronDown className={`h-4 w-4 transition-transform ${mobileBridalExpanded ? 'rotate-180' : ''}`} />
+                        </button>
+                        {mobileBridalExpanded && (
+                          <div className="ml-4 mt-1 space-y-1 border-l border-white/15 pl-3">
+                            {BRIDAL_NAV_ITEMS.map((bridalItem) => {
+                              const bridalActive = isNavActive(bridalItem.href);
+                              return (
+                                <Link
+                                  key={bridalItem.href}
+                                  href={bridalItem.href}
+                                  onClick={() => setMobileOpen(false)}
+                                  className={`block rounded-lg px-3 py-2 text-xs transition ${
+                                    bridalActive
+                                      ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] font-semibold text-[#3B2117]'
+                                      : 'text-[#F3E6D8]/80 hover:bg-white/10 hover:text-white'
+                                  }`}
+                                >
+                                  {bridalItem.label}
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </React.Fragment>
                 );
               })}
             </nav>

@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { categoryInputSchema, productInputSchema, slugify } from './validators';
+import {
+  categoryInputSchema,
+  isProductImageCandidateUrl,
+  isProductImageUrl,
+  productInputSchema,
+  slugify,
+} from './validators';
 
 const categoryWithoutImage = {
   name: 'Test Category',
@@ -11,17 +17,35 @@ const categoryWithoutImage = {
 };
 
 const previousCloudName = process.env.CLOUDINARY_CLOUD_NAME;
+const previousAllowedCloudNames = process.env.CLOUDINARY_ALLOWED_CLOUD_NAMES;
 process.env.CLOUDINARY_CLOUD_NAME = 'demo';
+process.env.CLOUDINARY_ALLOWED_CLOUD_NAMES = 'dfphnfub1';
 
 test.after(() => {
   if (previousCloudName === undefined) delete process.env.CLOUDINARY_CLOUD_NAME;
   else process.env.CLOUDINARY_CLOUD_NAME = previousCloudName;
+  if (previousAllowedCloudNames === undefined) {
+    delete process.env.CLOUDINARY_ALLOWED_CLOUD_NAMES;
+  } else {
+    process.env.CLOUDINARY_ALLOWED_CLOUD_NAMES = previousAllowedCloudNames;
+  }
 });
 
 test('active categories require an image', () => {
   assert.equal(categoryInputSchema.safeParse(categoryWithoutImage).success, false);
   assert.equal(
     categoryInputSchema.safeParse({ ...categoryWithoutImage, isActive: false }).success,
+    true
+  );
+});
+
+test('active jewellery styles can be managed without a category cover image', () => {
+  assert.equal(
+    categoryInputSchema.safeParse({
+      ...categoryWithoutImage,
+      isBridalCategory: true,
+      isJewelleryStyle: true,
+    }).success,
     true
   );
 });
@@ -48,6 +72,34 @@ test('active categories accept only their configured Cloudinary image URL', () =
     }).success,
     false
   );
+});
+
+test('product images accept local paths and only configured Cloudinary accounts', () => {
+  assert.equal(isProductImageUrl('/images/product.jpg'), true);
+  assert.equal(
+    isProductImageUrl(
+      'https://res.cloudinary.com/demo/image/upload/w_600,f_auto,q_auto/product.jpg'
+    ),
+    true
+  );
+  assert.equal(
+    isProductImageUrl('https://res.cloudinary.com/dfphnfub1/image/upload/product.jpg'),
+    true
+  );
+  assert.equal(
+    isProductImageUrl('https://res.cloudinary.com/another/image/upload/product.jpg'),
+    false
+  );
+  assert.equal(isProductImageUrl('https://images.example.com/product.jpg'), false);
+});
+
+test('product image URL input allows only local paths or Cloudinary delivery URLs', () => {
+  assert.equal(isProductImageCandidateUrl('/images/product.jpg'), true);
+  assert.equal(
+    isProductImageCandidateUrl('https://res.cloudinary.com/demo/image/upload/product.jpg'),
+    true
+  );
+  assert.equal(isProductImageCandidateUrl('https://images.example.com/product.jpg'), false);
 });
 
 test('category descriptions enforce the 20-to-500 character limit', () => {

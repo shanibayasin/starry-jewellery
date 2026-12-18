@@ -58,6 +58,8 @@ export interface CategoryInfo {
   image: string;
   imagePublicId?: string;
   imagePosition?: string;
+  isBridalCategory?: boolean;
+  isJewelleryStyle?: boolean;
   isActive?: boolean;
   productCount?: number;
   childCategoryCount?: number;
@@ -84,11 +86,16 @@ export interface Product {
   categoryId?: string;
   categoryLabel: string;
   secondaryCategories?: CategorySlug[];
+  jewelleryTypes?: string[];
+  bridalStyles?: string[];
   subcategory?: string;
+  subcategories?: string[];
   colors?: string[];
   occasions?: string[];
+  weddingEvents?: string[];
   cloudinaryPublicIds?: string[];
   collection: CollectionSlug;
+  collectionSlugs?: CollectionSlug[];
   audience: 'her' | 'him' | 'unisex' | 'girls' | 'boys' | 'couple' | 'gift';
   gender: GenderFilter;
   productType: ProductType;

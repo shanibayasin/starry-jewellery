@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { extractCloudinaryPublicId } from '@/lib/cloudinaryImage';
+import { deleteCloudinaryImage } from '@/lib/cloudinary';
 import { CATEGORIES, PRODUCTS, getDiscountPercent } from '@/data/catalog';
 import { connectDB, isMongoConfigured } from '@/lib/db';
 import { normalizeJewellerySpelling, normalizeStarryBrand } from '@/lib/brand';
@@ -10,16 +11,58 @@ import {
   isStorefrontJewelryProduct,
   STOREFRONT_JEWELRY_GENDERS,
 } from '@/lib/catalogRules';
-import { escapeRegex, slugify } from '@/lib/validators';
+import {
+  escapeRegex,
+  isPrimaryCloudinaryImageUrl,
+  slugify,
+} from '@/lib/validators';
 import { isActiveNewArrival, sortNewArrivalsByCreatedAt } from '@/lib/newArrivals';
 import { CategoryModel } from '@/models/Category';
 import { ProductModel, type IProduct } from '@/models/Product';
+import { CollectionModel } from '@/models/Collection';
+import {
+  BRIDAL_ROOT_COLLECTION_SLUG,
+  hasBridalProductAssignment,
+  isBridalCategorySlug,
+} from '@/lib/bridalCatalog';
+import { normalizeCollectionAssignments } from '@/lib/productCollections';
+import { hasCloudinaryImageReferences } from '@/services/cloudinaryImageReferences';
+import {
+  buildProductUpdateFields,
+  createMongoSetUpdate,
+} from '@/lib/productUpdateFields';
+import { validateProductImageUpdates } from '@/lib/productImageUpdateValidation';
 import type { GenderFilter, Product, ProductType } from '@/types/store';
+
+function getOwnedCloudinaryImageIds(images: unknown): Set<string> {
+  if (!Array.isArray(images)) return new Set();
+  return new Set(
+    images
+      .filter(
+        (image): image is string =>
+          typeof image === 'string' && isPrimaryCloudinaryImageUrl(image)
+      )
+      .map(extractCloudinaryPublicId)
+      .filter(Boolean)
+  );
+}
+
+async function deleteUnreferencedProductImage(publicId: string): Promise<void> {
+  try {
+    if (await hasCloudinaryImageReferences(publicId)) return;
+    if (!(await deleteCloudinaryImage(publicId))) {
+      throw new Error('Cloudinary did not confirm image deletion.');
+    }
+  } catch (error: unknown) {
+    console.error(`Could not clean up Cloudinary product image "${publicId}".`, error);
+  }
+}
 
 export interface ProductQueryParams {
   q?: string;
   category?: string;
   collection?: string;
+  jewelleryType?: string;
   gender?: string;
   productType?: string;
   minPrice?: number;
@@ -34,6 +77,7 @@ export interface ProductQueryParams {
   page?: number;
   limit?: number;
   includeInactive?: boolean;
+  scope?: 'general' | 'bridal' | 'all';
 }
 
 function inferAudienceFromGender(
@@ -47,6 +91,17 @@ function inferAudienceFromGender(
   if (gender === 'Boys') return 'boys';
   if (gender === 'Girls') return 'girls';
   return 'her';
+}
+
+function getDefaultJewelleryTypes(categorySlug: string, secondaryCategories: string[]): string[] {
+  const slugs = [categorySlug, ...secondaryCategories];
+  return [
+    ...new Set(
+      slugs.flatMap((slug) =>
+        slug.startsWith('bridal-') ? [slug, slug.slice('bridal-'.length)] : [slug]
+      )
+    ),
+  ];
 }
 
 export function normalizeStaticProduct(
@@ -136,7 +191,19 @@ export function mapProductDoc(
     secondaryCategories: Array.isArray(doc.secondaryCategories)
       ? doc.secondaryCategories.map(String)
       : [],
+    jewelleryTypes: Array.isArray(doc.jewelleryTypes)
+      ? doc.jewelleryTypes.map(String)
+      : getDefaultJewelleryTypes(
+          categorySlug,
+          Array.isArray(doc.secondaryCategories) ? doc.secondaryCategories.map(String) : []
+        ),
+    bridalStyles: Array.isArray(doc.bridalStyles) ? doc.bridalStyles.map(String) : [],
     subcategory: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.subcategory || ''))),
+    subcategories: Array.isArray(doc.subcategories)
+      ? doc.subcategories.map(String)
+      : String(doc.subcategory || '').trim()
+        ? [String(doc.subcategory)]
+        : [],
     colors: Array.isArray(doc.colors) ? doc.colors.map(String) : [],
     occasions: Array.isArray(doc.occasions) ? doc.occasions.map(String) : [],
     cloudinaryPublicIds: [
@@ -146,6 +213,11 @@ export function mapProductDoc(
       ]),
     ],
     collection: String(doc.collectionSlug || 'everyday-fine-gold'),
+    collectionSlugs: normalizeCollectionAssignments(
+      String(doc.collectionSlug || 'everyday-fine-gold'),
+      Array.isArray(doc.collectionSlugs) ? doc.collectionSlugs.map(String) : []
+    ),
+    weddingEvents: Array.isArray(doc.weddingEvents) ? doc.weddingEvents.map(String) : [],
     audience: inferAudienceFromGender(gender, categorySlug),
     gender,
     productType: (doc.productType as ProductType) || '22K Gold',
@@ -214,6 +286,15 @@ function queryStaticProducts(params: ProductQueryParams): {
   const minRating = params.minRating ?? 0;
 
   const filtered = normalized.filter((p) => {
+    if (params.scope === 'bridal' && !hasBridalProductAssignment(p)) return false;
+    if (
+      params.scope === 'general' &&
+      (hasBridalProductAssignment(p) ||
+        isBridalCategorySlug(p.category) ||
+        p.secondaryCategories?.some(isBridalCategorySlug) === true)
+    ) {
+      return false;
+    }
     if (!isStorefrontJewelryProduct(p.gender, p.category)) return false;
     if (!params.includeInactive && !p.isActive) return false;
     if (!params.includeInactive && (!Number.isFinite(p.pricePkr) || p.pricePkr <= 0)) return false;
@@ -227,7 +308,13 @@ function queryStaticProducts(params: ProductQueryParams): {
       if (!haystack.includes(q)) return false;
     }
 
-    if (params.collection && params.collection !== 'all' && p.collection !== params.collection) {
+    if (
+      params.collection &&
+      params.collection !== 'all' &&
+      p.collection !== params.collection &&
+      !p.collectionSlugs?.includes(params.collection) &&
+      !p.weddingEvents?.includes(params.collection)
+    ) {
       return false;
     }
 
@@ -250,9 +337,21 @@ function queryStaticProducts(params: ProductQueryParams): {
         catSlug !== 'mens-jewellery'
       ) {
         const matchesCat =
-          p.category === catSlug || p.secondaryCategories?.includes(catSlug);
+          p.category === catSlug ||
+          p.secondaryCategories?.includes(catSlug) ||
+          p.jewelleryTypes?.includes(catSlug);
         if (!matchesCat) return false;
       }
+    }
+
+    if (
+      params.jewelleryType &&
+      params.jewelleryType !== 'all' &&
+      !p.jewelleryTypes?.includes(params.jewelleryType) &&
+      p.category !== params.jewelleryType &&
+      !p.secondaryCategories?.includes(params.jewelleryType)
+    ) {
+      return false;
     }
 
     if (
@@ -332,7 +431,7 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
   }
 
   await connectDB();
-  const [totalExisting, activeCategorySlugsByAudience] = await Promise.all([
+  const [totalExisting, activeCategorySlugsByAudience, bridalCategorySlugs] = await Promise.all([
     ProductModel.estimatedDocumentCount(),
     params.includeInactive
       ? Promise.resolve({ Women: [] as string[], Men: [] as string[] })
@@ -340,6 +439,15 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
           getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Women']),
           getActiveStorefrontJewelryCategorySlugs(CategoryModel, ['Men']),
         ]).then(([Women, Men]) => ({ Women, Men })),
+    params.scope === 'general'
+      ? CategoryModel.distinct('slug', {
+          $or: [
+            { isBridalCategory: true },
+            { slug: /^bridal(?:-|$)/i },
+            { slug: 'complete-bridal-sets' },
+          ],
+        })
+      : Promise.resolve([] as string[]),
   ]);
   if (totalExisting === 0) {
     return queryStaticProducts(params);
@@ -347,6 +455,27 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
 
   const filter: Record<string, unknown> = {};
   if (!params.includeInactive) filter.price = { $gt: 0 };
+  if (params.scope === 'bridal') {
+    filter.$and = [
+      {
+        $or: [
+          { collectionSlug: BRIDAL_ROOT_COLLECTION_SLUG },
+          { collectionSlugs: BRIDAL_ROOT_COLLECTION_SLUG },
+        ],
+      },
+    ];
+  } else if (params.scope === 'general') {
+    filter.$nor = [
+      { collectionSlug: BRIDAL_ROOT_COLLECTION_SLUG },
+      { collectionSlugs: BRIDAL_ROOT_COLLECTION_SLUG },
+      ...(bridalCategorySlugs.length
+        ? [
+            { categorySlug: { $in: bridalCategorySlugs } },
+            { secondaryCategories: { $in: bridalCategorySlugs } },
+          ]
+        : []),
+    ];
+  }
 
   if (params.q && params.q.trim()) {
     const query = params.q.trim();
@@ -383,14 +512,46 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
       filter.$and = [
         ...(Array.isArray(filter.$and) ? (filter.$and as Record<string, unknown>[]) : []),
         {
-          $or: [{ categorySlug: catSlug }, { secondaryCategories: catSlug }],
+          $or: [
+            { categorySlug: catSlug },
+            { secondaryCategories: catSlug },
+            { jewelleryTypes: catSlug },
+          ],
         },
       ];
     }
   }
 
+  if (params.jewelleryType && params.jewelleryType !== 'all') {
+    filter.$and = [
+      ...(Array.isArray(filter.$and) ? (filter.$and as Record<string, unknown>[]) : []),
+      {
+        $or: [
+          { jewelleryTypes: params.jewelleryType },
+          { categorySlug: params.jewelleryType },
+          { secondaryCategories: params.jewelleryType },
+        ],
+      },
+    ];
+  }
+
   if (params.collection && params.collection !== 'all') {
-    filter.collectionSlug = params.collection;
+    const assignedProductIds = await CollectionModel.findOne({ slug: params.collection })
+      .select('productIds')
+      .lean();
+    filter.$and = [
+      ...(Array.isArray(filter.$and) ? (filter.$and as Record<string, unknown>[]) : []),
+      {
+        $or: [
+          { collectionSlug: params.collection },
+          { collectionSlugs: params.collection },
+          { weddingEvents: params.collection },
+          ...(assignedProductIds?.productIds?.length
+            ? [{ _id: { $in: assignedProductIds.productIds } }]
+            : []),
+        ],
+      },
+    ];
   }
 
   if (!params.includeInactive) {
@@ -585,9 +746,11 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
 export async function listNewArrivals({
   limit = 4,
   page = 1,
+  scope,
 }: {
   limit?: number;
   page?: number;
+  scope?: ProductQueryParams['scope'];
 } = {}): Promise<{
   products: Product[];
   total: number;
@@ -601,6 +764,7 @@ export async function listNewArrivals({
     sort: 'newest',
     limit,
     page,
+    scope,
   });
   return {
     ...result,
@@ -682,6 +846,11 @@ export async function createProduct(input: {
   colors?: string[];
   occasions?: string[];
   collectionSlug?: string;
+  collectionSlugs?: string[];
+  subcategories?: string[];
+  jewelleryTypes?: string[];
+  bridalStyles?: string[];
+  weddingEvents?: string[];
   cloudinaryPublicIds?: string[];
   showOnHomepage?: boolean;
   isBestSeller?: boolean;
@@ -741,6 +910,16 @@ export async function createProduct(input: {
     categoryLabel: categoryDoc.name,
     secondaryCategories: parentCategory?.slug ? [parentCategory.slug] : [],
     subcategory: input.subcategory || '',
+    subcategories: input.subcategories?.length
+      ? input.subcategories
+      : input.subcategory
+        ? [input.subcategory]
+        : [],
+    jewelleryTypes: input.jewelleryTypes?.length
+      ? input.jewelleryTypes
+      : [categoryDoc.slug],
+    weddingEvents: input.weddingEvents || [],
+    bridalStyles: input.bridalStyles || [],
     colors: input.colors?.length ? input.colors : [],
     occasions: input.occasions?.length ? input.occasions : [],
     cloudinaryPublicIds: input.cloudinaryPublicIds?.length
@@ -751,6 +930,13 @@ export async function createProduct(input: {
       (input.productType === 'Polki & Kundan'
         ? 'royal-heritage-kundan'
         : 'everyday-fine-gold'),
+    collectionSlugs: normalizeCollectionAssignments(
+      input.collectionSlug ||
+        (input.productType === 'Polki & Kundan'
+          ? 'royal-heritage-kundan'
+          : 'everyday-fine-gold'),
+      input.collectionSlugs
+    ),
     gender: input.gender,
     productType: input.productType || '22K Gold',
     price: input.price,
@@ -802,6 +988,13 @@ export async function updateProduct(
     : { slug: idOrSlug.toLowerCase().trim() };
   const existing = await ProductModel.findOne(query).lean();
   if (!existing) return null;
+  validateProductImageUpdates(
+    Array.isArray(input.images) ? input.images : undefined,
+    Array.isArray(existing.images)
+      ? existing.images.filter((image): image is string => typeof image === 'string')
+      : []
+  );
+  const previousImageIds = getOwnedCloudinaryImageIds(existing.images);
 
   let categoryDoc = existing.category
     ? await CategoryModel.findById(existing.category).lean()
@@ -853,47 +1046,26 @@ export async function updateProduct(
     throw new Error('Only active jewellery in an active matching audience category can be featured.');
   }
 
-  const updates: Record<string, unknown> = {};
-  const allowedFields = [
-    'name',
-    'description',
-    'shortDescription',
-    'gender',
-    'productType',
-    'price',
-    'discountPrice',
-    'images',
-    'sku',
-    'stock',
-    'material',
-    'weight',
-    'purityOptions',
-    'sizeOptions',
-    'craftsmanshipNotes',
-    'featured',
-    'isFeatured',
-    'isNewArrival',
-    'newArrivalUntil',
-    'isActive',
-    'tag',
-    'subcategory',
-    'colors',
-    'occasions',
-    'collectionSlug',
-    'cloudinaryPublicIds',
-    'isBestSeller',
-    'showOnHomepage',
-  ];
-
-  for (const key of allowedFields) {
-    if (input[key] !== undefined) {
-      updates[key] = input[key];
-    }
-    if (Array.isArray(input.images) && input.cloudinaryPublicIds === undefined) {
-      updates.cloudinaryPublicIds = input.images
-        .map(extractCloudinaryPublicId)
-        .filter(Boolean);
-    }
+  const updates = buildProductUpdateFields(input);
+  if (input.collectionSlug !== undefined || input.collectionSlugs !== undefined) {
+    const nextPrimaryCollection =
+      typeof input.collectionSlug === 'string'
+        ? input.collectionSlug
+        : String(existing.collectionSlug || 'everyday-fine-gold');
+    updates.collectionSlug = nextPrimaryCollection;
+    updates.collectionSlugs = normalizeCollectionAssignments(
+      nextPrimaryCollection,
+      Array.isArray(input.collectionSlugs)
+        ? input.collectionSlugs.filter((slug): slug is string => typeof slug === 'string')
+        : Array.isArray(existing.collectionSlugs)
+          ? existing.collectionSlugs.map(String)
+          : []
+    );
+  }
+  if (Array.isArray(input.images) && input.cloudinaryPublicIds === undefined) {
+    updates.cloudinaryPublicIds = input.images
+      .map(extractCloudinaryPublicId)
+      .filter(Boolean);
   }
 
   if (input.isNewArrival === true) {
@@ -920,12 +1092,21 @@ export async function updateProduct(
     updates.categoryLabel = categoryDoc.name;
   }
 
-  const updated = await ProductModel.findOneAndUpdate(query, updates, {
+  const updated = await ProductModel.findOneAndUpdate(query, createMongoSetUpdate(updates), {
     new: true,
     runValidators: true,
   }).lean();
 
-  return updated ? mapProductDoc(updated) : null;
+  if (!updated) return null;
+  if (Array.isArray(input.images)) {
+    const nextImageIds = getOwnedCloudinaryImageIds(input.images);
+    await Promise.all(
+      [...previousImageIds]
+        .filter((publicId) => !nextImageIds.has(publicId))
+        .map(deleteUnreferencedProductImage)
+    );
+  }
+  return mapProductDoc(updated);
 }
 
 export async function deleteProduct(idOrSlug: string): Promise<boolean> {
@@ -934,6 +1115,12 @@ export async function deleteProduct(idOrSlug: string): Promise<boolean> {
     ? { _id: idOrSlug }
     : { slug: idOrSlug.toLowerCase().trim() };
 
+  const existing = await ProductModel.findOne(query).select('images').lean();
+  if (!existing) return false;
   const deleted = await ProductModel.findOneAndDelete(query);
-  return Boolean(deleted);
+  if (!deleted) return false;
+  await Promise.all(
+    [...getOwnedCloudinaryImageIds(existing.images)].map(deleteUnreferencedProductImage)
+  );
+  return true;
 }

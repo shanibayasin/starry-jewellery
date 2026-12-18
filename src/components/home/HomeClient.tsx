@@ -8,7 +8,6 @@ import { StarryHero } from '@/components/home/StarryHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { PromoBanners } from '@/components/home/PromoBanners';
 import { TestimonialsAndNewsletter } from '@/components/home/TestimonialsAndNewsletter';
-import { WeddingOccasionsSlider } from '@/components/home/WeddingOccasionsSlider';
 import type { HomepageSectionKey } from '@/types/admin';
 import type { CategoryInfo, Product, ReviewItem } from '@/types/store';
 import type { HeroSlide } from '@/types/heroSlide';
@@ -157,13 +156,6 @@ export function HomeClient({
     );
   };
 
-  const renderFeaturedProductsAndWeddingOccasions = () => (
-    <>
-      {renderFeaturedProducts()}
-      <WeddingOccasionsSlider />
-    </>
-  );
-
   return (
     <div className="bg-[#FFF8F1] text-[#3B2117]">
       {/* Keep the hero above the category grid. */}
@@ -177,12 +169,12 @@ export function HomeClient({
           <Fragment key={`${sectionKey}-${index}`}>
             {renderSection(sectionKey)}
             {sectionKey === 'newArrivals'
-              ? renderFeaturedProductsAndWeddingOccasions()
+              ? renderFeaturedProducts()
               : null}
           </Fragment>
         ))}
       {!sectionOrder.includes('newArrivals') &&
-        renderFeaturedProductsAndWeddingOccasions()}
+        renderFeaturedProducts()}
       <HomeFaqSection />
     </div>
   );

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import dotenv from 'dotenv';
 import mongoose from 'mongoose';
 import { connectDB } from '../src/lib/db';
+import { extractCloudinaryPublicId } from '../src/lib/cloudinaryImage';
 import { CategoryModel } from '../src/models/Category';
 import { ProductModel } from '../src/models/Product';
 
@@ -14,6 +15,8 @@ type ImageAuditItem = {
   slug: string;
   imageUrls: string[];
 };
+
+type ProductImageAuditItem = ImageAuditItem & { id: string };
 
 function normalizeImageUrl(value: string): string {
   const trimmed = value.trim();
@@ -42,6 +45,27 @@ function toImageList(value: unknown): string[] {
   ];
 }
 
+function imageIdentity(value: string): string {
+  const publicId = extractCloudinaryPublicId(value);
+  return publicId ? `cloudinary:${publicId}` : `url:${normalizeImageUrl(value)}`;
+}
+
+function isCloudinaryImage(value: string): boolean {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.hostname !== 'res.cloudinary.com') return false;
+    const segments = url.pathname.split('/').filter(Boolean);
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+    return (
+      segments[1] === 'image' &&
+      segments[2] === 'upload' &&
+      (!cloudName || segments[0] === cloudName)
+    );
+  } catch {
+    return false;
+  }
+}
+
 async function main() {
   await connectDB();
 
@@ -51,7 +75,7 @@ async function main() {
       .sort({ slug: 1 })
       .lean(),
     ProductModel.find({})
-      .select('name slug images')
+      .select('_id name slug images')
       .sort({ slug: 1 })
       .lean(),
   ]);
@@ -72,6 +96,47 @@ async function main() {
       imageUrls: toImageList(product.images),
     })),
   ];
+
+  const productItems: ProductImageAuditItem[] = products.map((product) => ({
+    id: String(product._id),
+    key: `product:${String(product._id)}`,
+    type: 'product',
+    name: product.name,
+    slug: product.slug,
+    imageUrls: toImageList(product.images),
+  }));
+  const alternateImageOwners = new Map<
+    string,
+    { imageUrl: string; products: Map<string, { name: string; slug: string }> }
+  >();
+  for (const product of products) {
+    const alternateImage = Array.isArray(product.images) ? product.images[1] : undefined;
+    if (typeof alternateImage !== 'string' || !alternateImage.trim()) continue;
+    const imageUrl = normalizeImageUrl(alternateImage);
+    const identity = imageIdentity(imageUrl);
+    const entry = alternateImageOwners.get(identity) ?? {
+      imageUrl,
+      products: new Map<string, { name: string; slug: string }>(),
+    };
+    entry.products.set(String(product._id), { name: product.name, slug: product.slug });
+    alternateImageOwners.set(identity, entry);
+  }
+  const sharedProductAlternateImages = [...alternateImageOwners.entries()]
+    .filter(([, entry]) => entry.products.size > 1)
+    .map(([identity, entry]) => ({
+      imageFingerprint: imageFingerprint(identity),
+      imageUrl: entry.imageUrl,
+      products: [...entry.products.values()],
+    }));
+  const nonCloudinaryProductImages = productItems.flatMap((product) =>
+    product.imageUrls
+      .filter((imageUrl) => !isCloudinaryImage(imageUrl))
+      .map((imageUrl) => ({
+        name: product.name,
+        slug: product.slug,
+        imageUrl,
+      }))
+  );
 
   const imageItems = new Map<string, Set<string>>();
   for (const item of items) {
@@ -112,9 +177,12 @@ async function main() {
     JSON.stringify(
       {
         scanned: { categories: categories.length, products: products.length },
+        cloudinaryCloudNameConfigured: Boolean(process.env.CLOUDINARY_CLOUD_NAME?.trim()),
         missingImages,
         duplicatedItems,
         duplicateImages,
+        sharedProductAlternateImages,
+        nonCloudinaryProductImages,
       },
       null,
       2

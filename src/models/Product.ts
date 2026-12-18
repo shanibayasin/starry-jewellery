@@ -1,4 +1,5 @@
 import mongoose, { Schema, type Document, type Model } from 'mongoose';
+import { MAX_PRODUCT_IMAGE_COUNT } from '@/lib/productImageRules';
 
 export interface IProduct extends Document {
   name: string;
@@ -10,7 +11,12 @@ export interface IProduct extends Document {
   categoryLabel: string;
   secondaryCategories: string[];
   collectionSlug: string;
+  collectionSlugs: string[];
   subcategory: string;
+  subcategories: string[];
+  jewelleryTypes: string[];
+  bridalStyles: string[];
+  weddingEvents: string[];
   colors: string[];
   occasions: string[];
   cloudinaryPublicIds: string[];
@@ -59,7 +65,12 @@ const ProductSchema = new Schema<IProduct>(
     categoryLabel: { type: String, required: true },
     secondaryCategories: { type: [String], default: [] },
     collectionSlug: { type: String, default: 'everyday-fine-gold' },
+    collectionSlugs: { type: [String], default: [] },
     subcategory: { type: String, default: '', trim: true },
+    subcategories: { type: [String], default: [] },
+    jewelleryTypes: { type: [String], default: [] },
+    bridalStyles: { type: [String], default: [] },
+    weddingEvents: { type: [String], default: [] },
     colors: { type: [String], default: [] },
     occasions: { type: [String], default: [] },
     cloudinaryPublicIds: { type: [String], default: [] },
@@ -83,7 +94,14 @@ const ProductSchema = new Schema<IProduct>(
     },
     price: { type: Number, required: true, min: 0.01 },
     discountPrice: { type: Number, default: null },
-    images: { type: [String], required: true },
+    images: {
+      type: [String],
+      required: true,
+      validate: {
+        validator: (images: string[]) => images.length <= MAX_PRODUCT_IMAGE_COUNT,
+        message: `A product can have up to ${MAX_PRODUCT_IMAGE_COUNT} images.`,
+      },
+    },
     imagePosition: { type: String, default: 'center center' },
     sku: { type: String, required: true, unique: true, trim: true },
     stock: { type: Number, required: true, min: 0, default: 5 },
@@ -107,6 +125,11 @@ const ProductSchema = new Schema<IProduct>(
 );
 
 ProductSchema.index({ name: 'text', description: 'text', categoryLabel: 'text', material: 'text' });
+
+const existingProductModel = mongoose.models.Product as Model<IProduct> | undefined;
+if (existingProductModel && !existingProductModel.schema.path('bridalStyles')) {
+  mongoose.deleteModel('Product');
+}
 
 export const ProductModel: Model<IProduct> =
   mongoose.models.Product || mongoose.model<IProduct>('Product', ProductSchema);

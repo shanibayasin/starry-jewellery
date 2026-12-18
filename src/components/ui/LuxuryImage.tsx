@@ -24,6 +24,10 @@ export function LuxuryImage({
   const imageRef = useRef<HTMLImageElement>(null);
 
   useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  useEffect(() => {
     const image = imageRef.current;
     if (!failed && onImageError && image?.complete && image.naturalWidth === 0) {
       setFailed(true);

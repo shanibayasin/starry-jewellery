@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { slugify } from '@/lib/validators';
+import { getApiErrorMessage } from '@/lib/apiErrorMessage';
 import { dispatchCategorySync } from '@/lib/categorySync';
 import {
   isStorefrontJewelryProduct,
@@ -70,9 +71,20 @@ interface AdminReviewListResponse {
 }
 
 async function readApiResponse<T>(response: Response, fallback: string): Promise<T> {
-  const data = (await response.json()) as T & { error?: string };
+  let data: (T & { error?: string; fieldErrors?: Record<string, unknown> }) | undefined;
+  try {
+    data = (await response.json()) as T & {
+      error?: string;
+      fieldErrors?: Record<string, unknown>;
+    };
+  } catch {
+    if (!response.ok) {
+      throw new Error(`${fallback} (HTTP ${response.status}).`);
+    }
+    throw new Error('The server returned an invalid response.');
+  }
   if (!response.ok) {
-    throw new Error(data.error || fallback);
+    throw new Error(getApiErrorMessage(data, `${fallback} (HTTP ${response.status}).`));
   }
   return data;
 }
@@ -139,6 +151,10 @@ function toAdminProduct(product: StoreProduct): AdminProduct {
     category: product.categoryLabel || product.category,
     categorySlug: product.category,
     collectionSlug: product.collection,
+    collectionSlugs: product.collectionSlugs ?? [product.collection],
+    subcategories: product.subcategories ?? (product.subcategory ? [product.subcategory] : []),
+    jewelleryTypes: product.jewelleryTypes ?? [product.category],
+    weddingEvents: product.weddingEvents ?? [],
     gender: product.gender,
     subcategory: product.subcategory ?? '',
     description: product.description,
@@ -296,7 +312,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setCategoriesError(null);
     let categoryData: AdminCategoryListResponse;
     try {
-      const categoryResponse = await fetch('/api/categories?includeInactive=true', {
+      const categoryResponse = await fetch('/api/categories?includeInactive=true&scope=general', {
         cache: 'no-store',
         credentials: 'same-origin',
       });
@@ -319,7 +335,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       throw error;
     }
 
-    const collectionResponse = await fetch('/api/collections?includeInactive=true', {
+    const collectionResponse = await fetch('/api/collections?includeInactive=true&kind=general', {
       cache: 'no-store',
       credentials: 'same-origin',
     });
@@ -336,6 +352,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         displayOrder: number;
         isActive: boolean;
         featuredOnHome: boolean;
+        isBridalCollection: boolean;
         isWeddingOccasion: boolean;
       }>;
       source: 'mongodb' | 'static';
@@ -345,7 +362,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     }
 
     const firstPageResponse = await fetch(
-      '/api/products?includeInactive=true&limit=100&page=1',
+      '/api/products?includeInactive=true&scope=general&limit=100&page=1',
       { cache: 'no-store', credentials: 'same-origin' }
     );
     const firstPage = await readApiResponse<AdminProductListResponse>(
@@ -359,7 +376,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     const mongoProducts = [...firstPage.products];
     for (let page = 2; page <= firstPage.totalPages; page++) {
       const response = await fetch(
-        `/api/products?includeInactive=true&limit=100&page=${page}`,
+        `/api/products?includeInactive=true&scope=general&limit=100&page=${page}`,
         { cache: 'no-store', credentials: 'same-origin' }
       );
       const result = await readApiResponse<AdminProductListResponse>(
@@ -608,6 +625,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         shortDescription: input.description.slice(0, 150),
         category: categorySlug,
         collectionSlug: input.collectionSlug,
+        collectionSlugs: input.collectionSlugs,
         gender: input.gender || 'Women',
         productType,
         price: input.price,
@@ -620,6 +638,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         purityOptions: input.colors,
         sizeOptions: input.sizes,
         subcategory: input.subcategory,
+        subcategories: input.subcategories,
+        jewelleryTypes: input.jewelleryTypes,
+        weddingEvents: input.weddingEvents,
         colors: input.colors,
         occasions: input.tags,
         cloudinaryPublicIds: [],
@@ -667,6 +688,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...(typeof updates.collectionSlug === 'string'
           ? { collectionSlug: updates.collectionSlug }
           : {}),
+        ...(Array.isArray(updates.collectionSlugs)
+          ? { collectionSlugs: updates.collectionSlugs }
+          : {}),
         ...(typeof updates.price === 'number' ? { price: updates.price } : {}),
         ...(updates.salePrice !== undefined ? { discountPrice: updates.salePrice } : {}),
         ...(Array.isArray(updates.images) ? { images: updates.images } : {}),
@@ -674,6 +698,11 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...(typeof updates.stock === 'number' ? { stock: updates.stock } : {}),
         ...(typeof updates.material === 'string' ? { material: updates.material } : {}),
         ...(typeof updates.subcategory === 'string' ? { subcategory: updates.subcategory } : {}),
+        ...(Array.isArray(updates.subcategories) ? { subcategories: updates.subcategories } : {}),
+        ...(Array.isArray(updates.jewelleryTypes)
+          ? { jewelleryTypes: updates.jewelleryTypes }
+          : {}),
+        ...(Array.isArray(updates.weddingEvents) ? { weddingEvents: updates.weddingEvents } : {}),
         ...(Array.isArray(updates.sizes) ? { sizeOptions: updates.sizes } : {}),
         ...(Array.isArray(updates.colors) ? { colors: updates.colors, purityOptions: updates.colors } : {}),
         ...(Array.isArray(updates.tags)

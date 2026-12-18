@@ -4,10 +4,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Eye, Heart, Plus, ShoppingBag } from 'lucide-react';
 import type { Product } from '@/types/store';
-import { formatPkr, getDiscountPercent } from '@/data/catalog';
+import { formatPkr, getDiscountPercent, IMAGES } from '@/data/catalog';
 import { useStore } from '@/context/StoreContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import { isActiveNewArrival } from '@/lib/newArrivals';
+import { getCloudinaryImageUrl } from '@/lib/cloudinaryImage';
+import { getUniqueProductImageSources } from '@/lib/productImageDisplay';
 
 interface ProductCardProps {
   product: Product;
@@ -37,7 +39,11 @@ export function ProductCard({
   const isDiscoverPresentation = presentation === 'discover';
   const isEditorialSalePresentation = presentation === 'editorialSale';
   const hasActiveNewArrivalBadge = isActiveNewArrival(product);
-  const cardImages = [...new Set([product.image, ...product.gallery, ...product.images])];
+  const cardImages = getUniqueProductImageSources(
+    [product.image, ...product.gallery, ...product.images],
+    product.image,
+    [IMAGES.starryGiftBox]
+  ).map((image) => getCloudinaryImageUrl(image, 'w_600,f_auto,q_auto'));
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const secondaryImage = isEditorialSalePresentation
     ? undefined

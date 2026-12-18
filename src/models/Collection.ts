@@ -11,6 +11,7 @@ export interface ICollection extends Document {
   displayOrder: number;
   isActive: boolean;
   featuredOnHome: boolean;
+  isBridalCollection: boolean;
   isWeddingOccasion: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -28,6 +29,7 @@ const CollectionSchema = new Schema<ICollection>(
     displayOrder: { type: Number, default: 100 },
     isActive: { type: Boolean, default: true, index: true },
     featuredOnHome: { type: Boolean, default: true },
+    isBridalCollection: { type: Boolean, default: false, index: true },
     isWeddingOccasion: { type: Boolean, default: false, index: true },
   },
   { timestamps: true }
@@ -37,6 +39,7 @@ const existingCollectionModel = mongoose.models.Collection as Model<ICollection>
 if (
   existingCollectionModel &&
   (!existingCollectionModel.schema.path('cloudinaryPublicId') ||
+    !existingCollectionModel.schema.path('isBridalCollection') ||
     !existingCollectionModel.schema.path('isWeddingOccasion'))
 ) {
   mongoose.deleteModel('Collection');

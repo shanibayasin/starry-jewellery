@@ -3,7 +3,7 @@ export const DEFAULT_FOOTER_LINKS = [
   { groupLabel: 'Shop jewellery', label: 'Best sellers', href: '/shop?sort=popular' },
   { groupLabel: 'Shop jewellery', label: 'Necklace sets', href: '/category/jewelry-sets' },
   { groupLabel: 'Shop jewellery', label: 'Earrings', href: '/category/earrings' },
-  { groupLabel: 'Shop jewellery', label: 'Bridal jewellery', href: '/collections/bridal-atelier' },
+  { groupLabel: 'Shop jewellery', label: 'Bridal jewellery', href: '/collections/bridal' },
   { groupLabel: 'Shop jewellery', label: 'Shop all', href: '/shop' },
   { groupLabel: 'Customer care', label: 'Help Center', href: '/help' },
   { groupLabel: 'Customer care', label: 'How to order', href: '/how-to-order' },

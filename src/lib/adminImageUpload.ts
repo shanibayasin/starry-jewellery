@@ -12,7 +12,7 @@ export interface AdminImageUploadResult {
   publicId: string;
 }
 
-export async function deleteAdminCategoryImage(publicId: string): Promise<void> {
+export async function deleteAdminImage(publicId: string): Promise<void> {
   const response = await fetch('/api/upload', {
     method: 'DELETE',
     credentials: 'same-origin',
@@ -24,6 +24,8 @@ export async function deleteAdminCategoryImage(publicId: string): Promise<void> 
     throw new Error(result.error || 'Could not delete the unused category image.');
   }
 }
+
+export const deleteAdminCategoryImage = deleteAdminImage;
 
 export function uploadAdminImage(
   file: File,

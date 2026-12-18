@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Heart, Minus, Plus, ShoppingBag, Star, X } from 
 import { useStore } from '@/context/StoreContext';
 import { formatPkr, getDiscountPercent } from '@/data/catalog';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
+import { getCloudinaryImageUrl } from '@/lib/cloudinaryImage';
 
 export function QuickViewModal() {
   const {
@@ -38,7 +39,7 @@ export function QuickViewModal() {
     ...new Set(
       [quickViewProduct.image, ...quickViewProduct.gallery, ...quickViewProduct.images].filter(
         Boolean
-      )
+      ).map((image) => getCloudinaryImageUrl(image, 'w_1200,f_auto,q_auto'))
     ),
   ];
   const selectedImage = productImages[selectedImageIndex] ?? quickViewProduct.image;

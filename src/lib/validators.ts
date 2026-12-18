@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CATEGORY_AUDIENCES } from '@/types/category';
+import { MAX_PRODUCT_IMAGE_COUNT } from '@/lib/productImageRules';
 
 export function slugify(input: string): string {
   return input
@@ -24,21 +25,67 @@ export function isSafeImageUrl(url: string): boolean {
   }
 }
 
-export function isCategoryCloudinaryImageUrl(value: string): boolean {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim().toLowerCase();
-  if (!cloudName) return false;
+export function isStoreCloudinaryImageUrl(value: string): boolean {
+  const allowedCloudNames = [
+    process.env.CLOUDINARY_CLOUD_NAME,
+    ...(process.env.CLOUDINARY_ALLOWED_CLOUD_NAMES ?? '').split(','),
+  ]
+    .map((cloudName) => cloudName?.trim().toLowerCase())
+    .filter((cloudName): cloudName is string => Boolean(cloudName));
+  return allowedCloudNames.some((cloudName) =>
+    isCloudinaryImageUrlForCloud(value, cloudName)
+  );
+}
 
+export function isPrimaryCloudinaryImageUrl(value: string): boolean {
+  const primaryCloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim().toLowerCase();
+  return primaryCloudName
+    ? isCloudinaryImageUrlForCloud(value, primaryCloudName)
+    : false;
+}
+
+function isCloudinaryImageUrlForCloud(value: string, cloudName: string): boolean {
   try {
     const url = new URL(value.trim());
-    const pathPrefix = `/${cloudName}/image/upload/`;
+    const segments = url.pathname.split('/').filter(Boolean);
     return (
       url.protocol === 'https:' &&
       url.hostname === 'res.cloudinary.com' &&
       !url.username &&
       !url.password &&
       !url.port &&
-      url.pathname.toLowerCase().startsWith(pathPrefix) &&
-      url.pathname.length > pathPrefix.length
+      segments[0]?.toLowerCase() === cloudName &&
+      segments[1]?.toLowerCase() === 'image' &&
+      segments[2]?.toLowerCase() === 'upload' &&
+      segments.length > 3
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function isCategoryCloudinaryImageUrl(value: string): boolean {
+  return isStoreCloudinaryImageUrl(value);
+}
+
+export function isProductImageUrl(value: string): boolean {
+  const trimmed = value.trim();
+  return trimmed.startsWith('/images/') || isStoreCloudinaryImageUrl(trimmed);
+}
+
+export function isProductImageCandidateUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed.startsWith('/images/')) return true;
+
+  try {
+    const url = new URL(trimmed);
+    return (
+      url.protocol === 'https:' &&
+      url.hostname === 'res.cloudinary.com' &&
+      !url.username &&
+      !url.password &&
+      !url.port &&
+      /\/image\/upload\//i.test(url.pathname)
     );
   } catch {
     return false;
@@ -49,7 +96,10 @@ const safeImageSchema = z
   .string()
   .trim()
   .min(1)
-  .refine(isSafeImageUrl, 'Image URL must be an https://, http://, or /images/ path');
+  .refine(
+    isProductImageUrl,
+    'Product images must use this store’s Cloudinary account or a /images/ path.'
+  );
 
 export const registerSchema = z.object({
   name: z.string().trim().min(2, 'Full name must be at least 2 characters').max(80),
@@ -97,7 +147,10 @@ export const productInputSchema = z.object({
     .nonnegative()
     .optional()
     .nullable(),
-  images: z.array(safeImageSchema).min(1, 'At least one product image URL is required'),
+  images: z
+    .array(safeImageSchema)
+    .min(1, 'At least one product image URL is required')
+    .max(MAX_PRODUCT_IMAGE_COUNT, `A product can have up to ${MAX_PRODUCT_IMAGE_COUNT} images.`),
   sku: z.string().trim().min(2, 'SKU is required').max(60),
   stock: z.coerce.number().int().min(0, 'Stock cannot be negative'),
   material: z.string().trim().min(2, 'Material is required').max(100),
@@ -106,9 +159,14 @@ export const productInputSchema = z.object({
   sizeOptions: z.array(z.string().trim().min(1)).optional(),
   craftsmanshipNotes: z.array(z.string().trim().min(1)).optional(),
   subcategory: z.string().trim().max(100).optional().default(''),
+  subcategories: z.array(z.string().trim().min(1).max(100)).max(50).optional().default([]),
+  jewelleryTypes: z.array(z.string().trim().min(1).max(100)).max(50).optional().default([]),
+  bridalStyles: z.array(z.string().trim().min(1).max(100)).max(30).optional().default([]),
+  weddingEvents: z.array(z.string().trim().min(1).max(160)).max(30).optional().default([]),
   colors: z.array(z.string().trim().min(1)).optional().default([]),
   occasions: z.array(z.string().trim().min(1)).optional().default([]),
   collectionSlug: z.string().trim().max(160).optional(),
+  collectionSlugs: z.array(z.string().trim().min(1).max(160)).max(30).optional().default([]),
   cloudinaryPublicIds: z.array(z.string().trim().min(1)).optional().default([]),
   showOnHomepage: z.boolean().optional().default(true),
   isBestSeller: z.boolean().optional().default(false),
@@ -120,7 +178,14 @@ export const productInputSchema = z.object({
   tag: z.string().trim().max(60).optional(),
 });
 
-export const productUpdateSchema = productInputSchema.partial();
+const productUpdateImagesSchema = z
+  .array(z.string().trim().min(1, 'Product image URL is required.'))
+  .min(1, 'At least one product image URL is required')
+  .max(MAX_PRODUCT_IMAGE_COUNT, `A product can have up to ${MAX_PRODUCT_IMAGE_COUNT} images.`);
+
+export const productUpdateSchema = productInputSchema.partial().extend({
+  images: productUpdateImagesSchema.optional(),
+});
 export const productFeaturedUpdateSchema = z
   .object({ isFeatured: z.boolean() })
   .strict();
@@ -132,6 +197,8 @@ const categoryFields = {
   audience: z.enum(CATEGORY_AUDIENCES).optional().default('Women'),
   image: z.string().trim().optional(),
   imagePosition: z.string().trim().max(40).optional(),
+  isBridalCategory: z.boolean().optional().default(false),
+  isJewelleryStyle: z.boolean().optional().default(false),
   parentId: z.string().trim().nullable().optional(),
   sortOrder: z.coerce.number().int().min(1).max(999999).optional(),
   showOnHomepage: z.boolean().optional().default(false),
@@ -146,7 +213,7 @@ export const categoryInputSchema = z
   .object({ ...categoryFields, image: categoryFields.image.default('') })
   .strict()
   .superRefine((category, context) => {
-    if (category.isActive && !category.image.trim()) {
+    if (category.isActive && category.isJewelleryStyle !== true && !category.image.trim()) {
       context.addIssue({
         code: 'custom',
         message: 'An image is required before activating a category.',
@@ -177,7 +244,12 @@ export const categoryUpdateSchema = z
         path: ['image'],
       });
     }
-    if (category.isActive === true && category.image !== undefined && !category.image) {
+    if (
+      category.isActive === true &&
+      category.isJewelleryStyle !== true &&
+      category.image !== undefined &&
+      !category.image
+    ) {
       context.addIssue({
         code: 'custom',
         message: 'An image is required before activating a category.',

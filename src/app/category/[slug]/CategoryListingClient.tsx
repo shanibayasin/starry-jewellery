@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { formatPkr, getDiscountPercent } from '@/data/catalog';
@@ -31,16 +31,57 @@ export default function CategoryListingClient({
     publishedProducts,
   } = useStorefrontCms();
   const categories = activeStoreCategories;
-  const loading = !hydrated || catalogLoading;
 
   const [sortBy, setSortBy] = useState<SortKey>('best-selling');
   const [selectedType, setSelectedType] = useState<'all' | ProductType>('all');
   const [inStockOnly, setInStockOnly] = useState(false);
   const [discountedOnly, setDiscountedOnly] = useState(false);
+  const [bridalProducts, setBridalProducts] = useState<import('@/types/store').Product[]>([]);
+  const [bridalCatalogLoading, setBridalCatalogLoading] = useState(
+    initialCategory.isBridalCategory === true
+  );
+  const [bridalCatalogError, setBridalCatalogError] = useState('');
 
-  const category = categoryDataLoaded
+  const category = initialCategory.isBridalCategory
+    ? initialCategory
+    : categoryDataLoaded
     ? categories.find((candidate) => candidate.slug === normalizedSlug || candidate.slug === slug)
     : initialCategory;
+  const isBridalCategory = category?.isBridalCategory === true;
+  useEffect(() => {
+    if (!isBridalCategory) return;
+    let active = true;
+    setBridalCatalogLoading(true);
+    fetch(
+      `/api/products?scope=bridal&category=${encodeURIComponent(initialCategory.slug)}&limit=100`,
+      { cache: 'no-store' }
+    )
+      .then(async (response) => {
+        const result = (await response.json()) as { products?: import('@/types/store').Product[]; error?: string };
+        if (!response.ok) throw new Error(result.error || `Bridal category request failed with HTTP ${response.status}.`);
+        return result.products ?? [];
+      })
+      .then((products) => {
+        if (active) {
+          setBridalProducts(products);
+          setBridalCatalogError('');
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setBridalProducts([]);
+          setBridalCatalogError(error instanceof Error ? error.message : 'Bridal products could not be loaded.');
+        }
+      })
+      .finally(() => {
+        if (active) setBridalCatalogLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [initialCategory.slug, isBridalCategory]);
+
+  const loading = isBridalCategory ? bridalCatalogLoading : !hydrated || catalogLoading;
   const requestedGender = searchParams.get('gender')?.toLowerCase();
   const selectedGender =
     requestedGender === 'men' || requestedGender === 'women'
@@ -78,15 +119,17 @@ export default function CategoryListingClient({
   }, [categories, category]);
 
   const categoryProducts = useMemo(() => {
-    const matchesCategory = publishedProducts.filter(
+    const sourceProducts = isBridalCategory ? bridalProducts : publishedProducts;
+    const matchesCategory = sourceProducts.filter(
       (product) =>
         categorySlugs.has(product.category) ||
+        product.jewelleryTypes?.some((type) => categorySlugs.has(type)) ||
         product.secondaryCategories?.some((categorySlug) => categorySlugs.has(categorySlug))
     );
     return matchesCategory.filter((product) =>
       matchesStorefrontGenderFilter(product.gender, selectedGender)
     );
-  }, [publishedProducts, categorySlugs, selectedGender]);
+  }, [publishedProducts, bridalProducts, isBridalCategory, categorySlugs, selectedGender]);
 
   const products = useMemo(() => {
     const filtered = categoryProducts.filter((p) => {
@@ -229,12 +272,12 @@ export default function CategoryListingClient({
       </div>
 
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
-        {catalogError && (
+        {(isBridalCategory ? bridalCatalogError : catalogError) && (
           <p
             role="alert"
             className="mb-6 rounded-xl border border-[#B94A3E]/35 bg-[#B94A3E]/10 px-4 py-3 text-sm text-[#8C2E24]"
           >
-            The live product catalog could not be loaded: {catalogError}
+            The live product catalog could not be loaded: {isBridalCategory ? bridalCatalogError : catalogError}
           </p>
         )}
 

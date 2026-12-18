@@ -15,6 +15,10 @@ export interface AdminProduct {
   category: string;
   categorySlug?: string;
   collectionSlug?: string;
+  collectionSlugs?: string[];
+  subcategories?: string[];
+  jewelleryTypes?: string[];
+  weddingEvents?: string[];
   gender?: string;
   subcategory: string;
   description: string;
@@ -56,6 +60,7 @@ export interface AdminCategory {
   menuOrder?: number;
   seoTitle?: string;
   seoDescription?: string;
+  isBridalCategory?: boolean;
   isActive: boolean;
   productCount: number;
   activeProductCount?: number;
@@ -75,6 +80,7 @@ export interface AdminCollection {
   displayOrder: number;
   isActive: boolean;
   featuredOnHome: boolean;
+  isBridalCollection?: boolean;
   isWeddingOccasion?: boolean;
 }
 

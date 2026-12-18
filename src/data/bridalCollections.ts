@@ -1,0 +1,66 @@
+export const DEFAULT_BRIDAL_COLLECTIONS = [
+  {
+    name: 'Nikkah Collection',
+    slug: 'nikkah-collection',
+    subtitle: 'A graceful edit for your Nikkah',
+    description: 'Delicate bridal jewellery for a meaningful Nikkah celebration.',
+    image: '/images/hero/bridal-hd.jpg',
+    isWeddingOccasion: true,
+  },
+  {
+    name: 'Barat Collection',
+    slug: 'baraat-collection',
+    subtitle: 'A statement for the main celebration',
+    description: 'Ornate heirloom-inspired designs for the Barat ceremony.',
+    image: '/images/starry_hero_bridal_1796748249334.jpg',
+    isWeddingOccasion: true,
+  },
+  {
+    name: 'Walima Collection',
+    slug: 'walima-collection',
+    subtitle: 'Polished elegance for the reception',
+    description: 'Refined jewellery selections for a beautiful Walima look.',
+    image: '/images/hero_bridal_gold_set_1796227151793.jpg',
+    isWeddingOccasion: true,
+  },
+  {
+    name: 'Mehndi Collection',
+    slug: 'mehndi-collection',
+    subtitle: 'Colourful pieces for joyful festivities',
+    description: 'Festive jewellery chosen for vibrant Mehndi celebrations.',
+    image: '/images/gold_bangles_stack_1796227152887.jpg',
+    isWeddingOccasion: true,
+  },
+  {
+    name: 'Engagement Collection',
+    slug: 'engagement-collection',
+    subtitle: 'Keepsake designs for your first celebration',
+    description: 'Meaningful jewellery for engagement ceremonies and celebrations.',
+    image: '/images/diamond_gold_ring_1796227152462.jpg',
+    isWeddingOccasion: true,
+  },
+  {
+    name: 'Reception Collection',
+    slug: 'reception-collection',
+    subtitle: 'Modern finishing touches',
+    description: 'Versatile statement jewellery for wedding receptions.',
+    image: '/images/gold_jhumka_earrings_1796227151935.jpg',
+    isWeddingOccasion: true,
+  },
+  {
+    name: 'Complete Bridal Sets',
+    slug: 'complete-bridal-sets',
+    subtitle: 'Coordinated pieces for the complete look',
+    description: 'Complete bridal jewellery sets curated for your wedding wardrobe.',
+    image: '/images/hero/occasion-edit-bride.png',
+    isWeddingOccasion: false,
+  },
+] as const;
+
+export const BRIDAL_ROOT_COLLECTION = {
+  name: 'Bridal Jewellery',
+  slug: 'bridal-atelier',
+  subtitle: 'A considered edit for every wedding celebration',
+  description: 'Explore bridal jewellery collections for every moment of your celebration.',
+  image: '/images/hero/bridal-hd.jpg',
+} as const;
