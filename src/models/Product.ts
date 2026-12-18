@@ -41,6 +41,7 @@ export interface IProduct extends Document {
   isFeatured: boolean;
   isBestSeller: boolean;
   isNewArrival: boolean;
+  newArrivalUntil: Date | null;
   isActive: boolean;
   tag?: string;
   createdAt: Date;
@@ -80,7 +81,7 @@ const ProductSchema = new Schema<IProduct>(
       ],
       default: '22K Gold',
     },
-    price: { type: Number, required: true, min: 0 },
+    price: { type: Number, required: true, min: 0.01 },
     discountPrice: { type: Number, default: null },
     images: { type: [String], required: true },
     imagePosition: { type: String, default: 'center center' },
@@ -98,6 +99,7 @@ const ProductSchema = new Schema<IProduct>(
     isFeatured: { type: Boolean, default: false, index: true },
     isBestSeller: { type: Boolean, default: false, index: true },
     isNewArrival: { type: Boolean, default: false, index: true },
+    newArrivalUntil: { type: Date, default: null },
     isActive: { type: Boolean, default: true, index: true },
     tag: { type: String, default: '' },
   },

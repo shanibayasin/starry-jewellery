@@ -17,6 +17,7 @@ import { getDiscountPercent } from '@/data/catalog';
 
 interface HomeClientProps {
   products: Product[];
+  initialNewArrivals: Product[];
   categories: CategoryInfo[];
   categorySource: 'mongodb' | 'static';
   initialHeroSlides: HeroSlide[];
@@ -26,6 +27,7 @@ interface HomeClientProps {
 
 export function HomeClient({
   products,
+  initialNewArrivals,
   categories,
   categorySource,
   initialHeroSlides,
@@ -35,14 +37,14 @@ export function HomeClient({
   const {
     hydrated,
     publishedProducts,
+    newArrivalProducts,
     mongoStoreCategories,
     homepageConfig,
   } = useStorefrontCms();
 
   const sourceProducts = useMemo(() => {
-    if (!hydrated || publishedProducts.length === 0) return products;
-    const filtered = publishedProducts.filter((product) => product.showOnHomepage !== false);
-    return filtered.length > 0 ? filtered : publishedProducts;
+    if (!hydrated) return products.filter((product) => product.showOnHomepage !== false);
+    return publishedProducts.filter((product) => product.showOnHomepage !== false);
   }, [hydrated, publishedProducts, products]);
 
   const sourceCategories = hydrated
@@ -52,8 +54,11 @@ export function HomeClient({
       : [];
 
   const newArrivals = useMemo(
-    () => sourceProducts.filter((product) => product.isNewArrival).slice(0, 4),
-    [sourceProducts]
+    () =>
+      (hydrated ? newArrivalProducts : initialNewArrivals)
+        .filter((product) => product.showOnHomepage !== false)
+        .slice(0, 4),
+    [hydrated, initialNewArrivals, newArrivalProducts]
   );
 
   const bestSellers = useMemo(() => {
@@ -96,6 +101,7 @@ export function HomeClient({
 
       case 'newArrivals':
         if (hydrated && !homepageConfig.showNewArrivals) return null;
+        if (newArrivals.length === 0) return null;
         return (
           <ProductGridSection
             key="newArrivals"

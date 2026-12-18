@@ -3,6 +3,7 @@ import { handleApiError } from '@/lib/apiResponse';
 import { requireAdmin, verifySameOriginRequest } from '@/lib/auth';
 import {
   CloudinaryApiError,
+  deleteCloudinaryImage,
   isCloudinaryConfigured,
   uploadImageBufferToCloudinary,
 } from '@/lib/cloudinary';
@@ -57,9 +58,13 @@ export async function POST(request: NextRequest) {
 
     let folder = 'starry-jewellery';
     if (typeof requestedFolder === 'string' && requestedFolder.trim()) {
-      if (!/^starry-jewellery\/wedding\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedFolder)) {
+      if (
+        !/^starry-jewellery\/(?:wedding\/[a-z0-9]+(?:-[a-z0-9]+)*|categories)$/.test(
+          requestedFolder
+        )
+      ) {
         return NextResponse.json(
-          { error: 'Wedding images must use an occasion folder under starry-jewellery/wedding.' },
+          { error: 'Images must use an approved folder under starry-jewellery.' },
           { status: 400 }
         );
       }
@@ -79,5 +84,35 @@ export async function POST(request: NextRequest) {
       );
     }
     return handleApiError(err, 'Failed to upload image.');
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    if (!verifySameOriginRequest(request)) {
+      return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
+    }
+    const auth = await requireAdmin(request);
+    if ('response' in auth) return auth.response;
+
+    const body = (await request.json()) as { publicId?: unknown };
+    if (
+      typeof body.publicId !== 'string' ||
+      !/^starry-jewellery\/categories\/[A-Za-z0-9_-]+$/.test(body.publicId)
+    ) {
+      return NextResponse.json({ error: 'Invalid category image identifier.' }, { status: 400 });
+    }
+    if (!isCloudinaryConfigured()) {
+      return NextResponse.json({ error: 'Cloudinary is not configured.' }, { status: 503 });
+    }
+    if (!(await deleteCloudinaryImage(body.publicId))) {
+      return NextResponse.json({ error: 'Could not delete the category image.' }, { status: 502 });
+    }
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    if (error instanceof CloudinaryApiError) {
+      return NextResponse.json({ error: `Cloudinary delete failed: ${error.message}` }, { status: 502 });
+    }
+    return handleApiError(error, 'Failed to delete the category image.');
   }
 }

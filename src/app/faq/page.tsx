@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { createPageMetadata } from '@/lib/seo';
 import { FaqPageClient } from '@/components/faq/FaqPageClient';
-import { getPublicFaqContent } from '@/services/faqService';
+import { DEFAULT_FAQ_CONTENT } from '@/data/defaultFaq';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +15,5 @@ export function generateMetadata(): Metadata {
 }
 
 export default async function FAQPage() {
-  const { faq, warning } = await getPublicFaqContent();
-  return <FaqPageClient initialContent={faq} dataWarning={warning} />;
+  return <FaqPageClient initialContent={DEFAULT_FAQ_CONTENT} />;
 }

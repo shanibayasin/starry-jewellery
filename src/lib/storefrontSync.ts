@@ -133,11 +133,19 @@ export function loadCmsSnapshot(): StorefrontCmsSnapshot {
           : defaults.products,
       categories:
         Array.isArray(parsed.categories) && parsed.categories.length > 0
-          ? parsed.categories.map((c, idx) => ({
-              ...c,
-              displayOrder: typeof c.displayOrder === 'number' ? c.displayOrder : idx + 1,
-              isActive: typeof c.isActive === 'boolean' ? c.isActive : true,
-            }))
+          ? parsed.categories.map((c, idx) => {
+              const category = { ...c } as AdminCategory;
+              const legacyOrder = category.displayOrder;
+              category.sortOrder =
+                typeof category.sortOrder === 'number'
+                  ? category.sortOrder
+                  : typeof legacyOrder === 'number'
+                    ? legacyOrder
+                    : idx + 1;
+              delete category.displayOrder;
+              category.isActive = typeof category.isActive === 'boolean' ? category.isActive : true;
+              return category;
+            })
           : defaults.categories,
       collections:
         Array.isArray(parsed.collections) && parsed.collections.length > 0
@@ -269,11 +277,16 @@ export function adminCategoryToCategoryInfo(
           name: cat.parentCategory,
         }
       : undefined,
+    parentId: cat.parentId ?? null,
     parentCategorySlug: cat.parentCategory ? slugifyValue(cat.parentCategory) : null,
+    subcategories: cat.subcategories,
     image: cat.image,
     showInMenu: true,
     isActive: cat.isActive,
     productCount: publishedMatching.length > 0 ? publishedMatching.length : cat.productCount,
+    activeProductCount: cat.activeProductCount ?? cat.productCount,
+    sortOrder: cat.sortOrder,
+    updatedAt: cat.updatedAt,
   };
 }
 

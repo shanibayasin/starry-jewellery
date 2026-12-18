@@ -1,13 +1,14 @@
 import mongoose from 'mongoose';
 import { connectDB, isMongoConfigured } from '@/lib/db';
 import { normalizeJewellerySpelling, normalizeStarryBrand } from '@/lib/brand';
-import { extractCloudinaryPublicId } from '@/lib/cloudinaryImage';
-import { slugify } from '@/lib/validators';
+import { extractCloudinaryPublicId, getCloudinaryImageUrl } from '@/lib/cloudinaryImage';
+import { escapeRegex, isCategoryCloudinaryImageUrl, slugify } from '@/lib/validators';
 import { normalizeCategoryOrder } from '@/lib/categoryOrder';
+import { wouldCreateCategoryCycle } from '@/lib/categoryTree';
 import { CategoryModel, type ICategory } from '@/models/Category';
-import { OrderModel } from '@/models/Order';
 import { ProductModel } from '@/models/Product';
-import { ReviewModel } from '@/models/Review';
+import { deleteCloudinaryImage } from '@/lib/cloudinary';
+import { MAX_CATEGORY_CHILDREN } from '@/types/category';
 import type { CategoryInfo } from '@/types/store';
 
 type CategoryDocument = ICategory | (Record<string, unknown> & { _id: unknown });
@@ -26,15 +27,16 @@ function getLegacyParentValue(category: CategoryDocument): string {
 export function mapCategoryDoc(
   doc: CategoryDocument,
   productCount = 0,
-  knownCategories: CategoryDocument[] = []
+  knownCategories: CategoryDocument[] = [],
+  activeProductCount = productCount
 ): CategoryInfo {
   const parentId = doc.parentId == null ? null : String(doc.parentId);
-  const parentSlug = (doc.parentCategorySlug as string | null | undefined) ?? null;
+  const legacyParentSlug = (doc.parentCategorySlug as string | null | undefined) ?? null;
   const legacyParentValue = getLegacyParentValue(doc);
   const parentDoc = knownCategories.find(
     (category) =>
       (parentId && String(category._id) === parentId) ||
-      (parentSlug && String(category.slug) === parentSlug) ||
+      (legacyParentSlug && String(category.slug) === legacyParentSlug) ||
       (legacyParentValue &&
         (String(category.slug) === legacyParentValue ||
           slugify(String(category.name)) === slugify(legacyParentValue)))
@@ -50,21 +52,31 @@ export function mapCategoryDoc(
     tagline: normalizeJewellerySpelling(normalizeStarryBrand(tagline)),
     audience: (doc.audience as CategoryInfo['audience']) ?? 'Women',
     parentId,
-    parentCategorySlug: parentSlug,
+    parentCategorySlug: parentDoc ? String(parentDoc.slug) : null,
     parentCategory: parentDoc
       ? {
           slug: String(parentDoc.slug),
           name: normalizeJewellerySpelling(normalizeStarryBrand(String(parentDoc.name))),
         }
       : undefined,
-    image: typeof doc.image === 'string' ? normalizeStarryBrand(doc.image).trim() : '',
+    image: typeof doc.image === 'string'
+      ? getCloudinaryImageUrl(normalizeStarryBrand(doc.image).trim())
+      : '',
     imagePublicId: String(doc.imagePublicId ?? extractCloudinaryPublicId(String(doc.image ?? ''))),
     imagePosition: (doc.imagePosition as string | undefined) ?? 'center center',
-    subcategories: Array.isArray(doc.subcategories)
-      ? doc.subcategories.map((subcategory) =>
-          normalizeJewellerySpelling(normalizeStarryBrand(String(subcategory)))
-        )
-      : [],
+    subcategories: [
+      ...new Map(
+        knownCategories
+          .filter((category) => String(category.parentId ?? '') === String(doc._id))
+          .map((category) => {
+            const name = normalizeJewellerySpelling(
+              normalizeStarryBrand(String(category.name))
+            ).trim();
+            return [name.toLowerCase(), name] as const;
+          })
+          .filter(([key, name]) => Boolean(key) && name.length <= 80)
+      ).values(),
+    ].slice(0, MAX_CATEGORY_CHILDREN),
     sortOrder: Number(doc.sortOrder ?? doc.menuOrder ?? 100),
     showOnHomepage: doc.showOnHomepage === true,
     showInMenu: doc.showInMenu !== false,
@@ -83,6 +95,8 @@ export function mapCategoryDoc(
         );
       }
     ).length,
+    activeProductCount,
+    updatedAt: doc.updatedAt instanceof Date ? doc.updatedAt.toISOString() : new Date(0).toISOString(),
     seoTitle: String(doc.seoTitle ?? ''),
     seoDescription: String(doc.seoDescription ?? ''),
   };
@@ -130,8 +144,64 @@ export async function normalizeCategorySortOrder(
         filter: { _id: category._id },
         update: { $set: { sortOrder } },
       },
-    }))
+    })),
+    { timestamps: false }
   );
+}
+
+async function migrateLegacyCategoryFields(): Promise<void> {
+  type LegacyCategoryDocument = {
+    _id: unknown;
+    name?: string;
+    slug?: string;
+    parentId?: unknown;
+    parentCategory?: unknown;
+    parentCategorySlug?: unknown;
+    displayOrder?: unknown;
+    sortOrder?: number;
+  };
+  const categories = (await CategoryModel.collection.find({}).toArray()) as unknown as
+    LegacyCategoryDocument[];
+  const updates = categories.flatMap((category) => {
+    const raw = category as typeof category & Record<string, unknown>;
+    const update: { $set?: Record<string, unknown>; $unset?: Record<string, ''> } = {};
+    const legacyParent = getLegacyParentValue(raw);
+    if (!category.parentId && legacyParent) {
+      const parent = categories.find(
+        (candidate) =>
+          candidate.slug?.toLowerCase() === legacyParent.toLowerCase() ||
+          candidate.name?.toLowerCase() === legacyParent.toLowerCase() ||
+          slugify(candidate.name ?? '') === slugify(legacyParent)
+      );
+      if (parent) update.$set = { parentId: parent._id };
+    }
+
+    const displayOrder = raw.displayOrder;
+    if (typeof displayOrder === 'number' && !Number.isFinite(category.sortOrder)) {
+      update.$set = { ...update.$set, sortOrder: displayOrder };
+    }
+
+    const unset: Record<string, ''> = {};
+    for (const field of ['parentCategory', 'parentCategorySlug', 'subcategories', 'displayOrder']) {
+      if (field in raw) unset[field] = '';
+    }
+    if (Object.keys(unset).length) update.$unset = unset;
+    return Object.keys(update).length
+      ? [{ updateOne: { filter: { _id: category._id }, update } }]
+      : [];
+  });
+
+  if (updates.length) {
+    await Promise.all(
+      updates.map(async ({ updateOne }) => {
+        if (!mongoose.Types.ObjectId.isValid(String(updateOne.filter._id))) return;
+        await CategoryModel.updateOne(
+          { _id: new mongoose.Types.ObjectId(String(updateOne.filter._id)) },
+          updateOne.update
+        );
+      })
+    );
+  }
 }
 
 export async function listCategories(options?: {
@@ -142,6 +212,7 @@ export async function listCategories(options?: {
   }
 
   await connectDB();
+  await migrateLegacyCategoryFields();
   if (options?.includeInactive) {
     await normalizeCategorySortOrder();
   }
@@ -149,7 +220,11 @@ export async function listCategories(options?: {
     .sort({ sortOrder: 1, createdAt: 1 })
     .lean();
   const productCounts = docs.length
-    ? await CategoryModel.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
+    ? await CategoryModel.aggregate<{
+        _id: mongoose.Types.ObjectId;
+        count: number;
+        activeCount: number;
+      }>([
         { $match: { _id: { $in: docs.map((category) => category._id) } } },
         {
           $lookup: {
@@ -160,7 +235,6 @@ export async function listCategories(options?: {
               categoryName: '$name',
             },
             pipeline: [
-              ...(options?.includeInactive ? [] : [{ $match: { isActive: true } }]),
               {
                 $match: {
                   $expr: {
@@ -192,7 +266,15 @@ export async function listCategories(options?: {
                   },
                 },
               },
-              { $count: 'count' },
+              {
+                $group: {
+                  _id: null,
+                  count: { $sum: 1 },
+                  activeCount: {
+                    $sum: { $cond: [{ $ne: ['$isActive', false] }, 1, 0] },
+                  },
+                },
+              },
             ],
             as: 'productCountResult',
           },
@@ -201,18 +283,41 @@ export async function listCategories(options?: {
           $project: {
             _id: 1,
             count: {
-              $ifNull: [{ $arrayElemAt: ['$productCountResult.count', 0] }, 0],
+              $ifNull: [
+                {
+                  $arrayElemAt: [
+                    options?.includeInactive
+                      ? '$productCountResult.count'
+                      : '$productCountResult.activeCount',
+                    0,
+                  ],
+                },
+                0,
+              ],
+            },
+            activeCount: {
+              $ifNull: [{ $arrayElemAt: ['$productCountResult.activeCount', 0] }, 0],
             },
           },
         },
       ])
     : [];
 
-  const countMap = new Map(productCounts.map((count) => [String(count._id), count.count]));
+  const countMap = new Map(
+    productCounts.map((count) => [
+      String(count._id),
+      { count: count.count, activeCount: count.activeCount },
+    ])
+  );
 
   return {
     categories: docs.map((doc) =>
-      mapCategoryDoc(doc, countMap.get(String(doc._id)) ?? 0, docs)
+      mapCategoryDoc(
+        doc,
+        countMap.get(String(doc._id))?.count ?? 0,
+        docs,
+        countMap.get(String(doc._id))?.activeCount ?? 0
+      )
     ),
     source: 'mongodb',
   };
@@ -223,6 +328,7 @@ export async function getCategoryBySlug(slug: string): Promise<CategoryInfo | nu
   if (!isMongoConfigured()) return null;
 
   await connectDB();
+  await migrateLegacyCategoryFields();
   const docs = await CategoryModel.find({ isActive: true }).lean();
   const doc = docs.find((category) => category.slug === normalized);
   if (!doc) return null;
@@ -260,244 +366,315 @@ export async function getCategoryBySlug(slug: string): Promise<CategoryInfo | nu
   return mapCategoryDoc(doc, count?.count ?? 0, docs);
 }
 
-export async function createCategory(input: {
+export class CategoryConflictError extends Error {
+  readonly status = 409;
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'CategoryConflictError';
+  }
+}
+
+export class CategoryImageCleanupError extends Error {
+  readonly status = 502;
+
+  constructor(message: string) {
+    super(message);
+    this.name = 'CategoryImageCleanupError';
+  }
+}
+
+type CategoryMutationFields = {
   name: string;
   slug?: string;
-  description?: string;
-  tagline?: string;
-  audience?: 'Women' | 'Men' | 'Youth' | 'Curated';
+  description: string;
+  audience?: CategoryInfo['audience'];
   image: string;
   imagePosition?: string;
   parentId?: string | null;
-  parentCategorySlug?: string | null;
   isActive?: boolean;
-  subcategories?: string[];
   sortOrder?: number;
   showOnHomepage?: boolean;
   showInMenu?: boolean;
   menuOrder?: number;
   seoTitle?: string;
   seoDescription?: string;
-}): Promise<CategoryInfo> {
-  await connectDB();
-  const image = input.image.trim();
-  if ((input.isActive ?? true) && !image) {
-    throw new Error('An image is required before activating a category.');
+};
+
+async function assertCategoryUnique(name: string, slug: string, excludeId?: string) {
+  const duplicate = await CategoryModel.findOne({
+    _id: excludeId ? { $ne: excludeId } : { $exists: true },
+    $or: [
+      { name: { $regex: `^${escapeRegex(name)}$`, $options: 'i' } },
+      { slug: { $regex: `^${escapeRegex(slug)}$`, $options: 'i' } },
+    ],
+  })
+    .select('name slug')
+    .lean();
+
+  if (!duplicate) return;
+  if (duplicate.name.toLowerCase() === name.toLowerCase()) {
+    throw new CategoryConflictError('A category with this name already exists.');
   }
-  if ((input.isActive ?? true) && await hasDuplicateActiveCategoryImage(image)) {
-    throw new Error('Active categories must use different images.');
-  }
-  const slug = slugify(input.slug?.trim() || input.name);
-  if (!slug) throw new Error('Category slug must contain letters or numbers.');
-  const existing = await CategoryModel.findOne({ slug }).lean();
-  if (existing) {
-    throw new Error('A category with this slug already exists.');
-  }
-  const parent = input.parentId
-    ? mongoose.Types.ObjectId.isValid(input.parentId)
-      ? await CategoryModel.findById(input.parentId).select('_id slug').lean()
-      : null
-    : input.parentCategorySlug
-      ? await CategoryModel.findOne({ slug: input.parentCategorySlug }).select('_id slug').lean()
-      : null;
-  if ((input.parentId || input.parentCategorySlug) && !parent) {
+  throw new CategoryConflictError('A category with this slug already exists.');
+}
+
+async function assertCategoryParent(
+  parentId: string | null | undefined,
+  categoryId: string,
+  allowSameParent = false
+): Promise<mongoose.Types.ObjectId | null> {
+  if (!parentId) return null;
+  if (!mongoose.Types.ObjectId.isValid(parentId)) {
     throw new Error('Parent category was not found.');
   }
+
+  const parent = await CategoryModel.findById(parentId).select('_id').lean();
+  if (!parent) throw new Error('Parent category was not found.');
+
+  const tree = await CategoryModel.find({})
+    .select('_id parentId')
+    .lean();
+  const nodes = tree.map((category) => ({
+    id: String(category._id),
+    parentId: category.parentId ? String(category.parentId) : null,
+  }));
+  if (wouldCreateCategoryCycle(nodes, categoryId, String(parent._id))) {
+    throw new Error('A category cannot be its own parent or a descendant of itself.');
+  }
+
+  if (!allowSameParent) {
+    const childCount = await CategoryModel.countDocuments({ parentId: parent._id });
+    if (childCount >= MAX_CATEGORY_CHILDREN) {
+      throw new Error(`A category can have at most ${MAX_CATEGORY_CHILDREN} child categories.`);
+    }
+  }
+  return parent._id;
+}
+
+async function deleteUnreferencedCategoryImage(publicId: string, excludeId?: string) {
+  if (!publicId) return;
+  const imagePattern = { $regex: escapeRegex(publicId) };
+  const [categoryReference, productReference] = await Promise.all([
+    CategoryModel.findOne({
+      ...(excludeId ? { _id: { $ne: excludeId } } : {}),
+      $or: [{ imagePublicId: publicId }, { image: imagePattern }],
+    })
+      .select('_id')
+      .lean(),
+    ProductModel.findOne({
+      $or: [
+        { cloudinaryPublicIds: publicId },
+        { images: imagePattern },
+      ],
+    })
+      .select('_id')
+      .lean(),
+  ]);
+  if (categoryReference || productReference) return;
+  if (!(await deleteCloudinaryImage(publicId))) {
+    throw new CategoryImageCleanupError(
+      'Category was saved, but its previous Cloudinary image could not be deleted.'
+    );
+  }
+}
+
+export async function createCategory(input: CategoryMutationFields): Promise<CategoryInfo> {
+  await connectDB();
+  await migrateLegacyCategoryFields();
+
+  const name = input.name.trim();
+  const description = input.description.trim();
+  const image = input.image.trim();
+  const isActive = input.isActive ?? true;
+  const slug = slugify(input.slug ?? name);
+  if (!slug) throw new Error('Category slug must contain letters or numbers.');
+  if (description.length < 20 || description.length > 500) {
+    throw new Error('Category description must be between 20 and 500 characters.');
+  }
+  if (isActive && !image) throw new Error('An image is required before activating a category.');
+  if (image && !isCategoryCloudinaryImageUrl(image)) {
+    throw new Error('Category image must be hosted in this store’s Cloudinary account.');
+  }
+
+  await assertCategoryUnique(name, slug);
+  if (isActive && (await hasDuplicateActiveCategoryImage(image))) {
+    throw new CategoryConflictError('Active categories must use different images.');
+  }
+  const parentId = await assertCategoryParent(input.parentId, '');
 
   await normalizeCategorySortOrder();
   const [highestMenuOrder, categoryCount] = await Promise.all([
     CategoryModel.findOne().sort({ menuOrder: -1 }).select('menuOrder').lean(),
     CategoryModel.countDocuments({}),
   ]);
-  const description = input.description?.trim() || input.tagline?.trim() || '';
   const doc = await CategoryModel.create({
-    name: input.name,
+    name,
     slug,
     description,
-    tagline: input.tagline?.trim() || description,
     audience: input.audience ?? 'Women',
     image,
     imagePublicId: extractCloudinaryPublicId(image),
     imagePosition: input.imagePosition || 'center center',
-    parentId: parent?._id ?? null,
-    parentCategorySlug: parent?.slug ?? null,
-    subcategories: input.subcategories?.length ? input.subcategories : [],
+    parentId,
     sortOrder: categoryCount + 1,
-    showOnHomepage: input.showOnHomepage ?? false,
+    showOnHomepage: isActive && input.showOnHomepage === true,
     showInMenu: input.showInMenu ?? true,
     menuOrder: input.menuOrder ?? Number(highestMenuOrder?.menuOrder ?? 0) + 1,
-    isActive: input.isActive ?? true,
+    isActive,
     seoTitle: input.seoTitle ?? '',
     seoDescription: input.seoDescription ?? '',
   });
 
-  await normalizeCategorySortOrder(
-    String(doc._id),
-    input.sortOrder ?? categoryCount + 1
-  );
+  await normalizeCategorySortOrder();
   const categories = await CategoryModel.find({}).lean();
   const saved = categories.find((category) => String(category._id) === String(doc._id));
-  return mapCategoryDoc(saved ?? doc, 0, categories);
+  return mapCategoryDoc(saved ?? doc, 0, categories, 0);
 }
 
 export async function updateCategory(
   id: string,
-  input: Partial<{
-    name: string;
-    slug: string;
-    description: string;
-    tagline: string;
-    audience: 'Women' | 'Men' | 'Youth' | 'Curated';
-    image: string;
-    imagePosition: string;
-    parentId: string | null;
-    parentCategorySlug: string | null;
-    isActive: boolean;
-    subcategories: string[];
-    sortOrder: number;
-    showOnHomepage: boolean;
-    showInMenu: boolean;
-    menuOrder: number;
-    seoTitle: string;
-    seoDescription: string;
-  }>
+  input: Partial<CategoryMutationFields> & { expectedUpdatedAt: string }
 ): Promise<CategoryInfo | null> {
   await connectDB();
+  await migrateLegacyCategoryFields();
   if (!mongoose.Types.ObjectId.isValid(id)) return null;
-  const previous = await CategoryModel.findById(id)
-    .select('slug image isActive name')
-    .lean();
-  if (!previous) return null;
 
-  const nextImage = input.image ?? previous.image;
-  const nextIsActive = input.isActive ?? previous.isActive;
-  if (nextIsActive && (typeof nextImage !== 'string' || !nextImage.trim())) {
-    throw new Error('An image is required before activating a category.');
+  const previous = await CategoryModel.findById(id).lean();
+  if (!previous) return null;
+  if (
+    !previous.updatedAt ||
+    new Date(input.expectedUpdatedAt).getTime() !== new Date(previous.updatedAt).getTime()
+  ) {
+    throw new CategoryConflictError('This category was changed by someone else. Reload and try again.');
+  }
+
+  const name = (input.name ?? previous.name).trim();
+  const slug = slugify(input.slug ?? input.name ?? previous.slug);
+  const description = (input.description ?? previous.description).trim();
+  const image = (input.image ?? previous.image).trim();
+  const isActive = input.isActive ?? previous.isActive;
+  const parentId = input.parentId !== undefined
+    ? await assertCategoryParent(input.parentId, id, true)
+    : previous.parentId ?? null;
+
+  if (!slug) throw new Error('Category slug must contain letters or numbers.');
+  if (name.length < 2 || name.length > 80) throw new Error('Category name must be between 2 and 80 characters.');
+  if (description.length < 20 || description.length > 500) {
+    throw new Error('Category description must be between 20 and 500 characters.');
+  }
+  if (isActive && !image) throw new Error('An image is required before activating a category.');
+  if (image && !isCategoryCloudinaryImageUrl(image)) {
+    throw new Error('Category image must be hosted in this store’s Cloudinary account.');
+  }
+
+  await assertCategoryUnique(name, slug, id);
+  if (isActive && await hasDuplicateActiveCategoryImage(image, id)) {
+    throw new CategoryConflictError('Active categories must use different images.');
   }
   if (
-    nextIsActive &&
-    await hasDuplicateActiveCategoryImage(nextImage, id)
+    input.parentId !== undefined &&
+    parentId &&
+    String(parentId) !== String(previous.parentId ?? '')
   ) {
-    throw new Error('Active categories must use different images.');
+    const childCount = await CategoryModel.countDocuments({
+      parentId,
+      _id: { $ne: id },
+    });
+    if (childCount >= MAX_CATEGORY_CHILDREN) {
+      throw new Error(`A category can have at most ${MAX_CATEGORY_CHILDREN} child categories.`);
+    }
   }
 
-  const updates: Record<string, unknown> = {};
-  const nextSlug = input.slug !== undefined
-    ? slugify(input.slug)
-    : input.name !== undefined
-      ? slugify(input.name)
-      : previous.slug;
-  if (!nextSlug) throw new Error('Category slug must contain letters or numbers.');
-  if (nextSlug !== previous.slug && await CategoryModel.exists({ slug: nextSlug, _id: { $ne: id } })) {
-    throw new Error('A category with this slug already exists.');
-  }
-
-  if (input.name !== undefined) updates.name = input.name;
-  if (nextSlug !== previous.slug) updates.slug = nextSlug;
-  if (input.description !== undefined) {
-    updates.description = input.description;
-    updates.tagline = input.description;
-  } else if (input.tagline !== undefined) {
-    updates.tagline = input.tagline;
-    updates.description = input.tagline;
-  }
+  const updates: Record<string, unknown> = {
+    name,
+    slug,
+    description,
+    parentId,
+    isActive,
+    showOnHomepage: isActive
+      ? input.showOnHomepage ?? previous.showOnHomepage
+      : false,
+  };
   if (input.audience !== undefined) updates.audience = input.audience;
   if (input.image !== undefined) {
-    updates.image = input.image;
-    updates.imagePublicId = extractCloudinaryPublicId(input.image);
+    updates.image = image;
+    updates.imagePublicId = extractCloudinaryPublicId(image);
   }
   if (input.imagePosition !== undefined) updates.imagePosition = input.imagePosition;
-  if (input.parentId !== undefined || input.parentCategorySlug !== undefined) {
-    const parent =
-      input.parentId
-        ? mongoose.Types.ObjectId.isValid(input.parentId)
-          ? await CategoryModel.findById(input.parentId).select('_id slug').lean()
-          : null
-        : input.parentCategorySlug
-          ? await CategoryModel.findOne({ slug: input.parentCategorySlug }).select('_id slug').lean()
-          : null;
-    if ((input.parentId || input.parentCategorySlug) && !parent) {
-      throw new Error('Parent category was not found.');
-    }
-    if (parent && String(parent._id) === id) {
-      throw new Error('A category cannot be its own parent.');
-    }
-    updates.parentId = parent?._id ?? null;
-    updates.parentCategorySlug = parent?.slug ?? null;
-  }
-  if (input.isActive !== undefined) updates.isActive = input.isActive;
-  if (input.subcategories !== undefined) updates.subcategories = input.subcategories;
   if (input.sortOrder !== undefined) updates.sortOrder = input.sortOrder;
-  if (input.showOnHomepage !== undefined) updates.showOnHomepage = input.showOnHomepage;
   if (input.showInMenu !== undefined) updates.showInMenu = input.showInMenu;
   if (input.menuOrder !== undefined) updates.menuOrder = input.menuOrder;
   if (input.seoTitle !== undefined) updates.seoTitle = input.seoTitle;
   if (input.seoDescription !== undefined) updates.seoDescription = input.seoDescription;
 
-  const updated = await CategoryModel.findByIdAndUpdate(id, updates, {
-    new: true,
-    runValidators: true,
-  }).lean();
-
-  if (updated && (updated.slug !== previous.slug || input.name !== undefined)) {
-    await Promise.all([
-      ProductModel.updateMany(
-        { $or: [{ category: id }, { categorySlug: previous.slug }] },
-        { $set: { categorySlug: updated.slug, categoryLabel: updated.name } }
-      ),
-      ...(updated.slug !== previous.slug
-        ? [
-            CategoryModel.updateMany(
-              { parentCategorySlug: previous.slug },
-              { $set: { parentCategorySlug: updated.slug } }
-            ),
-            ProductModel.updateMany(
-              { secondaryCategories: previous.slug },
-              { $set: { 'secondaryCategories.$[matched]': updated.slug } },
-              { arrayFilters: [{ matched: previous.slug }] }
-            ),
-          ]
-        : []),
-    ]);
+  const updated = await CategoryModel.findOneAndUpdate(
+    { _id: id, updatedAt: previous.updatedAt },
+    { $set: updates },
+    { new: true, runValidators: true }
+  ).lean();
+  if (!updated) {
+    throw new CategoryConflictError('This category was changed by someone else. Reload and try again.');
   }
 
-  if (!updated) return null;
-  if (input.sortOrder !== undefined) {
-    await normalizeCategorySortOrder(id, input.sortOrder);
+  if (updated.slug !== previous.slug || updated.name !== previous.name) {
+    await ProductModel.updateMany(
+      {
+        $or: [
+          { category: id },
+          { category: previous.slug },
+          { categorySlug: previous.slug },
+        ],
+      },
+      { $set: { categorySlug: updated.slug, categoryLabel: updated.name } }
+    );
+    if (updated.slug !== previous.slug) {
+      await ProductModel.updateMany(
+        { secondaryCategories: previous.slug },
+        { $set: { 'secondaryCategories.$[matched]': updated.slug } },
+        { arrayFilters: [{ matched: previous.slug }] }
+      );
+    }
   }
-  const [saved, categories] = await Promise.all([
-    CategoryModel.findById(id).lean(),
-    CategoryModel.find({}).lean(),
-  ]);
-  return saved ? mapCategoryDoc(saved, 0, categories) : null;
+
+  if (input.sortOrder !== undefined) await normalizeCategorySortOrder(id, input.sortOrder);
+  const oldPublicId = String(
+    previous.imagePublicId ?? extractCloudinaryPublicId(String(previous.image ?? ''))
+  );
+  const newPublicId = extractCloudinaryPublicId(image);
+  if (oldPublicId && oldPublicId !== newPublicId) {
+    await deleteUnreferencedCategoryImage(oldPublicId, id);
+  }
+
+  const result = await listCategories({ includeInactive: true });
+  return result.categories.find((category) => category.id === id) ?? null;
 }
 
 export async function deleteCategory(id: string): Promise<boolean> {
   await connectDB();
+  await migrateLegacyCategoryFields();
   if (!mongoose.Types.ObjectId.isValid(id)) return false;
 
-  const category = await CategoryModel.findById(id).select('slug name').lean();
+  const category = await CategoryModel.findById(id)
+    .select('slug name image imagePublicId')
+    .lean();
   if (!category) return false;
-  const escapedName = category.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const [linkedProducts, childCategories] = await Promise.all([
-    ProductModel.collection
-      .find(
-        {
-          $or: [
-            { category: category._id },
-            { category: id },
-            { category: category.slug },
-            { category: { $regex: `^${escapedName}$`, $options: 'i' } },
-            { categoryLabel: { $regex: `^${escapedName}$`, $options: 'i' } },
-            { categorySlug: category.slug },
-            { categorySlug: { $regex: `^${escapedName}$`, $options: 'i' } },
-            { secondaryCategories: category.slug },
-            { secondaryCategories: { $regex: `^${escapedName}$`, $options: 'i' } },
-          ],
-        },
-        { projection: { _id: 1, isActive: 1 } }
-      )
-      .toArray(),
+
+  const escapedName = escapeRegex(category.name);
+  const [productCount, childCount] = await Promise.all([
+    ProductModel.collection.countDocuments({
+      $or: [
+        { category: category._id },
+        { category: id },
+        { category: category.slug },
+        { category: { $regex: `^${escapedName}$`, $options: 'i' } },
+        { categoryLabel: { $regex: `^${escapedName}$`, $options: 'i' } },
+        { categorySlug: category.slug },
+        { categorySlug: { $regex: `^${escapedName}$`, $options: 'i' } },
+        { secondaryCategories: category.slug },
+        { secondaryCategories: { $regex: `^${escapedName}$`, $options: 'i' } },
+      ],
+    }),
     CategoryModel.collection.countDocuments({
       _id: { $ne: category._id },
       $or: [
@@ -509,35 +686,19 @@ export async function deleteCategory(id: string): Promise<boolean> {
       ],
     }),
   ]);
-  const activeProducts = linkedProducts.filter((product) => product.isActive !== false);
-  if (activeProducts.length > 0) {
+
+  if (productCount > 0 || childCount > 0) {
     throw new Error(
-      `Cannot delete: ${activeProducts.length} product${activeProducts.length === 1 ? '' : 's'} still use this category. Reassign them first.`
-    );
-  }
-  if (childCategories > 0) {
-    throw new Error(
-      `Cannot delete: ${childCategories} child categor${childCategories === 1 ? 'y' : 'ies'} still use this category. Remove or reassign them first.`
+      `Cannot delete this category because it has ${productCount} product(s) and ${childCount} child categor${childCount === 1 ? 'y' : 'ies'}. Pehle products/child categories dusri category mein move karein.`
     );
   }
 
-  const inactiveProductIds = linkedProducts.map((product) => product._id);
-  if (inactiveProductIds.length > 0) {
-    const [orderReferences, reviewReferences] = await Promise.all([
-      OrderModel.countDocuments({ 'items.product': { $in: inactiveProductIds } }),
-      ReviewModel.countDocuments({ product: { $in: inactiveProductIds } }),
-    ]);
-    if (orderReferences > 0 || reviewReferences > 0) {
-      throw new Error(
-        `Cannot delete: inactive products in this category have ${orderReferences} order and ${reviewReferences} review reference(s). Preserve that history first.`
-      );
-    }
-
-    await ProductModel.collection.deleteMany({ _id: { $in: inactiveProductIds } });
-  }
-
+  const publicId = String(
+    category.imagePublicId ?? extractCloudinaryPublicId(String(category.image ?? ''))
+  );
   const deleted = await CategoryModel.findByIdAndDelete(category._id);
   if (!deleted) return false;
   await normalizeCategorySortOrder();
+  await deleteUnreferencedCategoryImage(publicId);
   return true;
 }

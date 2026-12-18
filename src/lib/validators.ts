@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CATEGORY_AUDIENCES } from '@/types/category';
 
 export function slugify(input: string): string {
   return input
@@ -18,6 +19,27 @@ export function isSafeImageUrl(url: string): boolean {
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function isCategoryCloudinaryImageUrl(value: string): boolean {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim().toLowerCase();
+  if (!cloudName) return false;
+
+  try {
+    const url = new URL(value.trim());
+    const pathPrefix = `/${cloudName}/image/upload/`;
+    return (
+      url.protocol === 'https:' &&
+      url.hostname === 'res.cloudinary.com' &&
+      !url.username &&
+      !url.password &&
+      !url.port &&
+      url.pathname.toLowerCase().startsWith(pathPrefix) &&
+      url.pathname.length > pathPrefix.length
+    );
   } catch {
     return false;
   }
@@ -93,6 +115,7 @@ export const productInputSchema = z.object({
   featured: z.boolean().optional().default(false),
   isFeatured: z.boolean().optional().default(false),
   isNewArrival: z.boolean().optional().default(false),
+  newArrivalUntil: z.coerce.date().nullable().optional(),
   isActive: z.boolean().optional().default(true),
   tag: z.string().trim().max(60).optional(),
 });
@@ -105,14 +128,11 @@ export const productFeaturedUpdateSchema = z
 const categoryFields = {
   name: z.string().trim().min(2, 'Category name is required').max(80),
   slug: z.string().trim().max(100).optional(),
-  description: z.string().trim().max(2000).optional(),
-  tagline: z.string().trim().max(220).optional(),
-  audience: z.enum(['Women', 'Men', 'Youth', 'Curated']).optional().default('Women'),
+  description: z.string().trim().min(20, 'Description must be at least 20 characters.').max(500),
+  audience: z.enum(CATEGORY_AUDIENCES).optional().default('Women'),
   image: z.string().trim().optional(),
   imagePosition: z.string().trim().max(40).optional(),
   parentId: z.string().trim().nullable().optional(),
-  parentCategorySlug: z.string().trim().max(100).optional().nullable(),
-  subcategories: z.array(z.string().trim().min(1).max(100)).optional().default([]),
   sortOrder: z.coerce.number().int().min(1).max(999999).optional(),
   showOnHomepage: z.boolean().optional().default(false),
   showInMenu: z.boolean().optional().default(true),
@@ -124,44 +144,36 @@ const categoryFields = {
 
 export const categoryInputSchema = z
   .object({ ...categoryFields, image: categoryFields.image.default('') })
+  .strict()
   .superRefine((category, context) => {
-    if (!(category.description?.trim() || category.tagline?.trim())) {
-      context.addIssue({
-        code: 'custom',
-        message: 'Category description is required.',
-        path: ['description'],
-      });
-    }
     if (category.isActive && !category.image.trim()) {
       context.addIssue({
         code: 'custom',
         message: 'An image is required before activating a category.',
         path: ['image'],
       });
-    } else if (category.image && !isSafeImageUrl(category.image)) {
+    } else if (category.image && !isCategoryCloudinaryImageUrl(category.image)) {
       context.addIssue({
         code: 'custom',
-        message: 'Image URL must be an https://, http://, or /images/ path',
+        message: 'Category image must be hosted in this store’s Cloudinary account.',
         path: ['image'],
       });
     }
   });
 
 export const categoryUpdateSchema = z
-  .object(categoryFields)
+  .object({
+    ...categoryFields,
+    expectedUpdatedAt: z.string().datetime({ offset: true }),
+  })
   .partial()
+  .extend({ expectedUpdatedAt: z.string().datetime({ offset: true }) })
+  .strict()
   .superRefine((category, context) => {
-    if (category.description !== undefined && category.description.length < 3) {
+    if (category.image && !isCategoryCloudinaryImageUrl(category.image)) {
       context.addIssue({
         code: 'custom',
-        message: 'Category description must be at least 3 characters.',
-        path: ['description'],
-      });
-    }
-    if (category.image && !isSafeImageUrl(category.image)) {
-      context.addIssue({
-        code: 'custom',
-        message: 'Image URL must be an https://, http://, or /images/ path',
+        message: 'Category image must be hosted in this store’s Cloudinary account.',
         path: ['image'],
       });
     }

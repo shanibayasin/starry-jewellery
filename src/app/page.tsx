@@ -10,7 +10,7 @@ import { CategoryModel } from '@/models/Category';
 import { listCategories } from '@/services/categoryService';
 import { listHeroSlides } from '@/services/heroSlideService';
 import { getCurrentSaleCampaign } from '@/services/saleCampaignService';
-import { listProducts } from '@/services/productService';
+import { listNewArrivals, listProducts } from '@/services/productService';
 import { HomeClient } from '@/components/home/HomeClient';
 import { createPageMetadata, SITE_DESCRIPTION } from '@/lib/seo';
 import type { ReviewItem } from '@/types/store';
@@ -38,11 +38,13 @@ export default async function HomePage() {
   );
   const [
     { products },
+    { products: newArrivals },
     { categories, source: categorySource },
     heroSlidesResult,
     saleCampaign,
   ] = await Promise.all([
     listProducts({ limit: 50, sort: 'featured' }),
+    listNewArrivals({ limit: 4 }),
     listCategories(),
     heroSlidesRequest,
     saleCampaignRequest,
@@ -97,6 +99,7 @@ export default async function HomePage() {
   return (
     <HomeClient
       products={products}
+      initialNewArrivals={newArrivals}
       categories={categories}
       categorySource={categorySource}
       initialHeroSlides={heroSlidesResult ?? []}

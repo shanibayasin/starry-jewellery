@@ -27,6 +27,7 @@ export type CollectionSlug =
   | (string & {});
 
 export type GenderFilter = 'Women' | 'Men' | 'Girls' | 'Boys' | 'Unisex';
+import type { CategoryAudience } from '@/types/category';
 
 export type ProductType =
   | '22K Gold'
@@ -42,7 +43,7 @@ export interface CategoryInfo {
   name: string;
   description?: string;
   tagline: string;
-  audience: 'Women' | 'Men' | 'Youth' | 'Curated';
+  audience: CategoryAudience;
   parentId?: string | null;
   parentCategory?: {
     slug: CategorySlug;
@@ -60,6 +61,8 @@ export interface CategoryInfo {
   isActive?: boolean;
   productCount?: number;
   childCategoryCount?: number;
+  activeProductCount?: number;
+  updatedAt?: string;
   seoTitle?: string;
   seoDescription?: string;
 }
@@ -116,6 +119,7 @@ export interface Product {
   showOnHomepage?: boolean;
   isBestSeller?: boolean;
   isNewArrival?: boolean;
+  newArrivalUntil?: string | null;
   inStock: boolean;
   isActive: boolean;
   tag?: string;

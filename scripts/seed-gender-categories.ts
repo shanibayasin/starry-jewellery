@@ -124,15 +124,16 @@ async function main() {
       skipped += 1;
       continue;
     }
+    const parent =
+      seed.audience === 'Men' && seed.slug !== 'mens-jewellery'
+        ? await CategoryModel.findOne({ slug: 'mens-jewellery' }).select('_id').lean()
+        : null;
     await CategoryModel.create({
       ...seed,
+      description: seed.tagline,
       showInMenu: true,
       menuOrder: 100,
-      parentCategorySlug:
-        seed.audience === 'Men' && seed.slug !== 'mens-jewellery'
-          ? 'mens-jewellery'
-          : null,
-      subcategories: [],
+      parentId: parent?._id ?? null,
       isActive: Boolean(seed.image.trim()),
     });
     created += 1;

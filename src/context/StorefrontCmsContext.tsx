@@ -29,6 +29,7 @@ interface StorefrontCmsContextValue {
   catalogError: string | null;
   categoryDataLoaded: boolean;
   publishedProducts: Product[];
+  newArrivalProducts: Product[];
   activeStoreCategories: CategoryInfo[];
   mongoStoreCategories: CategoryInfo[];
   activeCollections: AdminCollection[];
@@ -49,6 +50,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
   const [snapshot, setSnapshot] = useState<StorefrontCmsSnapshot>(getDefaultCmsSnapshot);
   const [hydrated, setHydrated] = useState(false);
   const [mongoProducts, setMongoProducts] = useState<Product[]>([]);
+  const [mongoNewArrivalProducts, setMongoNewArrivalProducts] = useState<Product[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [mongoCategories, setMongoCategories] = useState<CategoryInfo[]>([]);
@@ -68,14 +70,22 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       return (await response.json()) as T;
     };
 
-    const loadProducts = async (): Promise<Product[]> => {
+    const loadProducts = async (newArrivalsOnly = false): Promise<Product[]> => {
+      const arrivalQuery = newArrivalsOnly ? '&isNewArrival=true&sort=newest' : '';
       const firstPage = await fetchJson<{
         products: Product[];
         totalPages: number;
         source: 'mongodb' | 'static';
-      }>('/api/products?limit=100&page=1&includeInactive=false', 'Product catalog');
+      }>(
+        `/api/products?limit=100&page=1&includeInactive=false${arrivalQuery}`,
+        newArrivalsOnly ? 'New Arrivals' : 'Product catalog'
+      );
       if (firstPage.source !== 'mongodb') {
-        throw new Error('The live product catalog is not connected to MongoDB.');
+        throw new Error(
+          newArrivalsOnly
+            ? 'The live New Arrivals catalog is not connected to MongoDB.'
+            : 'The live product catalog is not connected to MongoDB.'
+        );
       }
 
       const products = [...firstPage.products];
@@ -83,9 +93,16 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         const pageData = await fetchJson<{
           products: Product[];
           source: 'mongodb' | 'static';
-        }>(`/api/products?limit=100&page=${page}&includeInactive=false`, 'Product catalog');
+        }>(
+          `/api/products?limit=100&page=${page}&includeInactive=false${arrivalQuery}`,
+          newArrivalsOnly ? 'New Arrivals' : 'Product catalog'
+        );
         if (pageData.source !== 'mongodb') {
-          throw new Error('The live product catalog is not connected to MongoDB.');
+          throw new Error(
+            newArrivalsOnly
+              ? 'The live New Arrivals catalog is not connected to MongoDB.'
+              : 'The live product catalog is not connected to MongoDB.'
+          );
         }
         products.push(...pageData.products);
       }
@@ -95,9 +112,13 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
     const refreshProducts = async () => {
       setCatalogLoading(true);
       try {
-        const products = await loadProducts();
+        const [products, newArrivalProducts] = await Promise.all([
+          loadProducts(),
+          loadProducts(true),
+        ]);
         if (active) {
           setMongoProducts(products);
+          setMongoNewArrivalProducts(newArrivalProducts);
           setCatalogError(null);
         }
       } catch (error: unknown) {
@@ -106,6 +127,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         console.error('Failed to load the MongoDB product catalog.', error);
         if (active) {
           setMongoProducts([]);
+          setMongoNewArrivalProducts([]);
           setCatalogError(message);
         }
         throw error;
@@ -288,6 +310,9 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       catalogError,
       categoryDataLoaded,
       publishedProducts: storefrontProducts,
+      newArrivalProducts: mongoNewArrivalProducts.filter((product) =>
+        isStorefrontJewelryProduct(product.gender, product.category, dynamicCategorySlugs)
+      ),
       activeStoreCategories,
       mongoStoreCategories,
       activeCollections,
@@ -303,6 +328,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
     catalogError,
     categoryDataLoaded,
     mongoProducts,
+    mongoNewArrivalProducts,
     mongoCategories,
     mongoCollections,
   ]);

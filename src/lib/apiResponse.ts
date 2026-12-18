@@ -20,6 +20,20 @@ export function handleApiError(err: unknown, fallbackMessage = 'Request failed.'
     );
   }
 
+  if (
+    err &&
+    typeof err === 'object' &&
+    'status' in err &&
+    typeof (err as { status?: unknown }).status === 'number' &&
+    'message' in err &&
+    typeof (err as { message?: unknown }).message === 'string'
+  ) {
+    const status = (err as { status: number }).status;
+    if (status >= 400 && status < 600) {
+      return NextResponse.json({ error: (err as { message: string }).message }, { status });
+    }
+  }
+
   if (err instanceof Error) {
     return NextResponse.json({ error: err.message }, { status: 400 });
   }

@@ -15,6 +15,7 @@ import { CategoryModel } from '../src/models/Category';
 import { CollectionModel } from '../src/models/Collection';
 import { ProductModel } from '../src/models/Product';
 import { createProduct } from '../src/services/productService';
+import { isActiveNewArrival } from '../src/lib/newArrivals';
 
 interface CategorySeed {
   name: string;
@@ -194,19 +195,19 @@ async function main() {
       category = await CategoryModel.create({
         name: seed.name,
         slug: seed.slug,
+        description: seed.tagline,
         tagline: seed.tagline,
         audience: 'Women',
         image,
-        subcategories: seed.subcategories || [],
-        parentCategorySlug: null,
+        parentId: null,
         isActive: Boolean(image),
       });
     } else {
       await CategoryModel.updateOne({ _id: category._id }, {
         name: seed.name,
+        description: seed.tagline,
         tagline: seed.tagline,
-        subcategories: seed.subcategories || [],
-        parentCategorySlug: null,
+        parentId: null,
         isActive: Boolean(category.image?.trim()),
       });
     }
@@ -222,18 +223,19 @@ async function main() {
       category = await CategoryModel.create({
         name: sub.name,
         slug,
+        description: `${sub.name} from starry Jewels & Accessories`,
         tagline: `${sub.name} from starry Jewels & Accessories`,
         audience: 'Women',
         image,
-        subcategories: [],
-        parentCategorySlug: sub.parentSlug,
+        parentId: categoryIdBySlug.get(sub.parentSlug) ?? null,
         isActive: Boolean(image),
       });
     } else {
       await CategoryModel.updateOne({ _id: category._id }, {
         name: sub.name,
+        description: `${sub.name} from starry Jewels & Accessories`,
         tagline: `${sub.name} from starry Jewels & Accessories`,
-        parentCategorySlug: sub.parentSlug,
+        parentId: categoryIdBySlug.get(sub.parentSlug) ?? null,
         isActive: Boolean(category.image?.trim()),
       });
     }
@@ -352,6 +354,10 @@ async function main() {
 
     const regularPrice = 1499 + (i * 1373) % 18000;
     const onSale = i % 4 === 0;
+    const isNewArrival = i >= productNames.length - 6;
+    const newArrivalUntil = isNewArrival
+      ? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      : null;
     const salePrice = onSale ? Math.round(regularPrice * 0.82) : null;
     const occasion = i % 5 === 0 ? 'Wedding Collection' : i % 5 === 1 ? 'Everyday Wear' : i % 5 === 2 ? 'Party Wear' : i % 5 === 3 ? 'Eid Collection' : 'Festive Collection';
     const collectionSlug = slugify(occasion);
@@ -382,9 +388,10 @@ async function main() {
         cloudinaryPublicIds: publicIds,
         featured: i % 3 === 0,
         isBestSeller: i % 5 === 0,
-        isNewArrival: i < 14,
+        isNewArrival,
+        newArrivalUntil,
         isActive: true,
-        tag: i % 4 === 0 ? 'Sale' : i < 14 ? 'New' : 'starry',
+        tag: i % 4 === 0 ? 'Sale' : isNewArrival ? 'New' : 'starry',
       });
       for (const image of images) addImageOwner(imageOwners, image, `seed:${slug}`);
       createdCount++;
@@ -405,8 +412,10 @@ async function main() {
         cloudinaryPublicIds: publicIds,
         featured: i % 3 === 0,
         isBestSeller: i % 5 === 0,
-        isNewArrival: i < 14,
+        isNewArrival,
+        newArrivalUntil,
         isActive: true,
+        tag: i % 4 === 0 ? 'Sale' : isNewArrival ? 'New' : 'starry',
       });
       for (const image of existingBeforeUpload.images ?? []) {
         if (typeof image === 'string') removeImageOwner(imageOwners, image, ownerId);
@@ -417,12 +426,12 @@ async function main() {
   }
 
   const products = await ProductModel.find({ isActive: true })
-    .select('_id collectionSlug occasions isNewArrival isBestSeller')
+    .select('_id collectionSlug occasions isNewArrival newArrivalUntil isBestSeller')
     .lean();
   for (const collection of await CollectionModel.find().lean()) {
     const matchingIds = products
       .filter((product) => {
-        if (collection.slug === 'new-arrivals') return Boolean((product as unknown as { isNewArrival?: boolean }).isNewArrival);
+        if (collection.slug === 'new-arrivals') return isActiveNewArrival(product);
         if (collection.slug === 'best-sellers') return Boolean((product as unknown as { isBestSeller?: boolean }).isBestSeller);
         if (collection.slug === 'trending-jewelry') return Number(String(product._id).charCodeAt(0)) % 2 === 0;
         return String(product.collectionSlug || '') === collection.slug;

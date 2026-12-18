@@ -11,6 +11,7 @@ import {
   STOREFRONT_JEWELRY_GENDERS,
 } from '@/lib/catalogRules';
 import { escapeRegex, slugify } from '@/lib/validators';
+import { isActiveNewArrival, sortNewArrivalsByCreatedAt } from '@/lib/newArrivals';
 import { CategoryModel } from '@/models/Category';
 import { ProductModel, type IProduct } from '@/models/Product';
 import type { GenderFilter, Product, ProductType } from '@/types/store';
@@ -185,6 +186,9 @@ export function mapProductDoc(
     showOnHomepage: Boolean(doc.showOnHomepage ?? doc.featured),
     isBestSeller: Boolean(doc.isBestSeller ?? doc.featured),
     isNewArrival: Boolean(doc.isNewArrival),
+    newArrivalUntil: doc.newArrivalUntil
+      ? new Date(String(doc.newArrivalUntil)).toISOString()
+      : null,
     inStock: stock > 0,
     isActive: doc.isActive !== false,
     tag: doc.tag
@@ -212,6 +216,7 @@ function queryStaticProducts(params: ProductQueryParams): {
   const filtered = normalized.filter((p) => {
     if (!isStorefrontJewelryProduct(p.gender, p.category)) return false;
     if (!params.includeInactive && !p.isActive) return false;
+    if (!params.includeInactive && (!Number.isFinite(p.pricePkr) || p.pricePkr <= 0)) return false;
 
     if (q) {
       const secondaryNames =
@@ -272,7 +277,7 @@ function queryStaticProducts(params: ProductQueryParams): {
     if (minRating > 0 && p.rating < minRating) return false;
     if (params.featured && !p.featured) return false;
     if (params.isFeatured !== undefined && p.isFeatured !== params.isFeatured) return false;
-    if (params.isNewArrival && !p.isNewArrival) return false;
+    if (params.isNewArrival && !isActiveNewArrival(p)) return false;
 
     return true;
   });
@@ -341,6 +346,7 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
   }
 
   const filter: Record<string, unknown> = {};
+  if (!params.includeInactive) filter.price = { $gt: 0 };
 
   if (params.q && params.q.trim()) {
     const query = params.q.trim();
@@ -473,6 +479,12 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
 
   if (params.isNewArrival) {
     filter.isNewArrival = true;
+    filter.$and = [
+      ...(Array.isArray(filter.$and) ? (filter.$and as Record<string, unknown>[]) : []),
+      {
+        $or: [{ newArrivalUntil: null }, { newArrivalUntil: { $gt: new Date() } }],
+      },
+    ];
   }
 
   const sortMap: Record<string, Record<string, 1 | -1>> = {
@@ -570,20 +582,48 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
   };
 }
 
+export async function listNewArrivals({
+  limit = 4,
+  page = 1,
+}: {
+  limit?: number;
+  page?: number;
+} = {}): Promise<{
+  products: Product[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  source: 'mongodb' | 'static';
+}> {
+  const result = await listProducts({
+    isNewArrival: true,
+    sort: 'newest',
+    limit,
+    page,
+  });
+  return {
+    ...result,
+    products: sortNewArrivalsByCreatedAt(result.products),
+  };
+}
+
 export async function getProductByIdOrSlug(
   idOrSlug: string,
   includeInactive = false
 ): Promise<Product | null> {
   if (!isMongoConfigured()) {
     const found = PRODUCTS.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
-    return found ? normalizeStaticProduct(found) : null;
+    const product = found ? normalizeStaticProduct(found) : null;
+    return product && (includeInactive || product.pricePkr > 0) ? product : null;
   }
 
   await connectDB();
   const totalExisting = await ProductModel.estimatedDocumentCount();
   if (totalExisting === 0) {
     const found = PRODUCTS.find((p) => p.id === idOrSlug || p.slug === idOrSlug);
-    return found ? normalizeStaticProduct(found) : null;
+    const product = found ? normalizeStaticProduct(found) : null;
+    return product && (includeInactive || product.pricePkr > 0) ? product : null;
   }
 
   const query: Record<string, unknown> = mongoose.Types.ObjectId.isValid(idOrSlug)
@@ -607,6 +647,7 @@ export async function getProductByIdOrSlug(
       !category ||
       !isStorefrontJewelryProduct(doc.gender, doc.categorySlug, new Set([doc.categorySlug]))
     ) return null;
+    if (!Number.isFinite(Number(doc.price)) || Number(doc.price) <= 0) return null;
     return mapProductDoc(doc);
   }
 
@@ -634,6 +675,7 @@ export async function createProduct(input: {
   craftsmanshipNotes?: string[];
   featured?: boolean;
   isNewArrival?: boolean;
+  newArrivalUntil?: Date | null;
   isActive?: boolean;
   tag?: string;
   subcategory?: string;
@@ -645,6 +687,9 @@ export async function createProduct(input: {
   isBestSeller?: boolean;
   isFeatured?: boolean;
 }): Promise<Product> {
+  if (!Number.isFinite(input.price) || input.price <= 0) {
+    throw new Error('Price in PKR must be greater than 0.');
+  }
   await connectDB();
 
   if (!STOREFRONT_JEWELRY_GENDERS.includes(input.gender as (typeof STOREFRONT_JEWELRY_GENDERS)[number])) {
@@ -669,6 +714,9 @@ export async function createProduct(input: {
   ) {
     throw new Error('Select an active category for this product audience.');
   }
+  const parentCategory = categoryDoc.parentId
+    ? await CategoryModel.findById(categoryDoc.parentId).select('slug').lean()
+    : null;
 
   const baseSlug = slugify(input.slug?.trim() || input.name);
   let uniqueSlug = baseSlug;
@@ -691,9 +739,7 @@ export async function createProduct(input: {
     category: categoryDoc._id,
     categorySlug: categoryDoc.slug,
     categoryLabel: categoryDoc.name,
-    secondaryCategories: categoryDoc.parentCategorySlug
-      ? [categoryDoc.parentCategorySlug]
-      : [],
+    secondaryCategories: parentCategory?.slug ? [parentCategory.slug] : [],
     subcategory: input.subcategory || '',
     colors: input.colors?.length ? input.colors : [],
     occasions: input.occasions?.length ? input.occasions : [],
@@ -729,7 +775,10 @@ export async function createProduct(input: {
     isFeatured: input.isFeatured ?? false,
     isBestSeller: input.isBestSeller ?? input.featured ?? false,
     showOnHomepage: input.showOnHomepage ?? true,
-    isNewArrival: input.isNewArrival ?? true,
+    isNewArrival: input.isNewArrival ?? false,
+    newArrivalUntil: input.isNewArrival
+      ? input.newArrivalUntil ?? new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      : null,
     isActive: input.isActive ?? true,
     tag: input.tag ?? '',
   });
@@ -741,6 +790,12 @@ export async function updateProduct(
   idOrSlug: string,
   input: Record<string, unknown>
 ): Promise<Product | null> {
+  if (
+    input.price !== undefined &&
+    (typeof input.price !== 'number' || !Number.isFinite(input.price) || input.price <= 0)
+  ) {
+    throw new Error('Price in PKR must be greater than 0.');
+  }
   await connectDB();
   const query = mongoose.Types.ObjectId.isValid(idOrSlug)
     ? { _id: idOrSlug }
@@ -818,6 +873,7 @@ export async function updateProduct(
     'featured',
     'isFeatured',
     'isNewArrival',
+    'newArrivalUntil',
     'isActive',
     'tag',
     'subcategory',
@@ -838,6 +894,17 @@ export async function updateProduct(
         .map(extractCloudinaryPublicId)
         .filter(Boolean);
     }
+  }
+
+  if (input.isNewArrival === true) {
+    updates.isNewArrival = true;
+    updates.newArrivalUntil =
+      input.newArrivalUntil instanceof Date
+        ? input.newArrivalUntil
+        : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  } else if (input.isNewArrival === false) {
+    updates.isNewArrival = false;
+    updates.newArrivalUntil = null;
   }
 
   if (typeof input.slug === 'string' && input.slug.trim()) {

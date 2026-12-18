@@ -14,6 +14,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { toasts } = useStore();
   const isAdminRoute = pathname.startsWith('/admin');
+  const isFaqRoute = pathname === '/faq';
 
   if (isAdminRoute) {
     return (
@@ -28,9 +29,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <>
       <ScrollRestoration />
       <div className="min-h-screen flex flex-col bg-[#FFF8F1] text-[#3B2117]">
-        <Header />
+        {!isFaqRoute && <Header />}
         <main className="flex-1">{children}</main>
-        <Footer />
+        {!isFaqRoute && <Footer />}
         <CartDrawer />
         <QuickViewModal />
 

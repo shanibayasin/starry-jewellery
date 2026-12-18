@@ -29,6 +29,16 @@ function slugify(value: string): string {
     .replace(/-+/g, '-');
 }
 
+function dateInputValue(value?: Date | string | null): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '';
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
   const router = useRouter();
   const { categories, collections, addProduct, updateProduct, notify } = useAdmin();
@@ -111,7 +121,10 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
   const [showOnHomepage, setShowOnHomepage] = useState(existingProduct?.showOnHomepage ?? true);
   const [featured, setFeatured] = useState(existingProduct?.featured ?? true);
   const [bestSeller, setBestSeller] = useState(existingProduct?.bestSeller ?? false);
-  const [newArrival, setNewArrival] = useState(existingProduct?.newArrival ?? true);
+  const [newArrival, setNewArrival] = useState(existingProduct?.newArrival ?? false);
+  const [newArrivalUntil, setNewArrivalUntil] = useState(
+    dateInputValue(existingProduct?.newArrivalUntil)
+  );
   const [onSale, setOnSale] = useState(
     existingProduct?.onSale ??
       Boolean(existingProduct?.salePrice && existingProduct.salePrice < existingProduct.price)
@@ -135,6 +148,19 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
     setCategory(nextCategory);
     const cat = categories.find((c) => c.name === nextCategory);
     setSubcategory(cat?.subcategories[0] ?? '');
+  };
+
+  const handleNewArrivalChange = (enabled: boolean) => {
+    setNewArrival(enabled);
+    if (!enabled) {
+      setNewArrivalUntil('');
+      return;
+    }
+    if (!newArrivalUntil) {
+      const expiry = new Date();
+      expiry.setDate(expiry.getDate() + 30);
+      setNewArrivalUntil(dateInputValue(expiry));
+    }
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -269,6 +295,11 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
       featured,
       bestSeller,
       newArrival,
+      newArrivalUntil: newArrival
+        ? new Date(
+            `${newArrivalUntil || dateInputValue(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000))}T23:59:59.999`
+          ).toISOString()
+        : null,
       onSale,
       status,
     };
@@ -541,7 +572,7 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
                 { label: 'Show on Homepage', checked: showOnHomepage, onChange: setShowOnHomepage },
                 { label: 'Featured Product', checked: featured, onChange: setFeatured },
                 { label: 'Best Seller', checked: bestSeller, onChange: setBestSeller },
-                { label: 'New Arrival', checked: newArrival, onChange: setNewArrival },
+                { label: 'New Arrival', checked: newArrival, onChange: handleNewArrivalChange },
                 {
                   label: 'Sale Product',
                   checked: onSale,
@@ -575,6 +606,23 @@ export function AdminProductForm({ existingProduct }: AdminProductFormProps) {
                 </div>
               ))}
             </div>
+            {newArrival && (
+              <div>
+                <label
+                  htmlFor="new-arrival-until"
+                  className="mb-1.5 block text-xs font-semibold text-[#3B2117]"
+                >
+                  New Arrival expiry
+                </label>
+                <input
+                  id="new-arrival-until"
+                  type="date"
+                  value={newArrivalUntil}
+                  onChange={(event) => setNewArrivalUntil(event.target.value)}
+                  className="w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2 text-sm text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
+                />
+              </div>
+            )}
           </div>
         </div>
 

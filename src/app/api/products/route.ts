@@ -4,7 +4,7 @@ import { getAuthSession, requireAdmin } from '@/lib/auth';
 import { DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
 import { productInputSchema } from '@/lib/validators';
 import { resolveCollectionSlug } from '@/services/collectionService';
-import { createProduct, listProducts } from '@/services/productService';
+import { createProduct, listNewArrivals, listProducts } from '@/services/productService';
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
       ? await resolveCollectionSlug(collectionParam)
       : undefined;
 
-    const result = await listProducts({
+    const query = {
       q: sp.get('q') ?? undefined,
       category: sp.get('category') ?? undefined,
       collection,
@@ -54,7 +54,11 @@ export async function GET(request: NextRequest) {
       page: Number.isFinite(page) ? page : 1,
       limit: Number.isFinite(limit) ? limit : 24,
       includeInactive,
-    });
+    } as const;
+    const result =
+      query.isNewArrival && !includeInactive
+        ? await listNewArrivals({ limit: query.limit, page: query.page })
+        : await listProducts(query);
 
     return NextResponse.json(result, {
       headers: { 'Cache-Control': 'no-store, max-age=0' },

@@ -21,6 +21,9 @@ import { useAdmin } from '@/context/AdminContext';
 import type { MenuData, MenuLink, MenuLinkKind, MenuSettings } from '@/types/menu';
 import type { CategoryInfo } from '@/types/store';
 import { uploadAdminImage } from '@/lib/adminImageUpload';
+import { getCategoryDescendantIds } from '@/lib/categoryTree';
+import { slugify } from '@/lib/validators';
+import { CATEGORY_AUDIENCES, type CategoryAudience } from '@/types/category';
 
 type MenuCategory = CategoryInfo & {
   id: string;
@@ -34,12 +37,11 @@ type MenuTab = 'categories' | 'quick' | 'footer' | 'settings';
 interface CategoryForm {
   name: string;
   slug: string;
-  tagline: string;
-  audience: 'Women' | 'Men' | 'Youth' | 'Curated';
+  description: string;
+  audience: CategoryAudience;
   image: string;
   imagePosition: string;
-  parentCategorySlug: string;
-  subcategories: string;
+  parentId: string;
 }
 
 interface LinkForm {
@@ -57,12 +59,11 @@ async function readJson<T>(response: Response, fallback: string): Promise<T> {
 const EMPTY_CATEGORY_FORM: CategoryForm = {
   name: '',
   slug: '',
-  tagline: '',
+  description: '',
   audience: 'Women',
   image: '',
   imagePosition: 'center center',
-  parentCategorySlug: '',
-  subcategories: '',
+  parentId: '',
 };
 
 const EMPTY_LINK_FORM: LinkForm = { label: '', href: '', groupLabel: '' };
@@ -137,6 +138,10 @@ export default function MenuManagementPage() {
       ),
     [menu?.categories]
   );
+  const allMenuCategories = useMemo(
+    () => sortMenuCategories((menu?.categories ?? []) as MenuCategory[]),
+    [menu?.categories]
+  );
   const filteredCategories = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return categories;
@@ -144,9 +149,16 @@ export default function MenuManagementPage() {
       (category) =>
         category.name.toLowerCase().includes(query) ||
         category.slug.toLowerCase().includes(query) ||
-        category.tagline.toLowerCase().includes(query)
+        category.description?.toLowerCase().includes(query)
     );
   }, [categories, search]);
+  const descendantsOfEditingCategory = useMemo(
+    () =>
+      editingCategory
+        ? getCategoryDescendantIds(allMenuCategories, editingCategory.id)
+        : new Set<string>(),
+    [allMenuCategories, editingCategory]
+  );
 
   const currentLinkKind: MenuLinkKind = activeTab === 'footer' ? 'footer' : 'quick';
   const links = useMemo(
@@ -178,12 +190,11 @@ export default function MenuManagementPage() {
     setCategoryForm({
       name: category.name,
       slug: category.slug,
-      tagline: category.tagline,
+      description: category.description ?? category.tagline,
       audience: category.audience,
       image: category.image,
       imagePosition: category.imagePosition ?? 'center center',
-      parentCategorySlug: category.parentCategorySlug ?? '',
-      subcategories: category.subcategories?.join(', ') ?? '',
+      parentId: category.parentId ?? '',
     });
     setCategoryError(null);
     setCategoryEditorOpen(true);
@@ -195,7 +206,17 @@ export default function MenuManagementPage() {
     setUploadingImage(true);
     setUploadProgress(0);
     try {
-      const uploaded = await uploadAdminImage(file, { onProgress: setUploadProgress });
+      if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+        throw new Error('Category image must be a non-empty image of 5 MB or smaller.');
+      }
+      if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type)) {
+        throw new Error('Use a JPEG, PNG, WebP, or AVIF category image.');
+      }
+      const uploaded = await uploadAdminImage(file, {
+        folder: 'starry-jewellery/categories',
+        maxBytes: 5 * 1024 * 1024,
+        onProgress: setUploadProgress,
+      });
       setCategoryForm((current) => ({ ...current, image: uploaded.url }));
       notify('Category image uploaded to Cloudinary.');
     } catch (error) {
@@ -212,22 +233,31 @@ export default function MenuManagementPage() {
   const saveCategory = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setCategoryError(null);
+    if (editingCategory && !editingCategory.updatedAt) {
+      setCategoryError('Category version unavailable. Reload the menu before saving.');
+      return;
+    }
+    if (categoryForm.description.trim().length < 20 || categoryForm.description.trim().length > 500) {
+      setCategoryError('Category description must be between 20 and 500 characters.');
+      return;
+    }
+    if (!slugify(categoryForm.slug)) {
+      setCategoryError('Category slug must contain letters or numbers.');
+      return;
+    }
     setSavingCategory(true);
     const payload = {
       name: categoryForm.name.trim(),
-      slug: categoryForm.slug.trim(),
-      tagline: categoryForm.tagline.trim(),
+      slug: slugify(categoryForm.slug),
+      description: categoryForm.description.trim(),
       audience: categoryForm.audience,
       image: categoryForm.image.trim(),
       imagePosition: categoryForm.imagePosition.trim() || 'center center',
-      parentCategorySlug: categoryForm.parentCategorySlug.trim() || null,
-      subcategories: categoryForm.subcategories
-        .split(',')
-        .map((value) => value.trim())
-        .filter(Boolean),
+      parentId: categoryForm.parentId || null,
       isActive: editingCategory?.isActive ?? true,
       showInMenu: editingCategory?.showInMenu ?? true,
       ...(editingCategory ? { menuOrder: editingCategory.menuOrder } : {}),
+      ...(editingCategory ? { expectedUpdatedAt: editingCategory.updatedAt } : {}),
     };
 
     try {
@@ -261,19 +291,20 @@ export default function MenuManagementPage() {
     updates: { showInMenu?: boolean; menuOrder?: number }
   ) => {
     try {
+      if (!category.updatedAt) throw new Error('Category version unavailable. Reload the menu.');
       const response = await fetch(`/api/categories/${encodeURIComponent(category.id)}`, {
         method: 'PUT',
         credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updates),
+        body: JSON.stringify({ ...updates, expectedUpdatedAt: category.updatedAt }),
       });
-      await readJson<{ category: CategoryInfo }>(response, 'Could not update menu category.');
+      const result = await readJson<{ category: CategoryInfo }>(response, 'Could not update menu category.');
       setMenu((current) =>
         current
           ? {
               ...current,
               categories: current.categories.map((item) =>
-                item.id === category.id ? { ...item, ...updates } : item
+                item.id === category.id ? { ...item, ...result.category } : item
               ),
             }
           : current
@@ -294,9 +325,9 @@ export default function MenuManagementPage() {
     if (!adjacent) return;
     void (async () => {
       try {
-        await Promise.all([
-          saveCategoryOrderRequest(category.id, adjacent.menuOrder),
-          saveCategoryOrderRequest(adjacent.id, category.menuOrder),
+        const [savedCategory, savedAdjacent] = await Promise.all([
+          saveCategoryOrderRequest(category, adjacent.menuOrder),
+          saveCategoryOrderRequest(adjacent, category.menuOrder),
         ]);
         setMenu((current) =>
           current
@@ -304,9 +335,9 @@ export default function MenuManagementPage() {
                 ...current,
                 categories: current.categories.map((item) =>
                   item.id === category.id
-                    ? { ...item, menuOrder: adjacent.menuOrder }
+                    ? { ...item, ...savedCategory }
                     : item.id === adjacent.id
-                      ? { ...item, menuOrder: category.menuOrder }
+                      ? { ...item, ...savedAdjacent }
                       : item
                 ),
               }
@@ -320,20 +351,25 @@ export default function MenuManagementPage() {
     })();
   };
 
-  const saveCategoryOrderRequest = async (id: string, menuOrder: number) => {
-    const response = await fetch(`/api/categories/${encodeURIComponent(id)}`, {
+  const saveCategoryOrderRequest = async (category: MenuCategory, menuOrder: number) => {
+    if (!category.updatedAt) throw new Error('Category version unavailable. Reload the menu.');
+    const response = await fetch(`/api/categories/${encodeURIComponent(category.id)}`, {
       method: 'PUT',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ menuOrder }),
+      body: JSON.stringify({ menuOrder, expectedUpdatedAt: category.updatedAt }),
     });
-    await readJson<{ category: CategoryInfo }>(response, 'Could not reorder categories.');
+    const result = await readJson<{ category: CategoryInfo }>(
+      response,
+      'Could not reorder categories.'
+    );
+    return result.category;
   };
 
   const deleteCategory = (category: MenuCategory) => {
     openConfirm({
       title: 'Delete category?',
-      message: `Delete "${category.name}" from the shared category catalog? Categories with assigned products cannot be deleted.`,
+      message: `Delete "${category.name}" from the shared category catalog? Products or child categories must be moved to another category first.`,
       confirmLabel: 'Delete category',
       onConfirm: () => {
         void (async () => {
@@ -970,29 +1006,42 @@ export default function MenuManagementPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-xs font-semibold text-[#3B2117]">
                   Audience
-                  <input
-                    readOnly
-                    value="Women"
-                    className="mt-1.5 w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2.5 text-xs font-normal text-[#3B2117]"
-                  />
-                </label>
-                <label className="text-xs font-semibold text-[#3B2117]">
-                  Parent category slug
                   <select
-                    value={categoryForm.parentCategorySlug}
+                    value={categoryForm.audience}
                     onChange={(event) =>
                       setCategoryForm((current) => ({
                         ...current,
-                        parentCategorySlug: event.target.value,
+                        audience: event.target.value as CategoryAudience,
+                      }))
+                    }
+                    className="mt-1.5 w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2.5 text-xs font-normal text-[#3B2117]"
+                  >
+                    {CATEGORY_AUDIENCES.map((audience) => (
+                      <option key={audience} value={audience}>{audience}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-xs font-semibold text-[#3B2117]">
+                  Parent category
+                  <select
+                    value={categoryForm.parentId}
+                    onChange={(event) =>
+                      setCategoryForm((current) => ({
+                        ...current,
+                        parentId: event.target.value,
                       }))
                     }
                     className="mt-1.5 w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2.5 text-xs font-normal text-[#3B2117]"
                   >
                     <option value="">None</option>
-                    {categories
-                      .filter((item) => item.id !== editingCategory?.id)
+                    {allMenuCategories
+                      .filter(
+                        (item) =>
+                          item.id !== editingCategory?.id &&
+                          !descendantsOfEditingCategory.has(item.id)
+                      )
                       .map((item) => (
-                        <option key={item.id} value={item.slug}>
+                        <option key={item.id} value={item.id}>
                           {item.name}
                         </option>
                       ))}
@@ -1000,30 +1049,17 @@ export default function MenuManagementPage() {
                 </label>
               </div>
               <label className="block text-xs font-semibold text-[#3B2117]">
-                Tagline *
+                Description *
                 <textarea
                   required
-                  minLength={3}
-                  maxLength={220}
+                  minLength={20}
+                  maxLength={500}
                   rows={2}
-                  value={categoryForm.tagline}
+                  value={categoryForm.description}
                   onChange={(event) =>
-                    setCategoryForm((current) => ({ ...current, tagline: event.target.value }))
+                    setCategoryForm((current) => ({ ...current, description: event.target.value }))
                   }
                   className="mt-1.5 w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2.5 text-xs font-normal text-[#3B2117] focus:border-[#5A2E1B] focus:bg-white focus:outline-none"
-                />
-              </label>
-              <label className="block text-xs font-semibold text-[#3B2117]">
-                Subcategories (comma separated)
-                <input
-                  value={categoryForm.subcategories}
-                  onChange={(event) =>
-                    setCategoryForm((current) => ({
-                      ...current,
-                      subcategories: event.target.value,
-                    }))
-                  }
-                  className="mt-1.5 w-full rounded-xl border border-[#E4D5C7] bg-[#FAF7F3] px-3 py-2.5 text-xs font-normal text-[#3B2117]"
                 />
               </label>
               <div className="space-y-2 rounded-xl border border-[#EFE5DA] bg-[#FAF7F3] p-3">

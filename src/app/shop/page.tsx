@@ -44,6 +44,7 @@ function ShopContent() {
     catalogLoading,
     catalogError,
     publishedProducts,
+    newArrivalProducts,
     activeStoreCategories,
   } = useStorefrontCms();
 
@@ -90,7 +91,7 @@ function ShopContent() {
       category.audience === (selectedGender === 'men' ? 'Men' : 'Women')
   );
 
-  const catalogProducts: Product[] = publishedProducts;
+  const catalogProducts: Product[] = newArrivalsOnly ? newArrivalProducts : publishedProducts;
 
   const activePreset = useMemo(
     () => PRICE_PRESETS.find((p) => p.id === selectedPricePreset) ?? PRICE_PRESETS[0],
@@ -121,7 +122,6 @@ function ShopContent() {
         return false;
       }
       if (inStockOnly && !p.inStock) return false;
-      if (newArrivalsOnly && !p.isNewArrival) return false;
       if (discountFilter !== 'all') {
         const pct = getDiscountPercent(p.pricePkr, p.oldPricePkr);
         if (!pct) return false;

@@ -1,17 +1,18 @@
 import mongoose, { Schema, type Document, type Model } from 'mongoose';
+import { CATEGORY_AUDIENCES, type CategoryAudience } from '@/types/category';
 
 export interface ICategory extends Document {
   name: string;
   slug: string;
   description: string;
   tagline: string;
-  audience: 'Women' | 'Men' | 'Youth' | 'Curated';
+  audience: CategoryAudience;
   image: string;
   imagePublicId: string;
   imagePosition?: string;
   parentId?: mongoose.Types.ObjectId | null;
   parentCategorySlug?: string | null;
-  subcategories: string[];
+  subcategories?: string[];
   sortOrder: number;
   showOnHomepage: boolean;
   showInMenu: boolean;
@@ -19,19 +20,18 @@ export interface ICategory extends Document {
   isActive: boolean;
   seoTitle: string;
   seoDescription: string;
-  createdAt: Date;
   updatedAt: Date;
 }
 
 const CategorySchema = new Schema<ICategory>(
   {
-    name: { type: String, required: true, trim: true },
-    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    description: { type: String, default: '', trim: true },
+    name: { type: String, required: true, trim: true, minlength: 2, maxlength: 80 },
+    slug: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 100 },
+    description: { type: String, required: true, trim: true, minlength: 20, maxlength: 500 },
     tagline: { type: String, default: '', trim: true },
     audience: {
       type: String,
-      enum: ['Women', 'Men', 'Youth', 'Curated'],
+      enum: CATEGORY_AUDIENCES,
       default: 'Women',
     },
     image: {
@@ -45,9 +45,7 @@ const CategorySchema = new Schema<ICategory>(
     imagePublicId: { type: String, default: '', trim: true },
     imagePosition: { type: String, default: 'center center' },
     parentId: { type: Schema.Types.ObjectId, ref: 'Category', default: null, index: true },
-    parentCategorySlug: { type: String, default: null },
-    subcategories: { type: [String], default: [] },
-    sortOrder: { type: Number, default: 100, index: true },
+    sortOrder: { type: Number, default: 100, min: 1, index: true },
     showOnHomepage: { type: Boolean, default: false },
     showInMenu: { type: Boolean, default: true },
     menuOrder: { type: Number, default: 100 },

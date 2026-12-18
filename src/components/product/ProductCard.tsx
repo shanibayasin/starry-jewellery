@@ -7,6 +7,7 @@ import type { Product } from '@/types/store';
 import { formatPkr, getDiscountPercent } from '@/data/catalog';
 import { useStore } from '@/context/StoreContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
+import { isActiveNewArrival } from '@/lib/newArrivals';
 
 interface ProductCardProps {
   product: Product;
@@ -35,6 +36,7 @@ export function ProductCard({
   const isNewArrivalPresentation = presentation === 'newArrival';
   const isDiscoverPresentation = presentation === 'discover';
   const isEditorialSalePresentation = presentation === 'editorialSale';
+  const hasActiveNewArrivalBadge = isActiveNewArrival(product);
   const cardImages = [...new Set([product.image, ...product.gallery, ...product.images])];
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const secondaryImage = isEditorialSalePresentation
@@ -43,10 +45,10 @@ export function ProductCard({
   const primaryImage = cardImages[activeImageIndex] ?? product.image;
 
   const badgeType =
-    product.badge ??
-    (product.tag === 'New' || product.tag === 'Hot' || product.tag === 'Sale'
-      ? product.tag
-      : undefined);
+    hasActiveNewArrivalBadge
+      ? 'New'
+      : (product.badge === 'New' ? undefined : product.badge) ??
+        (product.tag === 'Hot' || product.tag === 'Sale' ? product.tag : undefined);
 
   return (
     <article className={`group flex flex-col${mobileHidden ? ' hidden sm:flex' : ''}`}>
@@ -122,7 +124,13 @@ export function ProductCard({
         )}
 
         {/* Top-Left Status Tag (New / Hot / Sale) */}
-        {showBadge && isEditorialSalePresentation && discount ? (
+        {showBadge && hasActiveNewArrivalBadge ? (
+          <span
+            className={`absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide shadow-xs ${BADGE_STYLES.New}`}
+          >
+            New
+          </span>
+        ) : showBadge && isEditorialSalePresentation && discount ? (
           <span className="absolute left-2.5 top-2.5 rounded-[2px] bg-[#24211F] px-2.5 py-1 text-[11px] font-medium tracking-wide text-white sm:left-3 sm:top-3 sm:text-xs">
             {discount}% off
           </span>

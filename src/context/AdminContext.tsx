@@ -119,10 +119,11 @@ function toAdminCategory(
     menuOrder: category.menuOrder,
     seoTitle: category.seoTitle ?? '',
     seoDescription: category.seoDescription ?? '',
-    displayOrder: category.sortOrder ?? displayOrder,
     isActive: category.isActive === true,
     productCount: category.productCount ?? 0,
+    activeProductCount: category.activeProductCount ?? category.productCount ?? 0,
     childCategoryCount: category.childCategoryCount ?? 0,
+    updatedAt: category.updatedAt ?? new Date(0).toISOString(),
   };
 }
 
@@ -165,6 +166,7 @@ function toAdminProduct(product: StoreProduct): AdminProduct {
     isFeatured: product.isFeatured ?? false,
     bestSeller: product.isBestSeller ?? false,
     newArrival: product.isNewArrival ?? false,
+    newArrivalUntil: product.newArrivalUntil ?? null,
     onSale: Boolean(
       product.discountPrice !== null &&
         product.discountPrice !== undefined &&
@@ -195,7 +197,16 @@ interface AdminContextValue {
   updateProductStock: (id: string, stock: number) => void;
 
   categories: AdminCategory[];
-  addCategory: (category: Omit<AdminCategory, 'id' | 'productCount' | 'displayOrder'>) => Promise<AdminCategory>;
+  categoriesLoading: boolean;
+  categoriesError: string | null;
+  refreshCategories: () => Promise<void>;
+  addCategory: (
+    category: Pick<
+      AdminCategory,
+      'name' | 'slug' | 'audience' | 'parentId' | 'description' | 'image' | 'isActive' |
+      'showOnHomepage' | 'showInMenu' | 'menuOrder' | 'seoTitle' | 'seoDescription'
+    >
+  ) => Promise<AdminCategory>;
   updateCategory: (id: string, updates: Partial<AdminCategory>) => Promise<void>;
   deleteCategory: (id: string) => void;
   reorderCategory: (id: string, direction: 'up' | 'down') => Promise<void>;
@@ -250,6 +261,8 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
   const [products, setProducts] = useState<AdminProduct[]>(INITIAL_ADMIN_PRODUCTS);
   const [categories, setCategories] = useState<AdminCategory[]>([]);
+  const [categoriesLoading, setCategoriesLoading] = useState(false);
+  const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [collections, setCollections] = useState<AdminCollection[]>(INITIAL_ADMIN_COLLECTIONS);
   const [orders, setOrders] = useState<AdminOrder[]>(INITIAL_ADMIN_ORDERS);
   const [customers] = useState<AdminCustomer[]>(INITIAL_ADMIN_CUSTOMERS);
@@ -279,16 +292,31 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const loadAdminCatalog = useCallback(async () => {
-    const categoryResponse = await fetch('/api/categories?includeInactive=true', {
-      cache: 'no-store',
-      credentials: 'same-origin',
-    });
-    const categoryData = await readApiResponse<AdminCategoryListResponse>(
-      categoryResponse,
-      'Could not load categories from MongoDB.'
-    );
-    if (categoryData.source !== 'mongodb') {
-      throw new Error('Admin categories are not connected to MongoDB.');
+    setCategoriesLoading(true);
+    setCategoriesError(null);
+    let categoryData: AdminCategoryListResponse;
+    try {
+      const categoryResponse = await fetch('/api/categories?includeInactive=true', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+      categoryData = await readApiResponse<AdminCategoryListResponse>(
+        categoryResponse,
+        'Could not load categories from MongoDB.'
+      );
+      if (categoryData.source !== 'mongodb') {
+        throw new Error('Admin categories are not connected to MongoDB.');
+      }
+      setCategories(
+        categoryData.categories.map((category, index) =>
+          toAdminCategory(category, index + 1, categoryData.categories)
+        )
+      );
+      setCategoriesLoading(false);
+    } catch (error) {
+      setCategoriesError(error instanceof Error ? error.message : 'Could not load categories.');
+      setCategoriesLoading(false);
+      throw error;
     }
 
     const collectionResponse = await fetch('/api/collections?includeInactive=true', {
@@ -344,14 +372,13 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       mongoProducts.push(...result.products);
     }
 
-    setCategories(
-      categoryData.categories.map((category, index) =>
-        toAdminCategory(category, index + 1, categoryData.categories)
-      )
-    );
     setProducts(mongoProducts.map(toAdminProduct));
     setCollections(collectionData.collections.map((collection) => ({ ...collection })));
   }, []);
+
+  const refreshCategories = useCallback(async () => {
+    await loadAdminCatalog();
+  }, [loadAdminCatalog]);
 
   const loadAdminReviews = useCallback(async () => {
     const response = await fetch('/api/admin/reviews', {
@@ -600,6 +627,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         isFeatured: input.isFeatured ?? false,
         isBestSeller: input.bestSeller,
         isNewArrival: input.newArrival,
+        newArrivalUntil: input.newArrivalUntil,
         isActive: input.status === 'Published',
         showOnHomepage: input.showOnHomepage,
         tag: input.tags[0] || '',
@@ -660,6 +688,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
           : {}),
         ...(typeof updates.bestSeller === 'boolean' ? { isBestSeller: updates.bestSeller } : {}),
         ...(typeof updates.newArrival === 'boolean' ? { isNewArrival: updates.newArrival } : {}),
+        ...(updates.newArrivalUntil !== undefined
+          ? { newArrivalUntil: updates.newArrivalUntil }
+          : {}),
         ...(typeof updates.status === 'string' ? { isActive: updates.status === 'Published' } : {}),
       }),
     });
@@ -724,7 +755,11 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   };
 
   const addCategory = async (
-    input: Omit<AdminCategory, 'id' | 'productCount' | 'displayOrder'>
+    input: Pick<
+      AdminCategory,
+      'name' | 'slug' | 'audience' | 'parentId' | 'description' | 'image' | 'isActive' |
+      'showOnHomepage' | 'showInMenu' | 'menuOrder' | 'seoTitle' | 'seoDescription'
+    >
   ): Promise<AdminCategory> => {
     const response = await fetch('/api/categories', {
       method: 'POST',
@@ -736,9 +771,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         audience: input.audience ?? 'Women',
         image: input.image,
         parentId: input.parentId ?? null,
-        parentCategorySlug: input.parentCategory ? slugify(input.parentCategory) : null,
-        subcategories: input.subcategories,
-        sortOrder: input.sortOrder,
         showOnHomepage: input.showOnHomepage,
         showInMenu: input.showInMenu,
         menuOrder: input.menuOrder,
@@ -758,12 +790,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     );
     setCategories((previous) =>
       [...previous, created]
-        .sort((left, right) => (left.sortOrder ?? left.displayOrder) - (right.sortOrder ?? right.displayOrder))
-        .map((category, index) => ({
-          ...category,
-          sortOrder: index + 1,
-          displayOrder: index + 1,
-        }))
+        .sort((left, right) => left.sortOrder - right.sortOrder)
     );
     dispatchCategorySync();
     notify(`Category "${created.name}" added to MongoDB.`);
@@ -771,6 +798,11 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateCategory = async (id: string, updates: Partial<AdminCategory>): Promise<void> => {
+    const currentCategory = categories.find((category) => category.id === id);
+    if (!currentCategory) throw new Error('Category not found. Reload and try again.');
+    if (!currentCategory.updatedAt) {
+      throw new Error('Category version is unavailable. Reload the category before saving.');
+    }
     const response = await fetch(`/api/categories/${encodeURIComponent(id)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -782,15 +814,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...(typeof updates.image === 'string' ? { image: updates.image } : {}),
         ...(updates.parentId !== undefined ? { parentId: updates.parentId } : {}),
         ...(typeof updates.isActive === 'boolean' ? { isActive: updates.isActive } : {}),
-        ...(Array.isArray(updates.subcategories) ? { subcategories: updates.subcategories } : {}),
-        ...(updates.parentCategory !== undefined
-          ? {
-              parentCategorySlug: updates.parentCategory
-                ? categories.find((category) => category.name === updates.parentCategory)?.slug ??
-                  slugify(updates.parentCategory)
-                : null,
-            }
-          : {}),
         ...(typeof updates.sortOrder === 'number' ? { sortOrder: updates.sortOrder } : {}),
         ...(typeof updates.showOnHomepage === 'boolean'
           ? { showOnHomepage: updates.showOnHomepage }
@@ -801,6 +824,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         ...(typeof updates.seoDescription === 'string'
           ? { seoDescription: updates.seoDescription }
           : {}),
+        expectedUpdatedAt: currentCategory.updatedAt,
       }),
     });
     const result = await readApiResponse<{ category: CategoryInfo }>(
@@ -809,7 +833,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     );
     const updated = toAdminCategory(
       result.category,
-      categories.find((category) => category.id === id)?.displayOrder ?? categories.length,
+      currentCategory.sortOrder,
       categories.map((category) => ({
         slug: category.slug,
         name: category.name,
@@ -817,9 +841,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     );
     if (typeof updates.sortOrder === 'number') {
       const ordered = [...categories].sort(
-        (left, right) =>
-          (left.sortOrder ?? left.displayOrder) -
-          (right.sortOrder ?? right.displayOrder)
+        (left, right) => left.sortOrder - right.sortOrder
       );
       const currentIndex = ordered.findIndex((category) => category.id === id);
       if (currentIndex >= 0) {
@@ -833,7 +855,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
           ordered.map((category, index) => ({
             ...category,
             sortOrder: index + 1,
-            displayOrder: index + 1,
           }))
         );
       } else {
@@ -866,7 +887,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
             .map((category, index) => ({
               ...category,
               sortOrder: index + 1,
-              displayOrder: index + 1,
             }))
         );
         if (target) {
@@ -910,8 +930,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
   const reorderCategory = async (id: string, direction: 'up' | 'down') => {
     const sorted = [...categories].sort(
-      (a, b) =>
-        (a.sortOrder ?? a.displayOrder) - (b.sortOrder ?? b.displayOrder)
+      (a, b) => a.sortOrder - b.sortOrder
     );
     const index = sorted.findIndex((category) => category.id === id);
     if (index === -1) return;
@@ -1213,6 +1232,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         deleteProduct,
         updateProductStock,
         categories,
+        categoriesLoading,
+        categoriesError,
+        refreshCategories,
         addCategory,
         updateCategory,
         deleteCategory,

@@ -160,7 +160,7 @@ async function main() {
           ? [
               CategoryModel.updateMany(
                 { $or: [{ parentId: alias._id }, { parentCategorySlug: alias.slug }] },
-                { $set: { parentId: existing._id, parentCategorySlug: seed.slug } }
+                { $set: { parentId: existing._id }, $unset: { parentCategorySlug: '' } }
               ),
               ProductModel.updateMany(
                 { secondaryCategories: alias.slug },
@@ -191,7 +191,6 @@ async function main() {
               image: seed.image,
               imagePublicId: extractCloudinaryPublicId(seed.image),
               parentId: parent ?? null,
-              parentCategorySlug: parent ? 'bracelets' : null,
               sortOrder: seed.sortOrder,
               showOnHomepage: true,
               showInMenu: true,
@@ -212,8 +211,6 @@ async function main() {
           image: seed.image,
           imagePublicId: extractCloudinaryPublicId(seed.image),
           parentId: parent ?? null,
-          parentCategorySlug: parent ? 'bracelets' : null,
-          subcategories: [],
           sortOrder: seed.sortOrder,
           showOnHomepage: true,
           showInMenu: true,
@@ -245,7 +242,7 @@ async function main() {
           ),
           CategoryModel.updateMany(
             { parentCategorySlug: legacySlug },
-            { $set: { parentId: category._id, parentCategorySlug: seed.slug } }
+            { $set: { parentId: category._id }, $unset: { parentCategorySlug: '' } }
           ),
         ]);
       }
@@ -259,8 +256,8 @@ async function main() {
             { $set: { category: existing._id, categorySlug: seed.slug, categoryLabel: seed.name } }
           ),
           CategoryModel.updateMany(
-            { parentCategorySlug: existing.slug },
-            { $set: { parentCategorySlug: seed.slug } }
+            { parentId: existing._id },
+            { $unset: { parentCategorySlug: '' } }
           ),
           ProductModel.updateMany(
             { secondaryCategories: existing.slug },
@@ -269,7 +266,7 @@ async function main() {
           ),
           CategoryModel.updateMany(
             { parentId: existing._id },
-            { $set: { parentCategorySlug: seed.slug } }
+            { $unset: { parentCategorySlug: '' } }
           ),
         ]);
       } else {

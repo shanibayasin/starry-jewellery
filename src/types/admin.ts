@@ -32,6 +32,7 @@ export interface AdminProduct {
   isFeatured?: boolean;
   bestSeller: boolean;
   newArrival: boolean;
+  newArrivalUntil?: string | null;
   onSale: boolean;
   status: AdminProductStatus;
   soldCount: number;
@@ -42,22 +43,24 @@ export interface AdminCategory {
   id: string;
   name: string;
   slug: string;
-  audience?: 'Women' | 'Men' | 'Youth' | 'Curated';
+  audience?: import('@/types/category').CategoryAudience;
   parentId?: string | null;
   parentCategory: string | null;
   subcategories: string[];
   description: string;
   image: string;
-  sortOrder?: number;
+  sortOrder: number;
+  displayOrder?: number;
   showOnHomepage?: boolean;
   showInMenu?: boolean;
   menuOrder?: number;
   seoTitle?: string;
   seoDescription?: string;
-  displayOrder: number;
   isActive: boolean;
   productCount: number;
+  activeProductCount?: number;
   childCategoryCount?: number;
+  updatedAt?: string;
 }
 
 export interface AdminCollection {

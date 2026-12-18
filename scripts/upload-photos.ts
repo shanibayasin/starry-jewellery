@@ -247,7 +247,7 @@ async function processBatch(
   options: { dryRun: boolean; force: boolean; skipCloudinaryLookup: boolean }
 ): Promise<SummaryRow> {
   const category = await CategoryModel.findOne({ slug: batch.categorySlug })
-    .select('name slug audience parentCategorySlug')
+    .select('name slug audience parentId')
     .lean();
   if (!category) {
     return {
@@ -258,6 +258,9 @@ async function processBatch(
       details: 'No matching MongoDB category exists.',
     };
   }
+  const parentCategory = category.parentId
+    ? await CategoryModel.findById(category.parentId).select('slug').lean()
+    : null;
 
   const existing = await ProductModel.findOne({ slug: batch.productSlug })
     .select('_id images cloudinaryPublicIds')
@@ -352,7 +355,7 @@ async function processBatch(
     category: category._id,
     categorySlug: category.slug,
     categoryLabel: category.name,
-    secondaryCategories: category.parentCategorySlug ? [category.parentCategorySlug] : [],
+    secondaryCategories: parentCategory?.slug ? [parentCategory.slug] : [],
     collectionSlug: 'everyday-fine-gold',
     gender: genderForAudience(category.audience),
     productType: 'Fashion Jewelry',

@@ -6,6 +6,7 @@ import { Edit2, Plus, Search, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import { isStorefrontJewelryProduct } from '@/lib/catalogRules';
 import { slugify } from '@/lib/validators';
+import { isActiveNewArrival } from '@/lib/newArrivals';
 import { formatAdminPkr } from '@/data/adminMockData';
 import { AdminPageHeader, AdminStatusBadge } from '@/components/admin/AdminUi';
 
@@ -182,6 +183,7 @@ export default function AdminProductsPage() {
                 <th className="py-3 pr-3 font-semibold">Sale Price</th>
                 <th className="py-3 pr-3 font-semibold">Stock</th>
                 <th className="py-3 pr-3 font-semibold">Featured</th>
+                <th className="py-3 pr-3 font-semibold">New Arrival</th>
                 <th className="py-3 pr-3 font-semibold">Status</th>
                 <th className="py-3 font-semibold text-right">Actions</th>
               </tr>
@@ -189,7 +191,7 @@ export default function AdminProductsPage() {
             <tbody className="divide-y divide-[#F5ECE2]">
               {paginated.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-10 text-center text-sm text-[#7A5B4C]">
+                  <td colSpan={11} className="py-10 text-center text-sm text-[#7A5B4C]">
                     No products match the selected filters.
                   </td>
                 </tr>
@@ -284,6 +286,36 @@ export default function AdminProductsPage() {
                         />
                         {product.isFeatured ? 'Featured' : 'Set featured'}
                       </label>
+                    </td>
+                    <td className="py-3 pr-3">
+                      {product.newArrival ? (
+                        <div>
+                          <span
+                            className={`font-semibold ${
+                              isActiveNewArrival({
+                                isNewArrival: product.newArrival,
+                                newArrivalUntil: product.newArrivalUntil,
+                              })
+                                ? 'text-[#3F7040]'
+                                : 'text-[#B26A14]'
+                            }`}
+                          >
+                            {isActiveNewArrival({
+                              isNewArrival: product.newArrival,
+                              newArrivalUntil: product.newArrivalUntil,
+                            })
+                              ? 'Active'
+                              : 'Expired'}
+                          </span>
+                          <div className="mt-0.5 text-[10px] text-[#8C6D5E]">
+                            {product.newArrivalUntil
+                              ? `Until ${new Date(product.newArrivalUntil).toLocaleDateString()}`
+                              : 'No expiry'}
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-[#8C6D5E]">Off</span>
+                      )}
                     </td>
                     <td className="py-3 pr-3">
                       {isStorefrontJewelryProduct(
