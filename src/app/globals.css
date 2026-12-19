@@ -84,11 +84,12 @@
 @media (max-width: 767px) {
   .hero-slide-frame {
     aspect-ratio: auto;
-    height: clamp(300px, 78vw, 420px);
+    height: clamp(210px, 56.25vw, 300px);
   }
 
   .hero-slide-banner-image {
-    object-fit: contain;
+    object-fit: cover;
+    background-color: #FFFDFC;
   }
 }
 

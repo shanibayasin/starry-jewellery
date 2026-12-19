@@ -21,7 +21,6 @@ import { CATEGORY_SYNC_EVENT } from '@/lib/categorySync';
 import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
-import type { SaleCampaign } from '@/types/saleCampaign';
 import type { MenuData } from '@/types/menu';
 import type { Product } from '@/types/store';
 
@@ -142,8 +141,6 @@ export function Header() {
   const [menuData, setMenuData] = useState<MenuData | null>(null);
   const [menuDataError, setMenuDataError] = useState<string | null>(null);
   const [currencyOpen, setCurrencyOpen] = useState(false);
-  const [saleCampaign, setSaleCampaign] = useState<SaleCampaign | null>(null);
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [announcementIndex, setAnnouncementIndex] = useState(0);
 
   const searchBarRef = useRef<HTMLDivElement>(null);
@@ -213,58 +210,6 @@ export function Header() {
   }, []);
 
   useEffect(() => {
-    const controller = new AbortController();
-    const loadCampaign = async () => {
-      try {
-        const response = await fetch('/api/sale-campaign', {
-          cache: 'no-store',
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          throw new Error(`Sale campaign request failed with HTTP ${response.status}.`);
-        }
-        const campaign = (await response.json()) as SaleCampaign | null;
-        if (controller.signal.aborted) return;
-        setSaleCampaign(
-          campaign && Date.parse(campaign.endsAt) > Date.now() ? campaign : null
-        );
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        console.error('Failed to load the current sale campaign.', error);
-        setSaleCampaign(null);
-      }
-    };
-
-    void loadCampaign();
-    window.addEventListener('focus', loadCampaign);
-    return () => {
-      controller.abort();
-      window.removeEventListener('focus', loadCampaign);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!saleCampaign) {
-      setSecondsLeft(null);
-      return;
-    }
-
-    const updateCountdown = () => {
-      const remainingMs = Date.parse(saleCampaign.endsAt) - Date.now();
-      if (!Number.isFinite(remainingMs) || remainingMs <= 0) {
-        setSecondsLeft(null);
-        setSaleCampaign(null);
-        return;
-      }
-      setSecondsLeft(Math.ceil(remainingMs / 1000));
-    };
-
-    updateCountdown();
-    const timer = window.setInterval(updateCountdown, 1000);
-    return () => window.clearInterval(timer);
-  }, [saleCampaign]);
-
-  useEffect(() => {
     setDrawerOpen(false);
     setSearchOpen(false);
     setCurrencyOpen(false);
@@ -330,18 +275,13 @@ export function Header() {
     router.push(query ? `/shop?q=${encodeURIComponent(query)}` : '/shop');
   };
 
-  const countdownSeconds = secondsLeft ?? 0;
-  const days = Math.floor(countdownSeconds / 86400);
-  const hours = Math.floor((countdownSeconds % 86400) / 3600);
-  const minutes = Math.floor((countdownSeconds % 3600) / 60);
-  const seconds = countdownSeconds % 60;
 
   return (
     <header className="relative z-40 w-full bg-white">
       {homepageConfig.announcementBarEnabled && (
         <div
           aria-label="Store announcements"
-          className="flex h-10 items-center justify-center bg-[#E43B2F] px-3 text-white sm:h-11"
+          className="flex h-10 items-center justify-center bg-[#111111] px-3 text-white sm:h-11"
         >
           <div className="flex w-full max-w-[1380px] items-center justify-between sm:px-6 lg:px-10">
             <button
@@ -378,33 +318,6 @@ export function Header() {
         </div>
       )}
 
-      {saleCampaign && secondsLeft !== null && secondsLeft > 0 && (
-        <div className="bg-[#631119] px-3 py-[9px] text-white sm:py-[10px]">
-          <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-center gap-3 sm:gap-4">
-            <span className="whitespace-nowrap pt-1 text-[14px] font-normal sm:text-[17px]">
-              {saleCampaign.title}
-            </span>
-            <div className="flex items-center gap-[3px] sm:gap-1" aria-label="Sale countdown">
-              <FlipUnit label="Days" value={days} />
-              <FlipColon />
-              <FlipUnit label="Hours" value={hours} />
-              <FlipColon />
-              <FlipUnit label="Minutes" value={minutes} />
-              <FlipColon />
-              <FlipUnit label="Seconds" value={seconds} />
-            </div>
-            <span className="whitespace-nowrap pt-1 text-[14px] font-normal sm:text-[17px]">
-              {saleCampaign.discountText}
-            </span>
-            <Link
-              href={saleCampaign.buttonLink}
-              className="inline-flex h-[34px] items-center justify-center whitespace-nowrap rounded-[5px] bg-white px-5 text-[13.5px] font-medium text-[#631119] shadow-[0_2px_6px_rgba(0,0,0,0.22)] transition-colors hover:bg-[#FFF7F0] active:scale-[0.98] sm:h-[38px] sm:px-6 sm:text-[15px]"
-            >
-              {saleCampaign.buttonText}
-            </Link>
-          </div>
-        </div>
-      )}
 
       <div className="bg-white px-3 py-0 sm:px-[30px]">
         <div className="grid h-[34px] grid-cols-[1fr_auto_1fr] items-center bg-[#F4EBDD] px-3 text-[9px] text-[#3B2117] sm:h-[44px] sm:px-8 sm:text-[13px] lg:px-[4.5%]">
