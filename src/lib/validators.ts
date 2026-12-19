@@ -186,6 +186,19 @@ const productUpdateImagesSchema = z
 export const productUpdateSchema = productInputSchema.partial().extend({
   images: productUpdateImagesSchema.optional(),
 });
+
+const bridalProductImagesSchema = z
+  .array(safeImageSchema)
+  .max(MAX_PRODUCT_IMAGE_COUNT, `A product can have up to ${MAX_PRODUCT_IMAGE_COUNT} images.`);
+
+export const bridalProductInputSchema = productInputSchema.extend({
+  images: bridalProductImagesSchema,
+});
+
+export const bridalProductUpdateSchema = productUpdateSchema.extend({
+  images: bridalProductImagesSchema.optional(),
+});
+
 export const productFeaturedUpdateSchema = z
   .object({ isFeatured: z.boolean() })
   .strict();

@@ -17,13 +17,14 @@ export class ProductImageUpdateValidationError extends Error {
 
 export function validateProductImageUpdates(
   submittedImages: readonly unknown[] | undefined,
-  savedImages: readonly string[]
+  savedImages: readonly string[],
+  allowEmpty = false
 ): void {
   if (!submittedImages) return;
 
   const savedImageSet = new Set(savedImages.map((image) => image.trim()));
   const issues: Array<{ path: (string | number)[]; message: string }> = [];
-  if (submittedImages.length === 0) {
+  if (submittedImages.length === 0 && !allowEmpty) {
     issues.push({ path: ['images'], message: 'At least one product image URL is required.' });
   }
   if (submittedImages.length > MAX_PRODUCT_IMAGE_COUNT) {

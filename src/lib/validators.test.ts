@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   categoryInputSchema,
+  bridalProductInputSchema,
+  bridalProductUpdateSchema,
   isProductImageCandidateUrl,
   isProductImageUrl,
   productInputSchema,
+  productUpdateSchema,
   slugify,
 } from './validators';
 
@@ -142,4 +145,24 @@ test('product API schema defaults New Arrival to false', () => {
 
   assert.equal(result.success, true);
   if (result.success) assert.equal(result.data.isNewArrival, false);
+});
+
+test('allows Bridal products to be created and edited before image upload', () => {
+  const product = {
+    name: 'Bridal test necklace set',
+    description: 'A Bridal test necklace set awaiting its Cloudinary image.',
+    category: 'bridal-jewellery-sets',
+    gender: 'Women',
+    price: 25000,
+    images: [],
+    sku: 'BRD-TEST-001',
+    stock: 5,
+    material: 'Bridal jewellery',
+    weight: 'Standard',
+  };
+
+  assert.equal(bridalProductInputSchema.safeParse(product).success, true);
+  assert.equal(productInputSchema.safeParse(product).success, false);
+  assert.equal(bridalProductUpdateSchema.safeParse({ images: [] }).success, true);
+  assert.equal(productUpdateSchema.safeParse({ images: [] }).success, false);
 });

@@ -3,13 +3,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { formatPkr, getDiscountPercent } from '@/data/catalog';
+import { ArrowDownUp, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { getDiscountPercent } from '@/data/catalog';
 import { matchesStorefrontGenderFilter } from '@/lib/catalogRules';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import type { CategoryInfo, ProductType } from '@/types/store';
 import { ProductCard } from '@/components/product/ProductCard';
 
 type SortKey = 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'best-selling';
+
+function formatFacetLabel(value: string): string {
+  return value
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
 
 export default function CategoryListingClient({
   slug,
@@ -36,6 +43,8 @@ export default function CategoryListingClient({
   const [selectedType, setSelectedType] = useState<'all' | ProductType>('all');
   const [inStockOnly, setInStockOnly] = useState(false);
   const [discountedOnly, setDiscountedOnly] = useState(false);
+  const [selectedOccasion, setSelectedOccasion] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [bridalProducts, setBridalProducts] = useState<import('@/types/store').Product[]>([]);
   const [bridalCatalogLoading, setBridalCatalogLoading] = useState(
     initialCategory.isBridalCategory === true
@@ -118,6 +127,21 @@ export default function CategoryListingClient({
     return slugs;
   }, [categories, category]);
 
+  const childCategories = useMemo(
+    () =>
+      categories
+        .filter(
+          (candidate) =>
+            category !== undefined &&
+            (candidate.parentId === category.id ||
+              candidate.parentCategorySlug === category.slug ||
+              candidate.slug.startsWith(`${category.slug}-`) ||
+              candidate.slug.endsWith(`-${category.slug}`))
+        )
+        .sort((left, right) => (left.sortOrder ?? 0) - (right.sortOrder ?? 0)),
+    [categories, category]
+  );
+
   const categoryProducts = useMemo(() => {
     const sourceProducts = isBridalCategory ? bridalProducts : publishedProducts;
     const matchesCategory = sourceProducts.filter(
@@ -131,11 +155,30 @@ export default function CategoryListingClient({
     );
   }, [publishedProducts, bridalProducts, isBridalCategory, categorySlugs, selectedGender]);
 
+  const occasionFacets = useMemo(() => {
+    const facets = new Map<string, string>();
+    for (const product of categoryProducts) {
+      for (const value of [...(product.occasions ?? []), ...(product.weddingEvents ?? [])]) {
+        const key = value.trim().toLowerCase();
+        if (key && !facets.has(key)) facets.set(key, value.trim());
+      }
+    }
+    return [...facets.values()].slice(0, 4);
+  }, [categoryProducts]);
+
   const products = useMemo(() => {
     const filtered = categoryProducts.filter((p) => {
       if (selectedType !== 'all' && p.productType !== selectedType) return false;
       if (inStockOnly && !p.inStock) return false;
       if (discountedOnly && !getDiscountPercent(p.pricePkr, p.oldPricePkr)) return false;
+      if (
+        selectedOccasion &&
+        ![...(p.occasions ?? []), ...(p.weddingEvents ?? [])].some(
+          (value) => value.trim().toLowerCase() === selectedOccasion.toLowerCase()
+        )
+      ) {
+        return false;
+      }
       return true;
     });
 
@@ -154,7 +197,7 @@ export default function CategoryListingClient({
           return Number(b.featured) - Number(a.featured) || b.salesRank - a.salesRank;
       }
     });
-  }, [categoryProducts, selectedType, inStockOnly, discountedOnly, sortBy]);
+  }, [categoryProducts, selectedType, inStockOnly, discountedOnly, selectedOccasion, sortBy]);
 
   const updateGender = (gender: 'men' | 'women') => {
     const nextParams = new URLSearchParams(searchParams.toString());
@@ -193,85 +236,93 @@ export default function CategoryListingClient({
     );
   }
 
-  const priceMin =
-    categoryProducts.length > 0 ? Math.min(...categoryProducts.map((p) => p.pricePkr)) : 0;
-  const priceMax =
-    categoryProducts.length > 0 ? Math.max(...categoryProducts.map((p) => p.pricePkr)) : 0;
+  const rawCategoryIntro = category?.description?.trim() || category?.tagline?.trim() || '';
+  const categoryIntro =
+    category && rawCategoryIntro.toLowerCase().startsWith(`${category.name.toLowerCase()} from starry`)
+      ? category.seoDescription?.trim() ?? ''
+      : rawCategoryIntro;
 
   return (
-    <div className="bg-[#FFF8F1] min-h-screen">
-      {/* Category Header */}
-      <div className="bg-[#FDF3E7] border-b border-[#EAD8C6] py-8 lg:py-10">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5">
-          <nav
-            aria-label="Breadcrumb"
-            className="text-xs text-[#7A5B4C] flex flex-wrap items-center gap-2"
-          >
-            <Link href="/" className="hover:text-[#3B2117]">
-              Home
-            </Link>
+    <div className="min-h-screen bg-[#FBF8F2] text-[#2B241F]">
+      <section className="border-b border-[#E7DCCB] bg-[#FBF8F2]">
+        <div className="mx-auto max-w-[1720px] px-5 pt-5 sm:px-8 lg:px-12">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#735F4D] sm:text-sm">
+            <Link href="/" className="transition-colors hover:text-[#9A6B2F]">Home</Link>
             <span aria-hidden="true">/</span>
             {category?.parentCategory ? (
               <>
-                <Link
-                  href={`/category/${category.parentCategory.slug}`}
-                  className="hover:text-[#3B2117]"
-                >
+                <Link href={`/category/${category.parentCategory.slug}`} className="transition-colors hover:text-[#9A6B2F]">
                   {category.parentCategory.name}
                 </Link>
                 <span aria-hidden="true">/</span>
               </>
             ) : (
               <>
-                <Link href="/categories" className="hover:text-[#3B2117]">
-                  Categories
-                </Link>
+                <Link href="/categories" className="transition-colors hover:text-[#9A6B2F]">Categories</Link>
                 <span aria-hidden="true">/</span>
               </>
             )}
-            <span className="text-[#3B2117] font-semibold">
-              {category?.name ?? 'Loading...'}
-            </span>
+            <span className="font-medium text-[#3B3028]">{category?.name ?? 'Collection'}</span>
           </nav>
-
-          <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-semibold text-[#3B2117]">
-            {category?.name ?? 'Collection'}
-          </h1>
-          {(category?.description || category?.tagline) && (
-            <p className="text-sm sm:text-base text-[#7A5B4C] max-w-2xl">
-              {category.description || category.tagline}
-            </p>
-          )}
-          {!loading && category && (
-            <p className="text-xs font-medium text-[#7A5B4C] tabular-nums pt-0.5">
-              {categoryProducts.length} {categoryProducts.length === 1 ? 'piece' : 'pieces'}
-              {categoryProducts.length > 0 &&
-                ` · From ${formatPkr(priceMin)} to ${formatPkr(priceMax)}`}
-            </p>
-          )}
         </div>
-      </div>
 
-      {/* Category Quick Strip */}
-      <div className="bg-[#FFFDF9] border-b border-[#EAD8C6]">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-2 overflow-x-auto">
-          {categories.map((cat) => (
-            <Link
-              key={cat.slug}
-              href={`/category/${cat.slug}`}
-              className={`px-3.5 py-1.5 text-xs font-semibold rounded-full whitespace-nowrap shrink-0 transition-colors ${
-                cat.slug === category?.slug
-                  ? 'bg-[#5A2E1B] text-[#FFF8F1]'
-                  : 'bg-[#FAF4ED] text-[#6D4E3F] hover:text-[#3B2117] hover:bg-[#F1DFD0]'
-              }`}
+        <div className="mx-auto max-w-[1100px] px-5 pb-8 pt-8 text-center sm:px-8 sm:pb-10 sm:pt-9 lg:pb-11">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A36D2C] sm:text-xs">
+            The Starry Edit
+          </p>
+          <h1 className="mt-3 flex flex-wrap items-baseline justify-center gap-x-3 gap-y-0.5 text-[#29221D] sm:gap-x-5">
+            <span className="font-serif text-[42px] font-normal leading-[0.95] sm:text-6xl lg:text-7xl">
+              {category?.name ?? 'Fine Jewellery'}
+            </span>
+            <span
+              className="text-[42px] leading-none text-[#B9874B] sm:text-6xl lg:text-7xl"
+              style={{ fontFamily: 'var(--font-alex-brush)' }}
             >
-              {cat.name}
-            </Link>
-          ))}
-        </div>
-      </div>
+              Collection
+            </span>
+          </h1>
+          {categoryIntro && (
+            <p className="mx-auto mt-5 max-w-[790px] text-sm leading-6 text-[#66574B] sm:mt-6 sm:text-base sm:leading-8">
+              {categoryIntro}
+            </p>
+          )}
 
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+          {(childCategories.length > 0 || occasionFacets.length > 0) && (
+            <div className="mx-auto mt-7 flex max-w-[960px] flex-wrap items-center justify-center gap-x-6 gap-y-3 sm:mt-8 sm:gap-x-9">
+              {childCategories.slice(0, 4).map((child) => (
+                <Link
+                  key={child.slug}
+                  href={`/category/${child.slug}`}
+                  className="border-b border-transparent pb-1 text-xs font-medium text-[#594B40] transition-colors hover:border-[#B9874B] hover:text-[#9A6B2F] sm:text-sm"
+                >
+                  {child.name}
+                </Link>
+              ))}
+              {occasionFacets.map((occasion) => (
+                <button
+                  key={occasion}
+                  type="button"
+                  onClick={() =>
+                    setSelectedOccasion((current) =>
+                      current.toLowerCase() === occasion.toLowerCase() ? '' : occasion
+                    )
+                  }
+                  aria-pressed={selectedOccasion.toLowerCase() === occasion.toLowerCase()}
+                  className={`border-b pb-1 text-xs font-medium transition-colors sm:text-sm ${
+                    selectedOccasion.toLowerCase() === occasion.toLowerCase()
+                      ? 'border-[#B9874B] text-[#9A6B2F]'
+                      : 'border-transparent text-[#594B40] hover:border-[#B9874B] hover:text-[#9A6B2F]'
+                  }`}
+                >
+                  {formatFacetLabel(occasion)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-[1720px] px-5 pb-10 pt-5 sm:px-8 sm:pb-12 sm:pt-6 lg:px-12">
         {(isBridalCategory ? bridalCatalogError : catalogError) && (
           <p
             role="alert"
@@ -281,81 +332,108 @@ export default function CategoryListingClient({
           </p>
         )}
 
-        {/* Toolbar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-7 pb-4 border-b border-[#EAD8C6]">
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-[#7A5B4C] tabular-nums mr-1">
-              Showing <span className="font-bold text-[#3B2117]">{products.length}</span>{' '}
-              {products.length === 1 ? 'piece' : 'pieces'}
-            </p>
-
-            <select
-              aria-label="Filter by product type"
-              value={selectedType}
-              onChange={(e) => setSelectedType(e.target.value as 'all' | ProductType)}
-              className="h-9 px-3 text-xs font-medium bg-[#FFFDF9] border border-[#EAD8C6] rounded-xl text-[#3B2117]"
-            >
-              <option value="all">All Finishes</option>
-              <option value="22K Gold">22K Gold</option>
-              <option value="18K Gold">18K Gold</option>
-              <option value="Polki & Kundan">Polki &amp; Kundan</option>
-              <option value="Diamond & Gemstone">Diamond &amp; Gemstone</option>
-              <option value="Pearl">Pearl</option>
-              <option value="Fashion Jewelry">Fashion Jewellery</option>
-            </select>
-
-            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3B2117] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={inStockOnly}
-                onChange={(e) => setInStockOnly(e.target.checked)}
-                className="accent-[#5A2E1B]"
-              />
-              In Stock
-            </label>
-
-            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3B2117] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={discountedOnly}
-                onChange={(e) => setDiscountedOnly(e.target.checked)}
-                className="accent-[#5A2E1B]"
-              />
-              On Sale
-            </label>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <label className="flex items-center gap-2 text-xs text-[#7A5B4C] whitespace-nowrap">
-              Audience:
-              <select
-                aria-label="Filter by audience"
-                value={selectedGender}
-                onChange={(event) =>
-                updateGender(event.currentTarget.value as 'men' | 'women')
-                }
-                className="h-9 rounded-xl border border-[#EAD8C6] bg-[#FFFDF9] px-3 text-xs font-medium text-[#3B2117]"
+        <div className="mb-7 border-y border-[#E4D9C9] bg-[#FFFDF9]">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-5">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:gap-x-8">
+              <button
+                type="button"
+                aria-expanded={filtersOpen}
+                aria-controls="category-filter-panel"
+                onClick={() => setFiltersOpen((open) => !open)}
+                className={`inline-flex items-center gap-2 text-sm font-semibold transition-colors ${
+                  filtersOpen ? 'text-[#9A6B2F]' : 'text-[#29221D] hover:text-[#9A6B2F]'
+                }`}
               >
-                <option value="women">Women</option>
-                <option value="men">Men</option>
-              </select>
-            </label>
-            <label htmlFor="cat-sort" className="text-xs text-[#7A5B4C] whitespace-nowrap">
-              Sort by:
-            </label>
-            <select
-              id="cat-sort"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortKey)}
-              className="h-9 px-3 text-xs sm:text-sm font-medium bg-[#FFFDF9] border border-[#EAD8C6] rounded-xl text-[#3B2117]"
-            >
-              <option value="best-selling">Popular</option>
-              <option value="featured">Featured</option>
-              <option value="newest">Newest</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-            </select>
+                <SlidersHorizontal className="h-4 w-4" />
+                Filter
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} />
+              </button>
+              <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#29221D]">
+                <ArrowDownUp className="h-4 w-4" />
+                <span>Sort</span>
+                <select
+                  id="cat-sort"
+                  value={sortBy}
+                  onChange={(event) => setSortBy(event.target.value as SortKey)}
+                  aria-label="Sort products"
+                  className="max-w-[150px] bg-transparent text-sm font-medium text-[#51453B] outline-none"
+                >
+                  <option value="best-selling">Popular</option>
+                  <option value="featured">Featured</option>
+                  <option value="newest">Newest</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={() => setSortBy('featured')}
+                aria-pressed={sortBy === 'featured'}
+                className={`border-b pb-0.5 text-sm transition-colors ${
+                  sortBy === 'featured'
+                    ? 'border-[#B9874B] font-semibold text-[#9A6B2F]'
+                    : 'border-transparent text-[#51453B] hover:border-[#B9874B] hover:text-[#9A6B2F]'
+                }`}
+              >
+                Featured
+              </button>
+            </div>
+            <span className="ml-auto text-xs tabular-nums text-[#806B58]">
+              {products.length} {products.length === 1 ? 'Result' : 'Results'}
+            </span>
           </div>
+
+          {filtersOpen && (
+            <div id="category-filter-panel" className="grid gap-4 border-t border-[#EEE5D9] px-3 py-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-4">
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-[#66574B]">
+                Jewellery type
+                <select
+                  aria-label="Filter by product type"
+                  value={selectedType}
+                  onChange={(event) => setSelectedType(event.target.value as 'all' | ProductType)}
+                  className="h-10 rounded-sm border border-[#DCCFBE] bg-white px-3 text-sm text-[#29221D]"
+                >
+                  <option value="all">All finishes</option>
+                  <option value="22K Gold">22K Gold</option>
+                  <option value="18K Gold">18K Gold</option>
+                  <option value="Polki & Kundan">Polki &amp; Kundan</option>
+                  <option value="Diamond & Gemstone">Diamond &amp; Gemstone</option>
+                  <option value="Pearl">Pearl</option>
+                  <option value="Fashion Jewelry">Fashion Jewellery</option>
+                </select>
+              </label>
+              <label className="flex items-center gap-2 text-sm text-[#51453B]">
+                <input
+                  type="checkbox"
+                  checked={inStockOnly}
+                  onChange={(event) => setInStockOnly(event.target.checked)}
+                  className="accent-[#9A6B2F]"
+                />
+                In stock
+              </label>
+              <label className="flex items-center gap-2 text-sm text-[#51453B]">
+                <input
+                  type="checkbox"
+                  checked={discountedOnly}
+                  onChange={(event) => setDiscountedOnly(event.target.checked)}
+                  className="accent-[#9A6B2F]"
+                />
+                On sale
+              </label>
+              <label className="flex flex-col gap-1.5 text-xs font-medium text-[#66574B]">
+                Audience
+                <select
+                  aria-label="Filter by audience"
+                  value={selectedGender}
+                  onChange={(event) => updateGender(event.currentTarget.value as 'men' | 'women')}
+                  className="h-10 rounded-sm border border-[#DCCFBE] bg-white px-3 text-sm text-[#29221D]"
+                >
+                  <option value="women">Women</option>
+                  <option value="men">Men</option>
+                </select>
+              </label>
+            </div>
+          )}
         </div>
 
         {loading ? (
@@ -386,15 +464,16 @@ export default function CategoryListingClient({
                   setSelectedType('all');
                   setInStockOnly(false);
                   setDiscountedOnly(false);
+                  setSelectedOccasion('');
                 }}
-                className="px-5 py-2.5 bg-[#5A2E1B] text-[#FFF8F1] text-xs font-semibold rounded-full cursor-pointer"
+                className="border-b border-[#9A6B2F] pb-1 text-sm font-medium text-[#775321]"
               >
                 Reset Category Filters
               </button>
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4">
             {products.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

@@ -53,3 +53,13 @@ test('allows a price-only update without revalidating unchanged saved images', (
   assert.doesNotThrow(() => validateProductImageUpdates(undefined, [oldSavedImage]));
   assert.deepEqual(update, { price: 2500 });
 });
+
+test('allows empty images only when the caller permits image-pending products', () => {
+  assert.doesNotThrow(() => validateProductImageUpdates([], [], true));
+  assert.throws(
+    () => validateProductImageUpdates([], []),
+    (error: unknown) =>
+      error instanceof ProductImageUpdateValidationError &&
+      error.fieldErrors.images?.[0].includes('At least one product image URL is required')
+  );
+});

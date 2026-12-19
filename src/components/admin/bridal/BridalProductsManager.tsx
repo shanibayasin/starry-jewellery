@@ -358,7 +358,7 @@ function BridalProductEditor({
             {occasions.length === 0 && <p className="text-xs text-[#8A7363]">Create wedding occasions before assigning them.</p>}
           </fieldset>
           <div className="sm:col-span-2">
-            <span className="mb-2 block text-xs font-semibold text-[#5A3E31]">Product images *</span>
+            <span className="mb-2 block text-xs font-semibold text-[#5A3E31]">Product images</span>
             <input
               type="file"
               multiple
@@ -370,14 +370,23 @@ function BridalProductEditor({
               }}
               className="block w-full text-xs text-[#725847] file:mr-3 file:rounded-lg file:border-0 file:bg-[#F1E2D1] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#5A2E1B]"
             />
+            <p className="mt-2 text-xs text-[#806B5C]">
+              Images are optional until uploaded. The storefront uses a neutral placeholder meanwhile.
+            </p>
             {uploading && <p role="status" className="mt-2 text-xs text-[#806B5C]">Uploading product images to Cloudinary…</p>}
             <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-              {form.images.map((image, index) => (
-                <div key={`${image}-${index}`} className="relative">
-                  <img src={image} alt={`Product image ${index + 1}`} className="aspect-square w-full rounded-lg object-cover" />
-                  <button type="button" onClick={() => update('images', form.images.filter((_, current) => current !== index))} aria-label={`Remove product image ${index + 1}`} className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-red-700 shadow"><Trash2 className="h-3.5 w-3.5" /></button>
+              {form.images.length ? (
+                form.images.map((image, index) => (
+                  <div key={`${image}-${index}`} className="relative">
+                    <img src={image} alt={`Product image ${index + 1}`} className="aspect-square w-full rounded-lg object-cover" />
+                    <button type="button" onClick={() => update('images', form.images.filter((_, current) => current !== index))} aria-label={`Remove product image ${index + 1}`} className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-red-700 shadow"><Trash2 className="h-3.5 w-3.5" /></button>
+                  </div>
+                ))
+              ) : (
+                <div className="relative aspect-square overflow-hidden rounded-lg border border-[#E8DCCB] bg-[#F7F1E8]">
+                  <img src="/images/product-placeholder.svg" alt="Product image pending upload" className="h-full w-full object-cover" />
                 </div>
-              ))}
+              )}
             </div>
           </div>
           <label className="flex items-center gap-2 text-sm text-[#5A3E31]">
@@ -391,7 +400,7 @@ function BridalProductEditor({
         </div>
         <div className="mt-6 flex justify-end gap-2 border-t border-[#EFE5DA] pt-4">
           <button type="button" onClick={onClose} className="rounded-lg border border-[#D8C5B2] px-4 py-2.5 text-sm font-semibold text-[#5A3E31]">Cancel</button>
-          <button type="submit" disabled={saving || uploading || !form.images.length || !form.jewelleryTypes.length} className={bridalButtonClass}>
+          <button type="submit" disabled={saving || uploading || !form.jewelleryTypes.length} className={bridalButtonClass}>
             {saving ? 'Saving…' : product ? 'Save changes' : 'Add Bridal product'}
           </button>
         </div>

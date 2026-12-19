@@ -5,7 +5,10 @@ import { requireAdmin, verifySameOriginRequest } from '@/lib/auth';
 import { connectDB, DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
 import { CollectionModel } from '@/models/Collection';
 import { CategoryModel } from '@/models/Category';
-import { productFeaturedUpdateSchema, productUpdateSchema } from '@/lib/validators';
+import {
+  bridalProductUpdateSchema,
+  productFeaturedUpdateSchema,
+} from '@/lib/validators';
 import { formatProductValidationIssues } from '@/lib/productValidationErrors';
 import { ProductImageUpdateValidationError } from '@/lib/productImageUpdateValidation';
 import { deleteProduct, getProductByIdOrSlug, updateProduct } from '@/services/productService';
@@ -105,7 +108,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     if (!current || !hasBridalProductAssignment(current)) {
       return NextResponse.json({ error: 'Bridal product not found.' }, { status: 404 });
     }
-    const parsed = productUpdateSchema.safeParse(await request.json());
+    const parsed = bridalProductUpdateSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json(
         formatProductValidationIssues(parsed.error.issues, 'Invalid Bridal product update.'),

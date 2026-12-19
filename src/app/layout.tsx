@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Alex_Brush, Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
+import Script from 'next/script';
 import { StorefrontCmsProvider } from '@/context/StorefrontCmsContext';
 import { StoreProvider } from '@/context/StoreContext';
 import { Layout } from '@/components/layout/Layout';
@@ -56,7 +57,9 @@ export default function RootLayout({
       className={`${cormorant.variable} ${jakarta.variable} ${alexBrush.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: extensionGuardScript }} />
+        <Script id="extension-guard" strategy="beforeInteractive">
+          {extensionGuardScript}
+        </Script>
       </head>
       <body
         suppressHydrationWarning

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { ArrowDownUp, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { ProductCard } from '@/components/product/ProductCard';
@@ -30,12 +31,19 @@ export function BridalCollectionBrowser({
   initialProducts: Product[];
   catalogError?: string;
 }) {
-  const [selectedOccasion, setSelectedOccasion] = useState('all');
-  const [selectedStyle, setSelectedStyle] = useState('all');
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
-  const [sortBy, setSortBy] = useState<BridalSort>('featured');
-  const [featuredOnly, setFeaturedOnly] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const selectedOccasion = searchParams.get('occasion') ?? 'all';
+  const selectedStyle = searchParams.get('style') ?? 'all';
+  const minPrice = searchParams.get('minPrice') ?? '';
+  const maxPrice = searchParams.get('maxPrice') ?? '';
+  const sortValue = searchParams.get('sort');
+  const sortBy: BridalSort =
+    sortValue === 'newest' || sortValue === 'price-asc' || sortValue === 'price-desc'
+      ? sortValue
+      : 'featured';
+  const featuredOnly = searchParams.get('featured') === 'true';
   const [filterOpen, setFilterOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
   const occasions = useMemo(
@@ -131,6 +139,16 @@ export function BridalCollectionBrowser({
     selectedStyle,
     sortBy,
   ]);
+  const hasActiveFilters =
+    selectedOccasion !== 'all' ||
+    selectedStyle !== 'all' ||
+    minPrice !== '' ||
+    maxPrice !== '' ||
+    featuredOnly;
+  const hasPillFilter = selectedOccasion !== 'all' || selectedStyle !== 'all';
+  const displayedProducts = hasPillFilter
+    ? filteredProducts.slice(0, 5)
+    : filteredProducts;
 
   function showProducts() {
     document.getElementById('bridal-products')?.scrollIntoView({
@@ -139,19 +157,46 @@ export function BridalCollectionBrowser({
     });
   }
 
+  function updateFilters(updates: Record<string, string | null>) {
+    const nextParams = new URLSearchParams(searchParams.toString());
+    for (const [key, value] of Object.entries(updates)) {
+      if (
+        value === null ||
+        value === '' ||
+        value === 'all' ||
+        (key === 'sort' && value === 'featured')
+      ) {
+        nextParams.delete(key);
+      } else {
+        nextParams.set(key, value);
+      }
+    }
+    const query = nextParams.toString();
+    router.replace(`${pathname}${query ? `?${query}` : ''}`, { scroll: false });
+  }
+
   function selectOccasion(slug: string) {
-    setSelectedOccasion(slug);
+    updateFilters({ occasion: slug });
     showProducts();
   }
 
   function selectStyle(slug: string) {
-    setSelectedStyle(slug);
+    updateFilters({ style: slug });
     showProducts();
   }
 
   function resetPriceFilter() {
-    setMinPrice('');
-    setMaxPrice('');
+    updateFilters({ minPrice: null, maxPrice: null });
+  }
+
+  function clearFilters() {
+    updateFilters({
+      occasion: null,
+      style: null,
+      minPrice: null,
+      maxPrice: null,
+      featured: null,
+    });
   }
 
   return (
@@ -292,7 +337,7 @@ export function BridalCollectionBrowser({
                       type="number"
                       min="0"
                       value={minPrice}
-                      onChange={(event) => setMinPrice(event.target.value)}
+                      onChange={(event) => updateFilters({ minPrice: event.target.value })}
                       aria-label="Minimum price"
                       placeholder="From"
                       className="h-[58px] min-w-0 border border-[#91857E] bg-transparent px-3 text-sm font-medium text-[#514741] outline-none placeholder:text-[#655B56] focus:border-[#9A7138] sm:h-[70px] sm:px-5 sm:text-base"
@@ -302,7 +347,7 @@ export function BridalCollectionBrowser({
                       type="number"
                       min="0"
                       value={maxPrice}
-                      onChange={(event) => setMaxPrice(event.target.value)}
+                      onChange={(event) => updateFilters({ maxPrice: event.target.value })}
                       aria-label="Maximum price"
                       placeholder="To"
                       className="h-[58px] min-w-0 border border-[#91857E] bg-transparent px-3 text-sm font-medium text-[#514741] outline-none placeholder:text-[#655B56] focus:border-[#9A7138] sm:h-[70px] sm:px-5 sm:text-base"
@@ -342,7 +387,7 @@ export function BridalCollectionBrowser({
                       role="menuitemradio"
                       aria-checked={sortBy === value}
                       onClick={() => {
-                        setSortBy(value);
+                        updateFilters({ sort: value });
                         setSortOpen(false);
                       }}
                       className={`block w-full rounded-md px-3 py-2 text-left text-xs ${
@@ -359,7 +404,7 @@ export function BridalCollectionBrowser({
             </div>
             <button
               type="button"
-              onClick={() => setFeaturedOnly((current) => !current)}
+              onClick={() => updateFilters({ featured: featuredOnly ? null : 'true' })}
               aria-pressed={featuredOnly}
               className={`py-3 text-sm font-semibold transition-colors ${
                 featuredOnly
@@ -371,7 +416,9 @@ export function BridalCollectionBrowser({
             </button>
           </div>
           <span className="shrink-0 text-xs text-[#806B5C]">
-            {filteredProducts.length} Results
+            {hasPillFilter && filteredProducts.length > displayedProducts.length
+              ? `${displayedProducts.length} shown of ${filteredProducts.length} matching`
+              : `${displayedProducts.length} Results`}
           </span>
         </div>
 
@@ -379,9 +426,9 @@ export function BridalCollectionBrowser({
           <p role="alert" className="mt-12 rounded-xl border border-red-200 bg-white p-6 text-sm text-red-800">
             {catalogError}
           </p>
-        ) : filteredProducts.length ? (
+        ) : displayedProducts.length ? (
           <div className="mt-12 grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-            {filteredProducts.map((product) => (
+            {displayedProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
@@ -396,8 +443,17 @@ export function BridalCollectionBrowser({
             <p className="mt-2 text-sm text-[#67574B]">
               {bridalProducts.length === 0
                 ? 'Please visit again soon to explore the latest designs.'
-                : 'Try another occasion or jewellery style.'}
+                : 'Try another occasion or jewellery style, or clear your filters to browse all products.'}
             </p>
+            {hasActiveFilters && bridalProducts.length > 0 && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="mt-4 rounded-full border border-[#B88642] px-5 py-2 text-sm font-semibold text-[#6A4526] transition-colors hover:bg-[#FFF8F1]"
+              >
+                Clear filters and show all products
+              </button>
+            )}
           </div>
         )}
 

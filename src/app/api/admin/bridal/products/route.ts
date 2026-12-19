@@ -5,7 +5,7 @@ import { requireAdmin, verifySameOriginRequest } from '@/lib/auth';
 import { connectDB, DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
 import { CollectionModel } from '@/models/Collection';
 import { CategoryModel } from '@/models/Category';
-import { productInputSchema } from '@/lib/validators';
+import { bridalProductInputSchema } from '@/lib/validators';
 import { createProduct, listProducts } from '@/services/productService';
 
 async function validateBridalAssignments(
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
     if (!isMongoConfigured()) throw new DatabaseNotConfiguredError();
     await connectDB();
 
-    const parsed = productInputSchema.safeParse(await request.json());
+    const parsed = bridalProductInputSchema.safeParse(await request.json());
     if (!parsed.success) {
       return NextResponse.json(
         { error: parsed.error.issues[0]?.message || 'Invalid Bridal product payload.' },

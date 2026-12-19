@@ -229,9 +229,9 @@ export function mapProductDoc(
     reviewCount: Number(doc.reviewCount ?? 0),
     releaseOrder: doc.createdAt ? new Date(String(doc.createdAt)).getTime() : 0,
     salesRank: Number(doc.salesRank ?? 50),
-    image: rawImages[0] || '/images/hero_bridal_gold_set_1796227151793.jpg',
-    gallery: rawImages.length > 0 ? rawImages : ['/images/hero_bridal_gold_set_1796227151793.jpg'],
-    images: rawImages.length > 0 ? rawImages : ['/images/hero_bridal_gold_set_1796227151793.jpg'],
+    image: rawImages[0] || '/images/product-placeholder.svg',
+    gallery: rawImages,
+    images: rawImages,
     imagePosition: (doc.imagePosition as string | undefined) || 'center center',
     sku: String(doc.sku || ''),
     stock,
@@ -295,7 +295,12 @@ function queryStaticProducts(params: ProductQueryParams): {
     ) {
       return false;
     }
-    if (!isStorefrontJewelryProduct(p.gender, p.category)) return false;
+    if (
+      params.scope !== 'bridal' &&
+      !isStorefrontJewelryProduct(p.gender, p.category)
+    ) {
+      return false;
+    }
     if (!params.includeInactive && !p.isActive) return false;
     if (!params.includeInactive && (!Number.isFinite(p.pricePkr) || p.pricePkr <= 0)) return false;
 
@@ -347,9 +352,11 @@ function queryStaticProducts(params: ProductQueryParams): {
     if (
       params.jewelleryType &&
       params.jewelleryType !== 'all' &&
-      !p.jewelleryTypes?.includes(params.jewelleryType) &&
-      p.category !== params.jewelleryType &&
-      !p.secondaryCategories?.includes(params.jewelleryType)
+      (params.scope === 'bridal'
+        ? !p.jewelleryTypes?.includes(params.jewelleryType)
+        : !p.jewelleryTypes?.includes(params.jewelleryType) &&
+          p.category !== params.jewelleryType &&
+          !p.secondaryCategories?.includes(params.jewelleryType))
     ) {
       return false;
     }
@@ -525,13 +532,15 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
   if (params.jewelleryType && params.jewelleryType !== 'all') {
     filter.$and = [
       ...(Array.isArray(filter.$and) ? (filter.$and as Record<string, unknown>[]) : []),
-      {
-        $or: [
-          { jewelleryTypes: params.jewelleryType },
-          { categorySlug: params.jewelleryType },
-          { secondaryCategories: params.jewelleryType },
-        ],
-      },
+      params.scope === 'bridal'
+        ? { jewelleryTypes: params.jewelleryType }
+        : {
+            $or: [
+              { jewelleryTypes: params.jewelleryType },
+              { categorySlug: params.jewelleryType },
+              { secondaryCategories: params.jewelleryType },
+            ],
+          },
     ];
   }
 
@@ -592,7 +601,20 @@ export async function listProducts(params: ProductQueryParams = {}): Promise<{
                     { gender: 'Unisex', categorySlugs: unisexCategorySlugs },
                   ]
                 : [];
-    if (categoryGroups.length > 0) {
+    if (params.scope === 'bridal') {
+      filter.gender =
+        normalizedGender === 'men'
+          ? { $in: ['Men', 'Unisex'] }
+          : normalizedGender === 'women'
+            ? { $in: ['Women', 'Girls', 'Unisex'] }
+            : normalizedGender === 'girls'
+              ? 'Girls'
+              : normalizedGender === 'boys'
+                ? 'Boys'
+                : normalizedGender === 'unisex'
+                  ? 'Unisex'
+                  : { $in: STOREFRONT_JEWELRY_GENDERS };
+    } else if (categoryGroups.length > 0) {
       filter.$or = categoryGroups.map((group) => ({
         gender: group.gender,
         categorySlug: { $in: group.categorySlugs },
@@ -992,7 +1014,8 @@ export async function updateProduct(
     Array.isArray(input.images) ? input.images : undefined,
     Array.isArray(existing.images)
       ? existing.images.filter((image): image is string => typeof image === 'string')
-      : []
+      : [],
+    hasBridalProductAssignment(existing)
   );
   const previousImageIds = getOwnedCloudinaryImageIds(existing.images);
 
