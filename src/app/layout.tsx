@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Alex_Brush, Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
+import { Alex_Brush, Cormorant_Garamond, Marcellus, Plus_Jakarta_Sans } from 'next/font/google';
 import Script from 'next/script';
 import { StorefrontCmsProvider } from '@/context/StorefrontCmsContext';
 import { StoreProvider } from '@/context/StoreContext';
@@ -24,6 +24,12 @@ const alexBrush = Alex_Brush({
   subsets: ['latin'],
   weight: '400',
   variable: '--font-alex-brush',
+});
+
+const marcellus = Marcellus({
+  subsets: ['latin'],
+  weight: '400',
+  variable: '--font-marcellus',
 });
 
 export const metadata: Metadata = {
@@ -54,7 +60,7 @@ export default function RootLayout({
       lang="en"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${cormorant.variable} ${jakarta.variable} ${alexBrush.variable}`}
+      className={`${cormorant.variable} ${jakarta.variable} ${alexBrush.variable} ${marcellus.variable}`}
     >
       <head>
         <Script id="extension-guard" strategy="beforeInteractive">

@@ -25,14 +25,25 @@ export function CategoryShowcase({ categories, categorySource }: CategoryShowcas
       : categorySource === 'mongodb'
         ? categories
         : [];
-  const displayCategories = categoryData
-    .filter(
-      (category) =>
-        category.isActive === true &&
-        category.showOnHomepage === true &&
-        isCategoryFeatured(category, homepageConfig.featuredCategoryIds)
-    )
+  const activeCategories = categoryData
+    .filter((category) => category.isActive === true)
     .sort((left, right) => (left.sortOrder ?? 0) - (right.sortOrder ?? 0));
+
+  const featuredCategories = activeCategories.filter(
+    (category) =>
+      category.showOnHomepage === true ||
+      isCategoryFeatured(category, homepageConfig.featuredCategoryIds)
+  );
+
+  const displayCategories = [
+    ...featuredCategories,
+    ...activeCategories.filter(
+      (category) =>
+        !featuredCategories.some(
+          (featuredCategory) => featuredCategory.id === category.id
+        )
+    ),
+  ].slice(0, 8);
 
   if (displayCategories.length === 0) return null;
 

@@ -6,6 +6,7 @@ import { ProductGridSection } from '@/components/home/ProductGridSection';
 import { HomeFaqSection } from '@/components/home/HomeFaqSection';
 import { StarryHero } from '@/components/home/StarryHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
+import { JewelleryStoreShowcase } from '@/components/home/EditorialJewellerySection';
 import { PromoBanners } from '@/components/home/PromoBanners';
 import { TestimonialsAndNewsletter } from '@/components/home/TestimonialsAndNewsletter';
 import type { HomepageSectionKey } from '@/types/admin';
@@ -160,6 +161,7 @@ export function HomeClient({
     <div className="bg-[#FFF8F1] text-[#3B2117]">
       {/* Keep the hero above the category grid. */}
       <StarryHero slides={initialHeroSlides} />
+      <JewelleryStoreShowcase />
       {renderSection('categories')}
 
       {/* Dynamic Admin-Ordered Homepage Sections */}
