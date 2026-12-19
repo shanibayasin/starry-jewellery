@@ -194,7 +194,7 @@ export function Footer() {
           <div className="flex flex-col items-center border-b border-[#D8D0BE] pb-8 text-center lg:items-start lg:border-0 lg:pb-0 lg:text-left">
             <Link href="/" aria-label="starry jewellery home">
               <Image
-                src="/footerlogo.png"
+                src="/logo.png"
                 alt="starry jewellery"
                 width={1672}
                 height={941}
