@@ -6,7 +6,6 @@ import { Check } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { CartDrawer } from '@/components/cart/CartDrawer';
-import { QuickViewModal } from '@/components/product/QuickViewModal';
 import { ScrollRestoration } from '@/components/layout/ScrollRestoration';
 import { useStore } from '@/context/StoreContext';
 
@@ -33,8 +32,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <main className="flex-1">{children}</main>
         {!isFaqRoute && <Footer />}
         <CartDrawer />
-        <QuickViewModal />
-
         {/* Subtle Toast Notifications */}
         {toasts.length > 0 && (
           <div

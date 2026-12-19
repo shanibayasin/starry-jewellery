@@ -18,8 +18,8 @@ import {
   FolderOpen,
   Home,
   Image as ImageIcon,
+  LayoutDashboard,
   Layers,
-  LayoutTemplate,
   LogOut,
   ImagePlus,
   Menu,
@@ -38,37 +38,62 @@ import { useAdmin } from '@/context/AdminContext';
 import { ADMIN_IMAGES, formatAdminPkr } from '@/data/adminMockData';
 import { AdminBrandLogo } from './AdminBrandLogo';
 
-const NAV_ITEMS = [
-  { label: 'Dashboard', href: '/admin', icon: Home },
-  { label: 'Products', href: '/admin/products', icon: Package },
-  { label: 'Featured Products', href: '/admin/featured-products', icon: Sparkles },
-  { label: 'Categories', href: '/admin/categories', icon: FolderOpen },
-  { label: 'Menu Management', href: '/admin/menu-management', icon: Menu },
-  { label: 'Collections', href: '/admin/collections', icon: Layers },
+const NAV_GROUPS = [
+  {
+    id: 'overview',
+    label: 'Overview',
+    icon: LayoutDashboard,
+    items: [{ label: 'Dashboard', href: '/admin', icon: Home }],
+  },
+  {
+    id: 'product-management',
+    label: 'Product Management',
+    icon: Package,
+    items: [
+      { label: 'All Products', href: '/admin/products', icon: Package },
+      { label: 'Featured Products', href: '/admin/featured-products', icon: Sparkles },
+      { label: 'Categories', href: '/admin/categories', icon: FolderOpen },
+      { label: 'Collections', href: '/admin/collections', icon: Layers },
+      { label: 'Inventory', href: '/admin/inventory', icon: Boxes },
+    ],
+  },
+  {
+    id: 'bridal-management',
+    label: 'Bridal Management',
+    icon: Crown,
+    items: [
+      { label: 'Bridal Overview', href: '/admin/bridal', icon: Home },
+      { label: 'Bridal Products', href: '/admin/bridal/products', icon: Package },
+      { label: 'Bridal Categories', href: '/admin/bridal/categories', icon: FolderOpen },
+      { label: 'Wedding Occasions', href: '/admin/bridal/occasions', icon: Sparkles },
+      { label: 'Bridal Banners', href: '/admin/bridal/banners', icon: ImageIcon },
+    ],
+  },
+] as const;
+
+const DIRECT_NAV_ITEMS = [
+  { label: 'Hero Images', href: '/admin/hero-slides', icon: ImageIcon },
+  { label: 'Sale Campaigns', href: '/admin/sale-campaign', icon: Tag },
+  { label: 'Discounts & Coupons', href: '/admin/discounts', icon: Tag },
   { label: 'Orders', href: '/admin/orders', icon: ShoppingCart },
   { label: 'Customers', href: '/admin/customers', icon: Users },
-  { label: 'Inventory', href: '/admin/inventory', icon: Boxes },
-  { label: 'Discounts & Coupons', href: '/admin/discounts', icon: Tag },
-  { label: 'Sale Campaigns', href: '/admin/sale-campaign', icon: Tag },
   { label: 'Reviews', href: '/admin/reviews', icon: MessageSquare },
-  { label: 'FAQ Management', href: '/admin/faqs', icon: MessageSquare },
-  { label: 'Banners & Homepage', href: '/admin/banners', icon: LayoutTemplate },
-  { label: 'Hero Images', href: '/admin/hero-slides', icon: ImageIcon },
-  { label: 'Media Library', href: '/admin/media', icon: ImagePlus },
-  { label: 'Content Pages', href: '/admin/content', icon: FileText },
   { label: 'Reports & Analytics', href: '/admin/reports', icon: BarChart3 },
   { label: 'Settings', href: '/admin/settings', icon: Settings },
 ] as const;
 
-const BRIDAL_NAV_ITEMS = [
-  { label: 'Bridal Overview', href: '/admin/bridal' },
-  { label: 'Bridal Products', href: '/admin/bridal/products' },
-  { label: 'Bridal Categories', href: '/admin/bridal/categories' },
-  { label: 'Jewellery Styles', href: '/admin/bridal/styles' },
-  { label: 'Wedding Occasions', href: '/admin/bridal/occasions' },
-  { label: 'Bridal Banners', href: '/admin/bridal/banners' },
-  { label: 'Featured Bridal Products', href: '/admin/bridal/featured-products' },
-] as const;
+type NavGroupId = (typeof NAV_GROUPS)[number]['id'];
+
+function isNavPathActive(pathname: string, href: string): boolean {
+  if (href === '/admin') return pathname === '/admin';
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function getActiveNavGroup(pathname: string): NavGroupId | null {
+  return NAV_GROUPS.find((group) =>
+    group.items.some((item) => isNavPathActive(pathname, item.href))
+  )?.id ?? null;
+}
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -90,8 +115,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [bridalExpanded, setBridalExpanded] = useState(pathname.startsWith('/admin/bridal'));
-  const [mobileBridalExpanded, setMobileBridalExpanded] = useState(pathname.startsWith('/admin/bridal'));
+  const [expandedGroup, setExpandedGroup] = useState<NavGroupId | null>(() =>
+    getActiveNavGroup(pathname)
+  );
   const [globalSearch, setGlobalSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -112,10 +138,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }, [authReady, isAuthenticated, pathname, router]);
 
   useEffect(() => {
-    if (pathname.startsWith('/admin/bridal')) {
-      setBridalExpanded(true);
-      setMobileBridalExpanded(true);
-    }
+    const activeGroup = getActiveNavGroup(pathname);
+    setExpandedGroup(activeGroup);
   }, [pathname]);
 
   const searchResults = useMemo(() => {
@@ -185,11 +209,6 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const isNavActive = (href: string) => {
-    if (href === '/admin') return pathname === '/admin';
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
-
   return (
     <div className="min-h-screen bg-[#FAF4ED] text-[#3B2117] flex">
       {/* Desktop Fixed Collapsible Mocha Sidebar */}
@@ -217,66 +236,107 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = isNavActive(item.href);
-            return (
-              <React.Fragment key={item.href}>
-                <Link
-                  href={item.href}
-                  title={collapsed ? item.label : undefined}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition ${
-                    active
-                      ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] text-[#3B2117] font-semibold shadow-sm'
-                      : 'text-[#F3E6D8]/85 hover:bg-white/10 hover:text-white font-medium'
-                  } ${collapsed ? 'justify-center px-2' : ''}`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                </Link>
-                {item.href === '/admin/collections' && (
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setBridalExpanded((expanded) => !expanded)}
-                      aria-expanded={bridalExpanded}
-                      title={collapsed ? 'Bridal Management' : undefined}
-                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] transition ${
-                        pathname.startsWith('/admin/bridal')
-                          ? 'bg-white/10 text-white font-semibold'
-                          : 'text-[#F3E6D8]/85 hover:bg-white/10 hover:text-white font-medium'
-                      } ${collapsed ? 'justify-center px-2' : ''}`}
-                    >
-                      <Crown className="h-4 w-4 shrink-0" />
-                      {!collapsed && <span className="flex-1 truncate text-left">Bridal Management</span>}
-                      {!collapsed && <ChevronDown className={`h-4 w-4 transition-transform ${bridalExpanded ? 'rotate-180' : ''}`} />}
-                    </button>
-                    {bridalExpanded && !collapsed && (
-                      <div className="ml-4 mt-1 space-y-1 border-l border-white/15 pl-3">
-                        {BRIDAL_NAV_ITEMS.map((bridalItem) => {
-                          const bridalActive = isNavActive(bridalItem.href);
-                          return (
-                            <Link
-                              key={bridalItem.href}
-                              href={bridalItem.href}
-                              className={`block rounded-lg px-3 py-2 text-xs transition ${
-                                bridalActive
-                                  ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] font-semibold text-[#3B2117]'
-                                  : 'text-[#F3E6D8]/80 hover:bg-white/10 hover:text-white'
-                              }`}
-                            >
-                              {bridalItem.label}
-                            </Link>
-                          );
-                        })}
-                      </div>
+        <nav aria-label="Admin navigation" className="category-scrollbar flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+          <div className="space-y-2">
+            {NAV_GROUPS.map((group) => {
+              const GroupIcon = group.icon;
+              const expanded = expandedGroup === group.id;
+              const groupHasActiveItem = group.items.some((item) =>
+                isNavPathActive(pathname, item.href)
+              );
+
+              return (
+                <section key={group.id}>
+                  <button
+                    type="button"
+                    onClick={() => setExpandedGroup(expanded ? null : group.id)}
+                    aria-expanded={expanded}
+                    aria-controls={`admin-nav-${group.id}`}
+                    title={collapsed ? group.label : undefined}
+                    className={`flex w-full items-center rounded-lg px-2.5 py-2 text-left transition-colors ${
+                      collapsed ? 'justify-center' : 'gap-2.5'
+                    } ${
+                      groupHasActiveItem
+                        ? 'text-[#F2D8A5]'
+                        : 'text-[#D2B9A5]/75 hover:bg-white/[0.06] hover:text-[#FFF8F1]'
+                    }`}
+                  >
+                    <GroupIcon className="h-4 w-4 shrink-0" />
+                    {!collapsed && (
+                      <>
+                        <span className="flex-1 text-[10px] font-bold uppercase tracking-[0.12em]">
+                          {group.label}
+                        </span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${
+                            expanded ? 'rotate-180' : ''
+                          }`}
+                        />
+                      </>
                     )}
-                  </div>
-                )}
-              </React.Fragment>
-            );
-          })}
+                  </button>
+
+                  {expanded && (
+                    <div
+                      id={`admin-nav-${group.id}`}
+                      className={`mt-1 space-y-0.5 ${
+                        collapsed ? 'px-0.5' : 'ml-3 border-l border-white/10 pl-2.5'
+                      }`}
+                    >
+                      {group.items.map((item) => {
+                        const ItemIcon = item.icon;
+                        const active = isNavPathActive(pathname, item.href);
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setMobileOpen(false)}
+                            title={collapsed ? item.label : undefined}
+                            aria-current={active ? 'page' : undefined}
+                            className={`flex items-center rounded-lg py-2 text-[12px] transition-colors ${
+                              collapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
+                            } ${
+                              active
+                                ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] font-semibold text-[#3B2117] shadow-sm'
+                                : 'text-[#F3E6D8]/85 hover:bg-white/10 hover:text-white'
+                            }`}
+                          >
+                            <ItemIcon className="h-4 w-4 shrink-0" />
+                            {!collapsed && <span className="truncate">{item.label}</span>}
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+            <div className="space-y-0.5 border-t border-white/10 pt-2">
+              {DIRECT_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = isNavPathActive(pathname, item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    title={collapsed ? item.label : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex items-center rounded-lg py-2.5 text-[12px] transition-colors ${
+                      collapsed ? 'justify-center px-2' : 'gap-2.5 px-2.5'
+                    } ${
+                      active
+                        ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] font-semibold text-[#3B2117] shadow-sm'
+                        : 'text-[#F3E6D8]/85 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
         </nav>
 
         <div className="p-3 border-t border-white/10 space-y-1">
@@ -305,12 +365,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex print:hidden">
-          <div
-            className="fixed inset-0 bg-[#2A150D]/55 backdrop-blur-xs"
+        <div className="fixed inset-0 z-50 flex print:hidden lg:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation menu"
             onClick={() => setMobileOpen(false)}
+            className="fixed inset-0 bg-[#2A150D]/55 backdrop-blur-xs"
           />
-          <aside className="relative z-10 w-[264px] max-w-[85vw] bg-gradient-to-b from-[#4E2716] to-[#3B1A0D] text-[#FFF8F1] flex flex-col h-full shadow-2xl">
+          <aside className="relative z-10 flex h-full w-[288px] max-w-[86vw] flex-col bg-gradient-to-b from-[#4E2716] to-[#3B1A0D] text-[#FFF8F1] shadow-2xl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
               <AdminBrandLogo variant="light" size="md" />
               <button
@@ -322,66 +384,92 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = isNavActive(item.href);
-                return (
-                  <React.Fragment key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={() => setMobileOpen(false)}
-                      className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition ${
-                        active
-                          ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] text-[#3B2117] font-semibold'
-                          : 'text-[#F3E6D8]/90 hover:bg-white/10'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
-                    </Link>
-                    {item.href === '/admin/collections' && (
-                      <div className="pt-1">
-                        <button
-                          type="button"
-                          onClick={() => setMobileBridalExpanded((expanded) => !expanded)}
-                          aria-expanded={mobileBridalExpanded}
-                          className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition ${
-                            pathname.startsWith('/admin/bridal')
-                              ? 'bg-white/10 font-semibold text-white'
-                              : 'text-[#F3E6D8]/90 hover:bg-white/10'
+            <nav aria-label="Admin navigation" className="category-scrollbar flex-1 overflow-y-auto overscroll-contain px-3 py-4">
+              <div className="space-y-2">
+                {NAV_GROUPS.map((group) => {
+                  const GroupIcon = group.icon;
+                  const expanded = expandedGroup === group.id;
+                  const groupHasActiveItem = group.items.some((item) =>
+                    isNavPathActive(pathname, item.href)
+                  );
+
+                  return (
+                    <section key={group.id}>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedGroup(expanded ? null : group.id)}
+                        aria-expanded={expanded}
+                        aria-controls={`mobile-admin-nav-${group.id}`}
+                        className={`flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left transition-colors ${
+                          groupHasActiveItem
+                            ? 'bg-white/[0.08] text-[#F2D8A5]'
+                            : 'text-[#D2B9A5]/80 hover:bg-white/[0.06] hover:text-[#FFF8F1]'
+                        }`}
+                      >
+                        <GroupIcon className="h-4 w-4 shrink-0" />
+                        <span className="flex-1 text-[11px] font-bold uppercase tracking-[0.12em]">
+                          {group.label}
+                        </span>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                            expanded ? 'rotate-180' : ''
                           }`}
+                        />
+                      </button>
+
+                      {expanded && (
+                        <div
+                          id={`mobile-admin-nav-${group.id}`}
+                          className="ml-4 mt-1 space-y-0.5 border-l border-white/10 pl-3"
                         >
-                          <Crown className="h-4 w-4 shrink-0" />
-                          <span className="flex-1 text-left">Bridal Management</span>
-                          <ChevronDown className={`h-4 w-4 transition-transform ${mobileBridalExpanded ? 'rotate-180' : ''}`} />
-                        </button>
-                        {mobileBridalExpanded && (
-                          <div className="ml-4 mt-1 space-y-1 border-l border-white/15 pl-3">
-                            {BRIDAL_NAV_ITEMS.map((bridalItem) => {
-                              const bridalActive = isNavActive(bridalItem.href);
-                              return (
-                                <Link
-                                  key={bridalItem.href}
-                                  href={bridalItem.href}
-                                  onClick={() => setMobileOpen(false)}
-                                  className={`block rounded-lg px-3 py-2 text-xs transition ${
-                                    bridalActive
-                                      ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] font-semibold text-[#3B2117]'
-                                      : 'text-[#F3E6D8]/80 hover:bg-white/10 hover:text-white'
-                                  }`}
-                                >
-                                  {bridalItem.label}
-                                </Link>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </React.Fragment>
-                );
-              })}
+                          {group.items.map((item) => {
+                            const ItemIcon = item.icon;
+                            const active = isNavPathActive(pathname, item.href);
+                            return (
+                              <Link
+                                key={item.href}
+                                href={item.href}
+                                onClick={() => setMobileOpen(false)}
+                                aria-current={active ? 'page' : undefined}
+                                className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] transition-colors ${
+                                  active
+                                    ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] font-semibold text-[#3B2117] shadow-sm'
+                                    : 'text-[#F3E6D8]/85 hover:bg-white/10 hover:text-white'
+                                }`}
+                              >
+                                <ItemIcon className="h-4 w-4 shrink-0" />
+                                <span>{item.label}</span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+                <div className="space-y-0.5 border-t border-white/10 pt-2">
+                  {DIRECT_NAV_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    const active = isNavPathActive(pathname, item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileOpen(false)}
+                        aria-current={active ? 'page' : undefined}
+                        className={`flex items-center gap-2.5 rounded-lg px-3.5 py-2.5 text-[13px] transition-colors ${
+                          active
+                            ? 'bg-gradient-to-r from-[#EED5B7] to-[#D8B878] font-semibold text-[#3B2117] shadow-sm'
+                            : 'text-[#F3E6D8]/85 hover:bg-white/10 hover:text-white'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span>{item.label}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
             </nav>
             <div className="p-3 border-t border-white/10 space-y-1">
               <Link

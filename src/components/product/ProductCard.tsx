@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Eye, Heart, Plus, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Heart, Plus, ShoppingBag } from 'lucide-react';
 import type { Product } from '@/types/store';
 import { formatPkr, getDiscountPercent, IMAGES } from '@/data/catalog';
 import { useStore } from '@/context/StoreContext';
@@ -32,7 +32,7 @@ export function ProductCard({
   presentation = 'default',
   onImageError,
 }: ProductCardProps) {
-  const { addToCart, toggleWishlist, isWishlisted, setQuickViewProduct } = useStore();
+  const { addToCart, toggleWishlist, isWishlisted } = useStore();
   const wishlisted = isWishlisted(product.id) || isWishlisted(product.slug);
   const discount = getDiscountPercent(product.pricePkr, product.oldPricePkr);
   const isNewArrivalPresentation = presentation === 'newArrival';
@@ -57,7 +57,12 @@ export function ProductCard({
         (product.tag === 'Hot' || product.tag === 'Sale' ? product.tag : undefined);
 
   return (
-    <article className={`group flex flex-col${mobileHidden ? ' hidden sm:flex' : ''}`}>
+    <article className={`group relative flex flex-col${mobileHidden ? ' hidden sm:flex' : ''}`}>
+      <Link
+        href={`/product/${product.slug}`}
+        className="absolute inset-0 z-10"
+        aria-label={`View ${product.name}`}
+      />
       {/* Rounded Cream Image Card */}
       <div
         className={`product-card-media relative overflow-hidden transition-all duration-300 ease-luxury ${
@@ -72,22 +77,7 @@ export function ProductCard({
           secondaryImage ? ' product-card-media--has-secondary' : ''
         }`}
       >
-        <Link
-          href={`/product/${product.slug}`}
-          className="block w-full h-full"
-          aria-label={`View ${product.name}`}
-          onClick={(event) => {
-            if (
-              !isEditorialSalePresentation &&
-              window.matchMedia(
-                '(max-width: 639px), (hover: none) and (pointer: coarse)'
-              ).matches
-            ) {
-              event.preventDefault();
-              setQuickViewProduct(product);
-            }
-          }}
-        >
+        <div className="block w-full h-full">
           <LuxuryImage
             src={primaryImage}
             alt={product.name}
@@ -107,11 +97,11 @@ export function ProductCard({
               }`}
             />
           )}
-        </Link>
+        </div>
 
         {isNewArrivalPresentation && cardImages.length > 1 && (
           <div
-            className="absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 sm:bottom-3"
+            className="absolute bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 sm:bottom-3"
             aria-label={`${cardImages.length} product images`}
           >
             {cardImages.map((image, index) => (
@@ -167,7 +157,7 @@ export function ProductCard({
                 ? `Remove ${product.name} from wishlist`
                 : `Add ${product.name} to wishlist`
             }
-            className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-all duration-200 cursor-pointer ${
+            className={`absolute top-2.5 right-2.5 z-20 w-8 h-8 rounded-full flex items-center justify-center shadow-sm transition-all duration-200 cursor-pointer ${
               wishlisted
                 ? 'bg-[#5A2E1B] text-[#D8B878]'
                 : 'bg-[#FFFFFF]/95 text-[#5A2E1B] hover:bg-[#5A2E1B] hover:text-[#FFF8F1]'
@@ -183,19 +173,8 @@ export function ProductCard({
             isNewArrivalPresentation
               ? 'inset-x-2 bottom-2 sm:inset-x-3 sm:bottom-3'
               : 'inset-x-2.5 bottom-2.5 gap-1.5'
-          }`}
+          } z-20`}
         >
-          {!isNewArrivalPresentation && (
-            <button
-              type="button"
-              onClick={() => setQuickViewProduct(product)}
-              aria-label={`Quick view ${product.name}`}
-              className="flex-1 h-9 px-2.5 rounded-lg bg-[#3B2117]/95 hover:bg-[#5A2E1B] text-[#FFF8F1] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <Eye className="w-3.5 h-3.5 text-[#D8B878]" />
-              <span>Quick View</span>
-            </button>
-          )}
           <button
             type="button"
             onClick={() => addToCart(product)}
@@ -220,11 +199,11 @@ export function ProductCard({
       </div>
 
       {isEditorialSalePresentation ? (
-        <div className="flex flex-1 flex-col pt-3">
+        <div className="pointer-events-none flex flex-1 flex-col pt-3">
           <p className="mb-1.5 text-[10px] font-normal uppercase tracking-[0.14em] text-[#77716C] sm:text-xs">
             {product.categoryLabel}
           </p>
-          <Link href={`/product/${product.slug}`} className="block">
+          <Link href={`/product/${product.slug}`} className="pointer-events-auto relative z-20 block">
             <h3 className="line-clamp-2 min-h-[2.75rem] text-[13px] font-normal leading-snug text-[#24211F] transition-colors group-hover:text-[#6A4B31] sm:text-base">
               {product.name}
             </h3>
@@ -249,7 +228,7 @@ export function ProductCard({
           <Link
             href={`/product/${product.slug}`}
             aria-label={`Choose ${product.name}`}
-            className="mt-auto flex items-center justify-between gap-3 border-b border-[#E8E4DE] pt-4 pb-2.5 text-[12px] font-semibold text-[#24211F] transition-colors hover:border-[#9A8059] sm:text-sm"
+            className="pointer-events-auto relative z-20 mt-auto flex items-center justify-between gap-3 border-b border-[#E8E4DE] pt-4 pb-2.5 text-[12px] font-semibold text-[#24211F] transition-colors hover:border-[#9A8059] sm:text-sm"
           >
             <span className="relative after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-current after:transition-all after:duration-300 group-hover:after:w-full">
               Choose your piece
@@ -259,8 +238,8 @@ export function ProductCard({
         </div>
       ) : (
       /* Product Name & Price Line */
-      <div className="pt-2.5 px-0.5 space-y-1">
-        <Link href={`/product/${product.slug}`} className="block">
+      <div className="pointer-events-none pt-2.5 px-0.5 space-y-1">
+        <Link href={`/product/${product.slug}`} className="pointer-events-auto relative z-20 block">
           <h3
             className={`font-sans ${
               isDiscoverPresentation

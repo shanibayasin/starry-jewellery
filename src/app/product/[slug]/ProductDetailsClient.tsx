@@ -490,7 +490,7 @@ export default function ProductDetailsClient({
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#2D2823] px-5 text-sm font-semibold text-white transition hover:bg-[#4A392B]"
               >
                 <ShoppingBag className="h-4 w-4" />
-                Add to cart
+                Add to Shopping Bag
               </button>
               <button
                 type="button"

@@ -15,7 +15,6 @@ interface StoreContextValue {
   cartCount: number;
   cartSubtotal: number;
   isCartDrawerOpen: boolean;
-  quickViewProduct: Product | null;
   lastOrder: OrderSummary | null;
   toasts: ToastMessage[];
   user: AuthUser | null;
@@ -30,7 +29,6 @@ interface StoreContextValue {
   toggleWishlist: (productId: string, productName?: string) => void;
   isWishlisted: (productId: string) => boolean;
   setCartDrawerOpen: (open: boolean) => void;
-  setQuickViewProduct: (product: Product | null) => void;
   setLastOrder: (order: OrderSummary) => void;
   notify: (text: string) => void;
   refreshAuth: () => Promise<void>;
@@ -51,7 +49,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
 
   const [isCartDrawerOpen, setCartDrawerOpen] = useState(false);
-  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -261,7 +258,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         cartCount,
         cartSubtotal,
         isCartDrawerOpen,
-        quickViewProduct,
         lastOrder,
         toasts,
         user,
@@ -273,7 +269,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         toggleWishlist,
         isWishlisted,
         setCartDrawerOpen,
-        setQuickViewProduct,
         setLastOrder,
         notify,
         refreshAuth,
