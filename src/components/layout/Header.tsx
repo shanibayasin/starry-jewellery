@@ -26,11 +26,11 @@ import type { Product } from '@/types/store';
 
 const FALLBACK_MENU_LINKS = [
   { id: 'home', label: 'Home', href: '/' },
-  { id: 'shop-all', label: 'All Jewellery', href: '/shop' },
+  { id: 'shop-all', label: 'Shop All Jewellery', href: '/shop' },
   { id: 'new-arrivals', label: 'New Arrivals', href: '/shop?filter=new' },
   { id: 'featured', label: 'Featured', href: '/featured-products' },
   { id: 'best-sellers', label: 'Best Sellers', href: '/shop?sort=best-selling' },
-  { id: 'bridal', label: 'Bridal Jewellery', href: '/collections/bridal' },
+  { id: 'bridal', label: 'Bridal Collection', href: '/collections/bridal' },
   { id: 'sale', label: 'Sale', href: '/sale' },
 ];
 
@@ -141,6 +141,7 @@ export function Header() {
   const [menuData, setMenuData] = useState<MenuData | null>(null);
   const [menuDataError, setMenuDataError] = useState<string | null>(null);
   const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [selectedCurrency, setSelectedCurrency] = useState('PKR');
   const [announcementIndex, setAnnouncementIndex] = useState(0);
 
   const searchBarRef = useRef<HTMLDivElement>(null);
@@ -153,13 +154,7 @@ export function Header() {
         (category) => category.isActive !== false && category.showInMenu !== false
       )
     : homeCategories;
-  const savedMenuLinks = menuData?.quickLinks ?? [];
-  const menuLinks = [
-    ...savedMenuLinks,
-    ...FALLBACK_MENU_LINKS.filter(
-      (fallback) => !savedMenuLinks.some((saved) => saved.href === fallback.href)
-    ),
-  ];
+  const menuLinks = FALLBACK_MENU_LINKS;
   const configuredAnnouncement = homepageConfig.announcementBarText.trim();
   const announcementMessages = [
     configuredAnnouncement.toLocaleLowerCase() ===
@@ -176,6 +171,25 @@ export function Header() {
     }, 4500);
     return () => window.clearInterval(timer);
   }, [homepageConfig.announcementBarEnabled, announcementMessages.length]);
+
+  useEffect(() => {
+    if (!currencyOpen) return;
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest('[aria-haspopup="menu"]') && !target.closest('[role="menu"]')) {
+        setCurrencyOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setCurrencyOpen(false);
+    };
+    document.addEventListener('mousedown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [currencyOpen]);
 
   useEffect(() => {
     let controller = new AbortController();
@@ -342,17 +356,38 @@ export function Header() {
               type="button"
               onClick={() => setCurrencyOpen((open) => !open)}
               aria-expanded={currencyOpen}
+              aria-haspopup="menu"
               className="inline-flex h-full items-center gap-1 border-x border-[#E2D6C6] px-3 font-semibold text-[#2A1D17] transition-colors hover:bg-[#EFE5D7] sm:px-6"
             >
-              <span>PKR</span>
+              <span>{selectedCurrency}</span>
               <ChevronDown className="h-3 w-3 text-[#8E6F36]" />
             </button>
             {currencyOpen && (
-              <div className="absolute left-1/2 top-full z-50 mt-1 w-52 -translate-x-1/2 rounded-[6px] border border-[#E5D7C6] bg-white p-2.5 text-[11px] text-[#5C4A40] shadow-lg">
-                <p className="font-semibold text-[#2A1D17]">PKR — Pakistani Rupee</p>
-                <p className="mt-0.5">
-                  Free insured delivery across Pakistan on orders above Rs. 3,000.
-                </p>
+              <div
+                role="menu"
+                className="absolute left-1/2 top-full z-50 mt-1 w-56 -translate-x-1/2 overflow-hidden rounded-[6px] border border-[#E5D7C6] bg-white py-1 text-[12px] text-[#5C4A40] shadow-lg"
+              >
+                {[
+                  ['PKR', 'Pakistani Rupee'],
+                  ['USD', 'US Dollar'],
+                  ['GBP', 'British Pound'],
+                ].map(([code, label]) => (
+                  <button
+                    key={code}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setSelectedCurrency(code);
+                      setCurrencyOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between px-4 py-2.5 text-left transition-colors hover:bg-[#F7F1E6] ${
+                      selectedCurrency === code ? 'font-semibold text-[#2A1D17]' : ''
+                    }`}
+                  >
+                    <span>{code}</span>
+                    <span className="text-[10px] text-[#8E7769]">{label}</span>
+                  </button>
+                ))}
               </div>
             )}
           </div>
@@ -395,6 +430,21 @@ export function Header() {
                 />
               </Link>
             </div>
+
+            <nav
+              aria-label="Primary navigation"
+              className="hidden flex-1 items-center justify-center gap-5 xl:flex"
+            >
+              {menuLinks.map((item) => (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className="whitespace-nowrap text-[13px] font-medium text-[#2A1D17] transition-colors hover:text-[#7A2021]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
 
             <div className="flex items-center gap-2 sm:gap-5">
               <button

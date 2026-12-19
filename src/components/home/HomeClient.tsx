@@ -4,7 +4,7 @@ import { Fragment, useMemo } from 'react';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { ProductGridSection } from '@/components/home/ProductGridSection';
 import { HomeFaqSection } from '@/components/home/HomeFaqSection';
-import { StarryHero } from '@/components/home/StarryHero';
+import { ZarzaHero } from '@/components/home/StarryHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { JewelleryStoreShowcase } from '@/components/home/EditorialJewellerySection';
 import { PromoBanners } from '@/components/home/PromoBanners';
@@ -160,7 +160,7 @@ export function HomeClient({
   return (
     <div className="bg-[#FFF8F1] text-[#3B2117]">
       {/* Keep the hero above the category grid. */}
-      <StarryHero slides={initialHeroSlides} />
+      <ZarzaHero homepageConfigOverride={homepageConfig} />
       <JewelleryStoreShowcase />
       {renderSection('categories')}
 
