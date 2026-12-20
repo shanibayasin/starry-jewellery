@@ -8,6 +8,8 @@ import { ZarzaHero } from '@/components/home/StarryHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { PromoBanners } from '@/components/home/PromoBanners';
 import { TestimonialsAndNewsletter } from '@/components/home/TestimonialsAndNewsletter';
+import { JewelryBlogSection } from '@/components/home/JewelryBlogSection';
+import { JewelleryShowcaseBanner } from '@/components/blog/JewelleryShowcaseBanner';
 import type { HomepageSectionKey } from '@/types/admin';
 import type { CategoryInfo, Product, ReviewItem } from '@/types/store';
 import type { HeroSlide } from '@/types/heroSlide';
@@ -175,6 +177,8 @@ export function HomeClient({
         ))}
       {!sectionOrder.includes('newArrivals') &&
         renderFeaturedProducts()}
+      <JewelleryShowcaseBanner onAction={(label) => window.location.assign(`/shop?search=${encodeURIComponent(label)}`)} />
+      <JewelryBlogSection />
       <HomeFaqSection />
     </div>
   );
