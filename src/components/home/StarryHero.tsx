@@ -31,7 +31,7 @@ export function ZarzaHero({
         <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-6 sm:gap-6 md:gap-8 lg:gap-10">
           <div className="order-2 sm:order-1 sm:col-span-5 flex flex-col justify-center items-center text-center sm:items-start sm:text-left animate-hero-fade-up">
             <p className="text-[10px] sm:text-[9px] md:text-[10px] lg:text-[11.5px] font-sans font-normal uppercase tracking-[0.16em] text-[#8E764E]">
-              FINE JEWELRY • HANDCRAFTED HEIRLOOMS
+              FINE JEWELRY
             </p>
 
             <h1 className="mt-2 sm:mt-2.5 lg:mt-4 font-serif font-normal text-[#161513] leading-[1.02] tracking-[-0.015em]">
@@ -45,8 +45,7 @@ export function ZarzaHero({
 
             <p className="mt-3 sm:mt-3 lg:mt-5 text-[13px] sm:text-[11.5px] md:text-[13px] lg:text-[15.5px] text-[#35312B] leading-[1.55] max-w-[340px] sm:max-w-[430px]">
               Discover thoughtfully crafted jewelry designed to elevate everyday moments
-              and mark life&apos;s most meaningful occasions. Handcrafted in certified
-              18k recycled gold and natural pearls.
+              and mark life&apos;s most meaningful occasions.
             </p>
 
             <div className="mt-5 sm:mt-5 lg:mt-8 flex flex-wrap items-center justify-center sm:justify-start gap-4 sm:gap-4 lg:gap-6">
