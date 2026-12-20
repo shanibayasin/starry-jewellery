@@ -15,6 +15,7 @@ import type { CategoryInfo, Product, ReviewItem } from '@/types/store';
 import type { HeroSlide } from '@/types/heroSlide';
 import type { SaleCampaign } from '@/types/saleCampaign';
 import { getDiscountPercent } from '@/data/catalog';
+import { hasReadyLiveHomepageCatalog } from '@/lib/homepageCatalog';
 
 interface HomeClientProps {
   products: Product[];
@@ -37,18 +38,29 @@ export function HomeClient({
 }: HomeClientProps) {
   const {
     hydrated,
+    catalogLoading,
+    catalogError,
+    categoryDataLoaded,
     publishedProducts,
     newArrivalProducts,
     mongoStoreCategories,
     homepageConfig,
   } = useStorefrontCms();
 
-  const sourceProducts = useMemo(() => {
-    if (!hydrated) return products.filter((product) => product.showOnHomepage !== false);
-    return publishedProducts.filter((product) => product.showOnHomepage !== false);
-  }, [hydrated, publishedProducts, products]);
+  const useLiveCatalog = hasReadyLiveHomepageCatalog({
+    hydrated,
+    catalogLoading,
+    catalogError,
+    categoryDataLoaded,
+    activeCategoryCount: mongoStoreCategories.length,
+  });
 
-  const sourceCategories = hydrated
+  const sourceProducts = useMemo(() => {
+    if (!useLiveCatalog) return products.filter((product) => product.showOnHomepage !== false);
+    return publishedProducts.filter((product) => product.showOnHomepage !== false);
+  }, [useLiveCatalog, publishedProducts, products]);
+
+  const sourceCategories = useLiveCatalog
     ? mongoStoreCategories
     : categorySource === 'mongodb'
       ? categories
@@ -56,10 +68,10 @@ export function HomeClient({
 
   const newArrivals = useMemo(
     () =>
-      (hydrated ? newArrivalProducts : initialNewArrivals)
+      (useLiveCatalog ? newArrivalProducts : initialNewArrivals)
         .filter((product) => product.showOnHomepage !== false)
         .slice(0, 4),
-    [hydrated, initialNewArrivals, newArrivalProducts]
+    [useLiveCatalog, initialNewArrivals, newArrivalProducts]
   );
 
   const bestSellers = useMemo(() => {
