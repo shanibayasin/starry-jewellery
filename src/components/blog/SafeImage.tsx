@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 import { Image as ImageIcon } from 'lucide-react';
 
 interface SafeImageProps {
@@ -36,9 +37,15 @@ export function SafeImage({
   }
 
   return (
-    <img
+    <Image
       src={src}
       alt={alt}
+      width={800}
+      height={1000}
+      sizes="(max-width: 768px) 100vw, 33vw"
+      quality={85}
+      loading="lazy"
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setHasError(true)}
       className={className}

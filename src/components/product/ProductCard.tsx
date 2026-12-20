@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Heart, Plus, ShoppingBag } from 'lucide-react';
 import type { Product } from '@/types/store';
@@ -45,10 +45,36 @@ export function ProductCard({
     [IMAGES.starryGiftBox]
   ).map((image) => getCloudinaryImageUrl(image, 'w_600,f_auto,q_auto'));
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
   const secondaryImage = isEditorialSalePresentation
     ? undefined
     : cardImages.find((image, index) => index !== activeImageIndex);
   const primaryImage = cardImages[activeImageIndex] ?? product.image;
+
+  const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
+    const touch = event.touches[0];
+    touchStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+    swipedRef.current = false;
+  };
+
+  const handleTouchEnd = (event: React.TouchEvent<HTMLElement>) => {
+    const start = touchStartRef.current;
+    const touch = event.changedTouches[0];
+    touchStartRef.current = null;
+    if (!start || !touch || cardImages.length < 2) return;
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < 45 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.2) return;
+
+    swipedRef.current = true;
+    setActiveImageIndex((current) =>
+      deltaX < 0
+        ? (current + 1) % cardImages.length
+        : (current - 1 + cardImages.length) % cardImages.length
+    );
+  };
 
   const badgeType =
     hasActiveNewArrivalBadge
@@ -57,9 +83,21 @@ export function ProductCard({
         (product.tag === 'Hot' || product.tag === 'Sale' ? product.tag : undefined);
 
   return (
-    <article className={`group relative flex flex-col${mobileHidden ? ' hidden sm:flex' : ''}`}>
+    <article
+      className={`group relative flex flex-col${mobileHidden ? ' hidden sm:flex' : ''}`}
+      style={{ touchAction: 'pan-y' }}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onClickCapture={(event) => {
+        if (!swipedRef.current) return;
+        event.preventDefault();
+        event.stopPropagation();
+        swipedRef.current = false;
+      }}
+    >
       <Link
         href={`/product/${product.slug}`}
+        prefetch={false}
         className="absolute inset-0 z-10"
         aria-label={`View ${product.name}`}
       />
@@ -69,7 +107,7 @@ export function ProductCard({
           isEditorialSalePresentation
             ? 'aspect-square rounded-[10px] bg-[#F4F1EC]'
             : isDiscoverPresentation
-            ? 'aspect-square rounded-none border-0 bg-[#F7F3ED] shadow-none'
+            ? 'aspect-[2/3] rounded-none border-0 bg-[#F7F3ED] shadow-none'
             : isNewArrivalPresentation
               ? 'aspect-[2/3] rounded-[20px] border border-[#EAD8C6] bg-[#F7EBDD] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878] product-card-media--touch-actions'
               : 'aspect-square rounded-xl border border-[#EAD8C6] bg-[#F7EBDD] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878]'
@@ -84,7 +122,9 @@ export function ProductCard({
             objectPosition={product.imagePosition ?? 'center center'}
             onImageError={isEditorialSalePresentation ? onImageError : undefined}
             className={`product-card-primary-image absolute inset-0 w-full h-full ${
-              isDiscoverPresentation ? 'object-contain' : 'object-cover'
+              isDiscoverPresentation || isNewArrivalPresentation
+                ? 'object-contain'
+                : 'object-cover'
             }`}
           />
           {secondaryImage && (
@@ -93,7 +133,9 @@ export function ProductCard({
               alt={`${product.name} alternate view`}
               objectPosition={product.imagePosition ?? 'center center'}
               className={`product-card-secondary-image absolute inset-0 w-full h-full ${
-                isDiscoverPresentation ? 'object-contain' : 'object-cover'
+                isDiscoverPresentation || isNewArrivalPresentation
+                  ? 'object-contain'
+                  : 'object-cover'
               }`}
             />
           )}
@@ -203,7 +245,11 @@ export function ProductCard({
           <p className="mb-1.5 text-[10px] font-normal uppercase tracking-[0.14em] text-[#77716C] sm:text-xs">
             {product.categoryLabel}
           </p>
-          <Link href={`/product/${product.slug}`} className="pointer-events-auto relative z-20 block">
+          <Link
+            href={`/product/${product.slug}`}
+            prefetch={false}
+            className="pointer-events-auto relative z-20 block"
+          >
             <h3 className="line-clamp-2 min-h-[2.75rem] text-[13px] font-normal leading-snug text-[#24211F] transition-colors group-hover:text-[#6A4B31] sm:text-base">
               {product.name}
             </h3>
@@ -227,7 +273,7 @@ export function ProductCard({
           ) : null}
           <Link
             href={`/product/${product.slug}`}
-            aria-label={`Choose ${product.name}`}
+            prefetch={false}
             className="pointer-events-auto relative z-20 mt-auto flex items-center justify-between gap-3 border-b border-[#E8E4DE] pt-4 pb-2.5 text-[12px] font-semibold text-[#24211F] transition-colors hover:border-[#9A8059] sm:text-sm"
           >
             <span className="relative after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-current after:transition-all after:duration-300 group-hover:after:w-full">
@@ -239,7 +285,11 @@ export function ProductCard({
       ) : (
       /* Product Name & Price Line */
       <div className="pointer-events-none pt-2.5 px-0.5 space-y-1">
-        <Link href={`/product/${product.slug}`} className="pointer-events-auto relative z-20 block">
+        <Link
+          href={`/product/${product.slug}`}
+          prefetch={false}
+          className="pointer-events-auto relative z-20 block"
+        >
           <h3
             className={`font-sans ${
               isDiscoverPresentation

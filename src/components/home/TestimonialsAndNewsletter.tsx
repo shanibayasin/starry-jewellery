@@ -1,29 +1,29 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowRight, Check, ChevronLeft, ChevronRight, Mail, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { IMAGES } from '@/data/catalog';
-import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import { isDisplayableReviewComment } from '@/lib/reviews';
+import type { AdminHomepageConfig } from '@/types/admin';
 import type { ReviewItem } from '@/types/store';
 
 interface TestimonialsAndNewsletterProps {
   reviews: ReviewItem[];
+  homepageConfig: AdminHomepageConfig;
 }
 
-export function TestimonialsAndNewsletter({ reviews }: TestimonialsAndNewsletterProps) {
-  const { hydrated, homepageConfig } = useStorefrontCms();
+export function TestimonialsAndNewsletter({
+  reviews,
+  homepageConfig,
+}: TestimonialsAndNewsletterProps) {
   const [reviewIdx, setReviewIdx] = useState(0);
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
 
   const safeReviews = reviews.filter((review) => isDisplayableReviewComment(review.quote));
   const showTestimonials =
-    (!hydrated || homepageConfig.showTestimonials) && safeReviews.length > 0;
-  const showNewsletter = !hydrated || homepageConfig.showNewsletter;
+    homepageConfig.showTestimonials && safeReviews.length > 0;
 
-  if (!showTestimonials && !showNewsletter) {
+  if (!showTestimonials) {
     return null;
   }
 
@@ -37,13 +37,6 @@ export function TestimonialsAndNewsletter({ reviews }: TestimonialsAndNewsletter
   const handleNextReview = () => {
     if (safeReviews.length === 0) return;
     setReviewIdx((prev) => (prev + 1) % safeReviews.length);
-  };
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    setSubscribed(true);
-    setEmail('');
   };
 
   const initials = activeReview
@@ -65,11 +58,7 @@ export function TestimonialsAndNewsletter({ reviews }: TestimonialsAndNewsletter
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           {/* 8. Customer Testimonials Column */}
           {showTestimonials && (
-            <div
-              className={`${
-                showNewsletter ? 'lg:col-span-5' : 'lg:col-span-12'
-              } flex flex-col justify-between gap-4`}
-            >
+            <div className="lg:col-span-12 flex flex-col justify-between gap-4">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-serif text-[24px] sm:text-[26px] font-semibold text-[#3B2117]">
                   {homepageConfig.testimonialsTitle || 'Our Happy Customers'}
@@ -132,69 +121,6 @@ export function TestimonialsAndNewsletter({ reviews }: TestimonialsAndNewsletter
             </div>
           )}
 
-          {/* 9. Newsletter Subscription Column */}
-          {showNewsletter && (
-            <div
-              className={`${
-                showTestimonials ? 'lg:col-span-7' : 'lg:col-span-12'
-              } relative rounded-xl overflow-hidden bg-[#F1DFD0] border border-[#E5CEB8] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.14)] flex items-center`}
-            >
-              {/* Right-aligned Gift Box Background Accent */}
-              <div className="hidden sm:block absolute inset-y-0 right-0 w-2/5 pointer-events-none">
-                <LuxuryImage
-                  src={IMAGES.banglesStack}
-                  alt=""
-                  className="w-full h-full object-cover opacity-90"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-r from-[#F1DFD0] via-[#F1DFD0]/70 to-transparent"
-                />
-              </div>
-
-              <div className="relative z-10 w-full sm:w-[74%] p-6 sm:p-7 flex flex-col items-center sm:items-start text-center sm:text-left space-y-3">
-                <div className="flex items-center gap-2.5 text-[#5A2E1B]">
-                  <Mail className="w-6 h-6 stroke-[1.5]" />
-                  <h2 className="font-serif text-[24px] sm:text-[26px] font-semibold text-[#3B2117]">
-                    {homepageConfig.newsletterTitle || 'Subscribe to Our Newsletter'}
-                  </h2>
-                </div>
-
-                <p className="text-xs sm:text-sm text-[#5A2E1B]/90">
-                  {homepageConfig.newsletterSubtitle || 'Get exclusive offers, new arrivals & more!'}
-                </p>
-
-                {subscribed ? (
-                  <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#FFF8F1] border border-[#D8B878] text-xs font-semibold text-[#3B2117]">
-                    <Check className="w-4 h-4 text-[#5A2E1B]" />
-                    <span>Thank you for subscribing to starry Jewels &amp; Accessories!</span>
-                  </div>
-                ) : (
-                  <form
-                    onSubmit={handleSubscribe}
-                    className="w-full max-w-md flex items-center bg-[#FFFFFF] rounded-lg border border-[#E2CDB8] p-1 shadow-xs"
-                  >
-                    <input
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter your email address"
-                      aria-label="Email address for newsletter"
-                      className="flex-1 min-w-0 h-9 px-3 text-xs sm:text-sm bg-transparent text-[#3B2117] placeholder:text-[#8E7161] focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      className="h-9 px-4 sm:px-5 rounded-md bg-[#5A2E1B] hover:bg-[#3B2117] text-[#FFF8F1] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      <span>Subscribe</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#D8B878]" />
-                    </button>
-                  </form>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </section>

@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { IMAGES } from '@/data/catalog';
-import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import type { AdminHomepageConfig } from '@/types/admin';
 import type { SaleCampaign } from '@/types/saleCampaign';
@@ -15,13 +14,11 @@ const DEFAULT_BRIDAL_CTA = 'Explore bridal jewellery';
 
 export function PromoBanners({
   saleCampaign,
-  homepageConfigOverride,
+  homepageConfig,
 }: {
   saleCampaign: SaleCampaign | null;
-  homepageConfigOverride?: AdminHomepageConfig;
+  homepageConfig: AdminHomepageConfig;
 }) {
-  const { homepageConfig: cmsHomepageConfig } = useStorefrontCms();
-  const homepageConfig = homepageConfigOverride ?? cmsHomepageConfig;
   const [bridalPromo, salePromo] = homepageConfig.promoBanners;
 
   const showFirst = bridalPromo ? bridalPromo.active : true;
@@ -58,7 +55,7 @@ export function PromoBanners({
         {showFirst && (
           <Link
             href={bridalCtaHref}
-            aria-label={`Explore the Bridal Collection: ${bridalCtaLabel}`}
+            prefetch={false}
             className="group grid grid-cols-1 items-stretch overflow-hidden border border-[#EADBC8] bg-[#F7F1E6] transition-shadow duration-300 hover:shadow-[0_16px_34px_-12px_rgba(59,33,23,0.3)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D8B878] lg:grid-cols-2"
           >
             <div className="relative min-h-[380px] overflow-hidden bg-[#E8DFCE] sm:min-h-[480px] lg:min-h-[560px]">
@@ -94,6 +91,7 @@ export function PromoBanners({
         {showSecond && saleCampaign && (
           <Link
             href={saleCampaign.buttonLink}
+            prefetch={false}
             aria-label={`Shop sale campaign: ${saleCampaign.title}`}
             className={`${
               showFirst ? 'mt-6 lg:mt-8' : ''

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import mongoose from 'mongoose';
 import { handleApiError } from '@/lib/apiResponse';
 import { requireAdmin } from '@/lib/auth';
@@ -11,6 +12,13 @@ import { z } from 'zod';
 import { isSafeImageUrl, slugify } from '@/lib/validators';
 import { CollectionModel } from '@/models/Collection';
 import { BRIDAL_ROOT_COLLECTION_SLUG, isBridalCategorySlug } from '@/lib/bridalCatalog';
+
+function revalidateCollectionPages() {
+  revalidatePath('/', 'page');
+  revalidatePath('/shop', 'page');
+  revalidatePath('/collections/[slug]', 'page');
+  revalidatePath('/api/collections');
+}
 
 const collectionUpdateSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
@@ -70,6 +78,7 @@ export async function PUT(
     if (!collection) {
       return NextResponse.json({ error: 'Collection not found.' }, { status: 404 });
     }
+    revalidateCollectionPages();
     return NextResponse.json({ collection });
   } catch (err) {
     return handleApiError(err, 'Failed to update collection.');
@@ -103,6 +112,7 @@ export async function DELETE(
     if (!deleted) {
       return NextResponse.json({ error: 'Collection not found.' }, { status: 404 });
     }
+    revalidateCollectionPages();
     return NextResponse.json({ ok: true });
   } catch (err) {
     return handleApiError(err, 'Failed to delete collection.');

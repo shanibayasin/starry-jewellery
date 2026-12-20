@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hasReadyLiveHomepageCatalog } from './homepageCatalog';
+import {
+  hasReadyLiveHomepageCatalog,
+  selectHomepageCatalogItems,
+} from './homepageCatalog';
 
 test('keeps server-rendered products until the live catalog and categories are ready', () => {
   const ready = {
@@ -27,5 +30,20 @@ test('keeps server-rendered products until the live catalog and categories are r
   assert.equal(
     hasReadyLiveHomepageCatalog({ ...ready, catalogError: 'Catalog unavailable' }),
     false
+  );
+});
+
+test('uses the last good live catalog when server-rendered fallback is empty', () => {
+  assert.deepEqual(
+    selectHomepageCatalogItems([], ['live-product'], false),
+    ['live-product']
+  );
+  assert.deepEqual(
+    selectHomepageCatalogItems(['server-product'], ['live-product'], false),
+    ['server-product']
+  );
+  assert.deepEqual(
+    selectHomepageCatalogItems(['server-product'], ['live-product'], true),
+    ['live-product']
   );
 });

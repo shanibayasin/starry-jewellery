@@ -1,6 +1,14 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { usePathname } from 'next/navigation';
 import {
   CMS_STORAGE_KEY,
   CMS_SYNC_EVENT,
@@ -21,6 +29,7 @@ import type {
   StorefrontCmsSnapshot,
 } from '@/types/admin';
 import type { CategoryInfo, CollectionInfo, Product } from '@/types/store';
+import type { MenuData } from '@/types/menu';
 
 interface StorefrontCmsContextValue {
   snapshot: StorefrontCmsSnapshot;
@@ -37,6 +46,8 @@ interface StorefrontCmsContextValue {
   homepageConfig: AdminHomepageConfig;
   contentPages: AdminContentPage[];
   settings: AdminSettings;
+  menuData: MenuData | null;
+  menuDataError: string | null;
 }
 
 interface CategoryListResponse {
@@ -47,6 +58,9 @@ interface CategoryListResponse {
 const StorefrontCmsContext = createContext<StorefrontCmsContextValue | undefined>(undefined);
 
 export function StorefrontCmsProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const activeRef = useRef(true);
+  const catalogRequestStartedRef = useRef(false);
   const [snapshot, setSnapshot] = useState<StorefrontCmsSnapshot>(getDefaultCmsSnapshot);
   const [hydrated, setHydrated] = useState(false);
   const [mongoProducts, setMongoProducts] = useState<Product[]>([]);
@@ -56,21 +70,42 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
   const [mongoCategories, setMongoCategories] = useState<CategoryInfo[]>([]);
   const [categoryDataLoaded, setCategoryDataLoaded] = useState(false);
   const [mongoCollections, setMongoCollections] = useState<AdminCollection[]>([]);
+  const [menuData, setMenuData] = useState<MenuData | null>(null);
+  const [menuDataError, setMenuDataError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cleanup: (() => void) | undefined;
+    const run = () => {
     setSnapshot(loadCmsSnapshot());
     setHydrated(true);
 
-    let active = true;
-    const fetchJson = async <T,>(url: string, label: string): Promise<T> => {
-      const response = await fetch(url, { cache: 'no-store' });
+    activeRef.current = true;
+    let refreshPromise: Promise<void> | null = null;
+    let refreshQueued = false;
+    let refreshForce = false;
+    const abortController = new AbortController();
+    const fetchJson = async <T,>(
+      url: string,
+      label: string,
+      cache: RequestCache = 'default',
+      signal: AbortSignal | null = abortController.signal
+    ): Promise<T> => {
+      const response = await fetch(url, {
+        cache,
+        signal: signal ?? undefined,
+      });
       if (!response.ok) {
         throw new Error(`${label} request failed with HTTP ${response.status}.`);
       }
       return (await response.json()) as T;
     };
 
-    const loadProducts = async (newArrivalsOnly = false): Promise<Product[]> => {
+    const loadProducts = async (
+      newArrivalsOnly = false,
+      force = false,
+      abortable = true
+    ): Promise<Product[]> => {
+      const cache: RequestCache = force ? 'no-store' : 'default';
       const arrivalQuery = newArrivalsOnly ? '&isNewArrival=true&sort=newest' : '';
       const firstPage = await fetchJson<{
         products: Product[];
@@ -78,7 +113,9 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         source: 'mongodb' | 'static';
       }>(
         `/api/products?limit=100&page=1&includeInactive=false${arrivalQuery}`,
-        newArrivalsOnly ? 'New Arrivals' : 'Product catalog'
+        newArrivalsOnly ? 'New Arrivals' : 'Product catalog',
+        cache,
+        abortable ? abortController.signal : null
       );
       if (firstPage.source !== 'mongodb') {
         throw new Error(
@@ -95,7 +132,9 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
           source: 'mongodb' | 'static';
         }>(
           `/api/products?limit=100&page=${page}&includeInactive=false${arrivalQuery}`,
-          newArrivalsOnly ? 'New Arrivals' : 'Product catalog'
+          newArrivalsOnly ? 'New Arrivals' : 'Product catalog',
+          cache,
+          abortable ? abortController.signal : null
         );
         if (pageData.source !== 'mongodb') {
           throw new Error(
@@ -109,14 +148,16 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       return products;
     };
 
-    const refreshProducts = async () => {
-      setCatalogLoading(true);
+    const runProductRefresh = async (
+      force: boolean,
+      abortable: boolean
+    ): Promise<void> => {
       try {
         const [products, newArrivalProducts] = await Promise.all([
-          loadProducts(),
-          loadProducts(true),
+          loadProducts(false, force, abortable),
+          loadProducts(true, force, abortable),
         ]);
-        if (active) {
+        if (activeRef.current) {
           setMongoProducts(products);
           setMongoNewArrivalProducts(newArrivalProducts);
           setCatalogError(null);
@@ -125,15 +166,36 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         const message =
           error instanceof Error ? error.message : 'Could not load the live product catalog.';
         console.error('Failed to load the MongoDB product catalog.', error);
-        if (active) {
-          setMongoProducts([]);
-          setMongoNewArrivalProducts([]);
-          setCatalogError(message);
-        }
-        throw error;
-      } finally {
-        if (active) setCatalogLoading(false);
+        if (activeRef.current) setCatalogError(message);
       }
+    };
+
+    const refreshProducts = (
+      force = false,
+      abortable = true
+    ): Promise<void> => {
+      if (refreshPromise) {
+        refreshQueued = true;
+        refreshForce ||= force;
+        return refreshPromise;
+      }
+
+      refreshPromise = (async () => {
+        if (activeRef.current) setCatalogLoading(true);
+        try {
+          do {
+            refreshQueued = false;
+            const currentForce = refreshForce || force;
+            refreshForce = false;
+            await runProductRefresh(currentForce, abortable);
+          } while (refreshQueued);
+        } finally {
+          if (activeRef.current) setCatalogLoading(false);
+        }
+      })().finally(() => {
+        refreshPromise = null;
+      });
+      return refreshPromise;
     };
 
     void fetchJson<{ settings: HomepageCategorySettings }>(
@@ -141,7 +203,7 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       'Homepage category settings'
     )
       .then(({ settings }) => {
-        if (active) {
+        if (activeRef.current) {
           setSnapshot((previous) => ({
             ...previous,
             homepageConfig: { ...previous.homepageConfig, ...settings },
@@ -152,67 +214,100 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
         console.error('Failed to load MongoDB homepage category settings.', error);
       });
 
-    void refreshProducts().catch(() => undefined);
+    if (pathname !== '/' && !catalogRequestStartedRef.current) {
+      catalogRequestStartedRef.current = true;
+      void refreshProducts(false, false);
+    }
 
-    void Promise.all([
-      fetchJson<CategoryListResponse>('/api/categories', 'Category catalog'),
-      fetchJson<{ collections: Array<{
-        id: string;
-        name: string;
-        slug: string;
-        subtitle: string;
-        description: string;
-        image: string;
-        cloudinaryPublicId: string;
-        productIds: string[];
-        displayOrder: number;
-        isActive: boolean;
-        featuredOnHome: boolean;
-        isBridalCollection: boolean;
-        isWeddingOccasion: boolean;
-      }>; source: 'mongodb' | 'static' }>('/api/collections', 'Collection catalog'),
-    ])
-      .then(([categoryData, collectionData]) => {
-        if (!active) return;
-        if (categoryData.source === 'mongodb') {
-          setMongoCategories(categoryData.categories);
-        } else {
-          throw new Error('The live category catalog is not connected to MongoDB.');
-        }
-        setCategoryDataLoaded(true);
-        if (collectionData.source === 'mongodb') {
-          setMongoCollections(
-            collectionData.collections.map((collection) => ({
-              id: collection.id,
-              name: collection.name,
-              slug: collection.slug,
-              subtitle: collection.subtitle,
-              description: collection.description,
-              image: collection.image,
-              cloudinaryPublicId: collection.cloudinaryPublicId,
-              productIds: collection.productIds,
-              displayOrder: collection.displayOrder,
-              isActive: collection.isActive,
-              featuredOnHome: collection.featuredOnHome,
-              isBridalCollection: collection.isBridalCollection,
-              isWeddingOccasion: collection.isWeddingOccasion,
-            }))
-          );
-        } else {
-          throw new Error('The live collection catalog is not connected to MongoDB.');
-        }
-      })
-      .catch((error: unknown) => {
-        console.error('Failed to load MongoDB categories or collections.', error);
-        if (active) setCategoryDataLoaded(true);
-      });
+    const loadMenu = () => {
+      void fetchJson<MenuData>('/api/menu', 'Managed menu')
+        .then((data) => {
+          if (activeRef.current) {
+            setMenuData(data);
+            setMenuDataError(null);
+          }
+        })
+        .catch((error: unknown) => {
+          if (activeRef.current) {
+            setMenuDataError(
+              error instanceof Error ? error.message : 'Could not load storefront menu.'
+            );
+          }
+        });
+    };
+    loadMenu();
+
+    if (pathname !== '/' && catalogRequestStartedRef.current) {
+      void Promise.all([
+        fetchJson<CategoryListResponse>(
+          '/api/categories',
+          'Category catalog',
+          'default',
+          null
+        ),
+        fetchJson<{ collections: Array<{
+          id: string;
+          name: string;
+          slug: string;
+          subtitle: string;
+          description: string;
+          image: string;
+          cloudinaryPublicId: string;
+          productIds: string[];
+          displayOrder: number;
+          isActive: boolean;
+          featuredOnHome: boolean;
+          isBridalCollection: boolean;
+          isWeddingOccasion: boolean;
+        }>; source: 'mongodb' | 'static' }>(
+          '/api/collections',
+          'Collection catalog',
+          'default',
+          null
+        ),
+      ])
+        .then(([categoryData, collectionData]) => {
+          if (!activeRef.current) return;
+          if (categoryData.source === 'mongodb') {
+            setMongoCategories(categoryData.categories);
+          } else {
+            throw new Error('The live category catalog is not connected to MongoDB.');
+          }
+          setCategoryDataLoaded(true);
+          if (collectionData.source === 'mongodb') {
+            setMongoCollections(
+              collectionData.collections.map((collection) => ({
+                id: collection.id,
+                name: collection.name,
+                slug: collection.slug,
+                subtitle: collection.subtitle,
+                description: collection.description,
+                image: collection.image,
+                cloudinaryPublicId: collection.cloudinaryPublicId,
+                productIds: collection.productIds,
+                displayOrder: collection.displayOrder,
+                isActive: collection.isActive,
+                featuredOnHome: collection.featuredOnHome,
+                isBridalCollection: collection.isBridalCollection,
+                isWeddingOccasion: collection.isWeddingOccasion,
+              }))
+            );
+          } else {
+            throw new Error('The live collection catalog is not connected to MongoDB.');
+          }
+        })
+        .catch((error: unknown) => {
+          console.error('Failed to load MongoDB categories or collections.', error);
+          if (activeRef.current) setCategoryDataLoaded(true);
+        });
+    }
 
     void fetchJson<{ promoBanners: StorefrontCmsSnapshot['homepageConfig']['promoBanners'] }>(
       '/api/promo-banners',
       'Homepage banners'
     )
       .then(({ promoBanners }) => {
-        if (active) {
+        if (activeRef.current) {
           setSnapshot((previous) => ({
             ...previous,
             homepageConfig: { ...previous.homepageConfig, promoBanners },
@@ -230,20 +325,21 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       } else {
         setSnapshot(loadCmsSnapshot());
       }
-      void refreshProducts().catch(() => undefined);
+      void refreshProducts(true);
     };
 
     const handleStorage = (ev: StorageEvent) => {
       if (ev.key === CMS_STORAGE_KEY) {
         setSnapshot(loadCmsSnapshot());
-        void refreshProducts().catch(() => undefined);
+        void refreshProducts(true);
       }
     };
 
     const handleCategorySync = () => {
+      loadMenu();
       void fetchJson<CategoryListResponse>('/api/categories', 'Category catalog')
         .then((categoryData) => {
-          if (active) {
+          if (activeRef.current) {
             setMongoCategories(
               categoryData.source === 'mongodb' ? categoryData.categories : []
             );
@@ -258,13 +354,21 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
     window.addEventListener(CMS_SYNC_EVENT, handleSync);
     window.addEventListener('storage', handleStorage);
     window.addEventListener(CATEGORY_SYNC_EVENT, handleCategorySync);
-    return () => {
-      active = false;
+    cleanup = () => {
+      activeRef.current = false;
+      abortController.abort();
       window.removeEventListener(CMS_SYNC_EVENT, handleSync);
       window.removeEventListener('storage', handleStorage);
       window.removeEventListener(CATEGORY_SYNC_EVENT, handleCategorySync);
     };
-  }, []);
+    };
+
+    const idleId = window.requestIdleCallback(run, { timeout: 1000 });
+    return () => {
+      window.cancelIdleCallback(idleId);
+      cleanup?.();
+    };
+  }, [pathname]);
 
   const value = useMemo<StorefrontCmsContextValue>(() => {
     const activeStoreCategories = mongoCategories.filter(
@@ -324,6 +428,8 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
       homepageConfig: snapshot.homepageConfig,
       contentPages: snapshot.contentPages,
       settings: snapshot.settings,
+      menuData,
+      menuDataError,
     };
   }, [
     snapshot,
@@ -335,6 +441,8 @@ export function StorefrontCmsProvider({ children }: { children: React.ReactNode 
     mongoNewArrivalProducts,
     mongoCategories,
     mongoCollections,
+    menuData,
+    menuDataError,
   ]);
 
   return (

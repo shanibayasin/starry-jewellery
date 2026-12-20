@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import Image from 'next/image';
 import { MessageSquare, Share2, X } from 'lucide-react';
 
 interface BlogComment {
@@ -240,9 +241,15 @@ export function JewelryBlogSection() {
                       aria-label={`Read ${post.title}`}
                       className="block aspect-[1.42/1] w-full cursor-pointer overflow-hidden bg-[#eaeaea] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c29958] focus-visible:ring-offset-2 focus-visible:ring-offset-[#f4f4f4]"
                     >
-                      <img
+                      <Image
                         src={post.image}
                         alt={post.imageAlt}
+                        width={1029}
+                        height={768}
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        quality={85}
+                        loading="lazy"
+                        decoding="async"
                         className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                       />
                     </button>
@@ -340,9 +347,15 @@ export function JewelryBlogSection() {
             >
               <X className="h-4 w-4" />
             </button>
-            <img
+            <Image
               src={activePost.image}
               alt={activePost.imageAlt}
+              width={1029}
+              height={768}
+              sizes="(max-width: 768px) 100vw, 700px"
+              quality={85}
+              loading="lazy"
+              decoding="async"
               className="aspect-[16/9] w-full object-cover"
             />
             <div className="space-y-5 p-6 sm:p-10">

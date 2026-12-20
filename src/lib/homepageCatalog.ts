@@ -6,6 +6,15 @@ export interface HomepageCatalogReadiness {
   activeCategoryCount: number;
 }
 
+export function selectHomepageCatalogItems<T>(
+  serverItems: T[],
+  liveItems: T[],
+  useLiveCatalog: boolean
+): T[] {
+  if (useLiveCatalog) return liveItems;
+  return serverItems.length > 0 ? serverItems : liveItems;
+}
+
 export function hasReadyLiveHomepageCatalog({
   hydrated,
   catalogLoading,

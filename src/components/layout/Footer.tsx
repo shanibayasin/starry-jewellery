@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { usePathname } from 'next/navigation';
 import {
   Facebook,
   Instagram,
@@ -13,7 +14,6 @@ import {
 } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
-import type { MenuData } from '@/types/menu';
 
 interface FooterLink {
   label: string;
@@ -35,6 +35,8 @@ function FooterLinkGroup({
   expanded,
   onToggle,
 }: FooterLinkGroupProps) {
+  const pathname = usePathname();
+  const disablePrefetch = pathname === '/';
   return (
     <section className="border-b border-[#D8D0BE] lg:border-0">
       <h2 className="hidden font-sans text-[15px] font-semibold text-[#29251F] lg:mb-5 lg:block">
@@ -56,7 +58,11 @@ function FooterLinkGroup({
       >
         {links.map((link) => (
           <li key={`${link.label}-${link.href}`}>
-            <Link href={link.href} className="transition-colors hover:text-[#8A5E19]">
+            <Link
+              href={link.href}
+              prefetch={disablePrefetch ? false : undefined}
+              className="transition-colors hover:text-[#8A5E19]"
+            >
               {link.label}
             </Link>
           </li>
@@ -67,30 +73,12 @@ function FooterLinkGroup({
 }
 
 export function Footer() {
+  const pathname = usePathname();
+  const disablePrefetch = pathname === '/';
   const { notify } = useStore();
-  const { homepageConfig, settings } = useStorefrontCms();
+  const { homepageConfig, settings, menuData } = useStorefrontCms();
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
   const [cityLinksOpen, setCityLinksOpen] = useState(false);
-  const [menuData, setMenuData] = useState<MenuData | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetch('/api/menu', { cache: 'no-store', signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`Menu request failed with HTTP ${response.status}.`);
-        return (await response.json()) as MenuData;
-      })
-      .then((data) => {
-        if (!controller.signal.aborted) setMenuData(data);
-      })
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) {
-          console.error('Failed to load managed footer links.', error);
-        }
-      });
-    return () => controller.abort();
-  }, []);
-
   const displayedFooterGroups =
     menuData?.settings.isEnabled && menuData.settings.showFooterLinks
       ? [...new Set(menuData.footerLinks.map((link) => link.groupLabel).filter(Boolean))]
@@ -192,12 +180,20 @@ export function Footer() {
       <div className="mx-auto max-w-[1380px] px-4 pb-20 pt-9 sm:px-6 lg:px-8 lg:pb-6 lg:pt-12">
         <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-[1.2fr_repeat(3,minmax(0,1fr))] lg:gap-x-10">
           <div className="flex flex-col items-center border-b border-[#D8D0BE] pb-8 text-center lg:items-start lg:border-0 lg:pb-0 lg:text-left">
-            <Link href="/" aria-label="starry jewellery home">
+            <Link
+              href="/"
+              prefetch={disablePrefetch ? false : undefined}
+              aria-label="starry jewellery home"
+            >
               <Image
                 src="/logo.png"
                 alt="starry jewellery"
-                width={1672}
-                height={941}
+                width={976}
+                height={641}
+                sizes="(max-width: 640px) 205px, 225px"
+                quality={85}
+                loading="lazy"
+                decoding="async"
                 className="h-auto w-[205px] object-contain sm:w-[225px]"
               />
             </Link>
@@ -277,6 +273,7 @@ export function Footer() {
                   VISA
                 </span>
                 <span
+                  role="img"
                   aria-label="Mastercard"
                   className="inline-flex items-center gap-0.5 rounded bg-white px-2 py-2"
                 >

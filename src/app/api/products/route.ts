@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { handleApiError } from '@/lib/apiResponse';
 import { getAuthSession, requireAdmin } from '@/lib/auth';
 import { connectDB, DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
@@ -12,6 +13,15 @@ import {
 } from '@/lib/bridalCatalog';
 import mongoose from 'mongoose';
 import { CategoryModel } from '@/models/Category';
+
+function revalidateProductPages() {
+  revalidatePath('/', 'page');
+  revalidatePath('/shop', 'page');
+  revalidatePath('/product/[slug]', 'page');
+  revalidatePath('/category/[slug]', 'page');
+  revalidatePath('/collections/[slug]', 'page');
+  revalidatePath('/api/products');
+}
 
 function isBridalProductPayload(product: {
   collectionSlug?: string;
@@ -110,7 +120,11 @@ export async function GET(request: NextRequest) {
         : await listProducts(query);
 
     return NextResponse.json(result, {
-      headers: { 'Cache-Control': 'no-store, max-age=0' },
+      headers: {
+        'Cache-Control': includeInactive
+          ? 'no-store, max-age=0'
+          : 'public, s-maxage=30, stale-while-revalidate=120',
+      },
     });
   } catch (err) {
     return handleApiError(err, 'Failed to fetch products.');
@@ -147,6 +161,7 @@ export async function POST(request: NextRequest) {
     }
 
     const product = await createProduct(parsed.data);
+    revalidateProductPages();
     return NextResponse.json({ product }, { status: 201 });
   } catch (err) {
     return handleApiError(err, 'Failed to create product.');

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { handleApiError } from '@/lib/apiResponse';
 import { getAuthSession, requireAdmin } from '@/lib/auth';
 import { DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
@@ -17,6 +18,15 @@ import {
 } from '@/lib/bridalCatalog';
 import mongoose from 'mongoose';
 import { CategoryModel } from '@/models/Category';
+
+function revalidateProductPages() {
+  revalidatePath('/', 'page');
+  revalidatePath('/shop', 'page');
+  revalidatePath('/product/[slug]', 'page');
+  revalidatePath('/category/[slug]', 'page');
+  revalidatePath('/collections/[slug]', 'page');
+  revalidatePath('/api/products');
+}
 
 function isBridalProductPayload(product: {
   collectionSlug?: string;
@@ -54,7 +64,17 @@ export async function GET(
     if (!product) {
       return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
     }
-    return NextResponse.json({ product });
+    return NextResponse.json(
+      { product },
+      {
+        headers: {
+          'Cache-Control':
+            session?.role === 'admin'
+              ? 'no-store, max-age=0'
+              : 'public, s-maxage=30, stale-while-revalidate=120',
+        },
+      }
+    );
   } catch (err) {
     return handleApiError(err, 'Failed to load product.');
   }
@@ -115,6 +135,7 @@ export async function PUT(
       return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
     }
 
+    revalidateProductPages();
     return NextResponse.json({ product: updated });
   } catch (err) {
     if (err instanceof ProductImageUpdateValidationError) {
@@ -162,6 +183,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
     }
 
+    revalidateProductPages();
     return NextResponse.json({ product: updated });
   } catch (err) {
     return handleApiError(err, 'Failed to update featured status.');
@@ -193,7 +215,7 @@ export async function DELETE(
     if (!deleted) {
       return NextResponse.json({ error: 'Product not found.' }, { status: 404 });
     }
-
+    revalidateProductPages();
     return NextResponse.json({ ok: true });
   } catch (err) {
     return handleApiError(err, 'Failed to delete product.');

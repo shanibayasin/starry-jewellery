@@ -4,13 +4,23 @@ import { notFound } from 'next/navigation';
 import CollectionDetailClient from './CollectionDetailClient';
 import BridalCollectionPage from '@/components/collections/BridalCollectionPage';
 import { BRIDAL_ROOT_COLLECTION } from '@/data/bridalCollections';
-import { getActiveCollectionBySlug } from '@/services/collectionService';
+import {
+  getActiveCollectionBySlug,
+  listCollections,
+} from '@/services/collectionService';
 import { listProducts } from '@/services/productService';
 import { createPageMetadata } from '@/lib/seo';
 
 type RouteProps = { params: Promise<{ slug: string }> };
 
 const resolveCollection = cache((slug: string) => getActiveCollectionBySlug(slug));
+
+export const revalidate = 30;
+
+export async function generateStaticParams() {
+  const collections = await listCollections();
+  return collections.map((collection) => ({ slug: collection.slug }));
+}
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const { slug } = await params;

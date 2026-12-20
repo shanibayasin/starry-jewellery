@@ -18,11 +18,9 @@ import {
   X,
 } from 'lucide-react';
 import { PRODUCTS, formatPkr } from '@/data/catalog';
-import { CATEGORY_SYNC_EVENT } from '@/lib/categorySync';
 import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
-import type { MenuData } from '@/types/menu';
 import type { Product } from '@/types/store';
 
 const FALLBACK_MENU_LINKS = [
@@ -131,16 +129,20 @@ export function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { cartCount, setCartDrawerOpen, user } = useStore();
-  const { hydrated, activeStoreCategories, publishedProducts, homepageConfig } =
-    useStorefrontCms();
+  const {
+    hydrated,
+    activeStoreCategories,
+    publishedProducts,
+    homepageConfig,
+    menuData,
+    menuDataError,
+  } = useStorefrontCms();
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerCatsExpanded, setDrawerCatsExpanded] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [quickResults, setQuickResults] = useState<Product[]>([]);
-  const [menuData, setMenuData] = useState<MenuData | null>(null);
-  const [menuDataError, setMenuDataError] = useState<string | null>(null);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState('PKR');
   const [announcementIndex, setAnnouncementIndex] = useState(0);
@@ -191,38 +193,6 @@ export function Header() {
       document.removeEventListener('keydown', closeOnEscape);
     };
   }, [currencyOpen]);
-
-  useEffect(() => {
-    let controller = new AbortController();
-    const loadMenu = () => {
-      controller.abort();
-      controller = new AbortController();
-      void fetch('/api/menu', { cache: 'no-store', signal: controller.signal })
-        .then(async (response) => {
-          if (!response.ok) throw new Error(`Menu request failed with HTTP ${response.status}.`);
-          return (await response.json()) as MenuData;
-        })
-        .then((data) => {
-          if (!controller.signal.aborted) {
-            setMenuData(data);
-            setMenuDataError(null);
-          }
-        })
-        .catch((error: unknown) => {
-          if (controller.signal.aborted) return;
-          setMenuDataError(
-            error instanceof Error ? error.message : 'Could not load storefront menu.'
-          );
-        });
-    };
-
-    loadMenu();
-    window.addEventListener(CATEGORY_SYNC_EVENT, loadMenu);
-    return () => {
-      controller.abort();
-      window.removeEventListener(CATEGORY_SYNC_EVENT, loadMenu);
-    };
-  }, []);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -361,6 +331,7 @@ export function Header() {
           <div className="flex min-w-0 items-center gap-2 truncate sm:gap-7">
             <Link
               href="/shipping-returns"
+              prefetch={isHomePage ? false : undefined}
               className="whitespace-nowrap transition-colors hover:text-[#7A2021]"
             >
               {isHomePage ? 'Free Shipping' : 'Shipping information'}
@@ -368,6 +339,7 @@ export function Header() {
             {!isHomePage && <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[#D8B878] sm:h-6" />}
             <Link
               href="/shipping-returns"
+              prefetch={isHomePage ? false : undefined}
               className={`hidden whitespace-nowrap transition-colors hover:text-[#7A2021] ${isHomePage ? 'sm:hidden' : 'sm:inline'}`}
             >
               Worldwide shipping
@@ -417,6 +389,7 @@ export function Header() {
 
           <Link
             href="/contact"
+            prefetch={isHomePage ? false : undefined}
             className="inline-flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap font-semibold text-[#2A1D17] underline decoration-[#D8B878] underline-offset-4 transition-colors hover:text-[#7A2021]"
           >
             <span className={isHomePage ? 'sm:inline' : 'hidden sm:inline'}>
@@ -460,15 +433,19 @@ export function Header() {
               </button>
               <Link
                 href="/"
+                prefetch={isHomePage ? false : undefined}
                 aria-label="Starry Jewels and Accessories home"
                 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 py-1 sm:static sm:left-auto sm:top-auto sm:translate-x-0 sm:translate-y-0"
               >
                 <Image
                   src="/logo.png"
                   alt="starry"
-                  width={2167}
-                  height={726}
-                  priority
+                  width={976}
+                  height={641}
+                  sizes="(max-width: 640px) 128px, 180px"
+                  quality={85}
+                  loading="eager"
+                  fetchPriority="low"
                   className="h-[38px] w-auto object-contain sm:h-[64px]"
                 />
               </Link>
@@ -482,6 +459,7 @@ export function Header() {
                 <Link
                   key={item.id}
                   href={item.href}
+                  prefetch={isHomePage ? false : undefined}
                   className="whitespace-nowrap text-[13px] font-medium text-[#2A1D17] transition-colors hover:text-[#7A2021]"
                 >
                   {item.label}
@@ -509,6 +487,7 @@ export function Header() {
               </button>
               <Link
                 href="/account"
+                prefetch={isHomePage ? false : undefined}
                 aria-label={user ? `My Account (${user.name})` : 'My Account'}
                 className={
                   isHomePage
@@ -521,6 +500,7 @@ export function Header() {
               {isHomePage && (
                 <Link
                   href="/wishlist"
+                  prefetch={isHomePage ? false : undefined}
                   aria-label="Wishlist"
                   className="hidden h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:inline-flex sm:h-11 sm:w-11"
                 >
@@ -578,6 +558,7 @@ export function Header() {
                     <Link
                       key={product.id}
                       href={`/product/${product.slug}`}
+                      prefetch={isHomePage ? false : undefined}
                       onClick={() => setSearchOpen(false)}
                       className="flex items-center gap-3 p-2.5 transition-colors hover:bg-[#FAF6F0]"
                     >
@@ -612,7 +593,12 @@ export function Header() {
           />
           <aside className="relative z-10 flex h-full w-full max-w-[340px] flex-col overflow-y-auto border-r border-[#E6DCD0] bg-[#FFFDF9] shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#EAE0D2] px-5 py-4">
-              <Link href="/" onClick={() => setDrawerOpen(false)} aria-label="starry home">
+              <Link
+                href="/"
+                prefetch={isHomePage ? false : undefined}
+                onClick={() => setDrawerOpen(false)}
+                aria-label="starry home"
+              >
                 <Image
                   src="/logo.png"
                   alt="starry"
@@ -667,6 +653,7 @@ export function Header() {
                   <Link
                     key={item.id}
                     href={item.href}
+                    prefetch={isHomePage ? false : undefined}
                     onClick={() => setDrawerOpen(false)}
                     className="flex items-center justify-between py-3 transition-colors hover:text-[#7A2021]"
                   >
@@ -697,6 +684,7 @@ export function Header() {
                       <Link
                         key={category.slug}
                         href={`/category/${category.slug}`}
+                        prefetch={isHomePage ? false : undefined}
                         onClick={() => setDrawerOpen(false)}
                         className="truncate rounded-[4px] bg-[#F7F1E6] px-3 py-2 text-xs font-medium text-[#2A1D17] transition-colors hover:bg-[#EFE3D2]"
                       >
@@ -705,6 +693,7 @@ export function Header() {
                     ))}
                     <Link
                       href="/categories"
+                      prefetch={isHomePage ? false : undefined}
                       onClick={() => setDrawerOpen(false)}
                       className="rounded-[4px] bg-[#F7F1E6] px-3 py-2 text-xs font-semibold text-[#5A2E1B] transition-colors hover:bg-[#EFE3D2]"
                     >
@@ -725,6 +714,7 @@ export function Header() {
               <div className="space-y-2 border-t border-[#EAE0D2] pt-4 text-xs text-[#5C4A40]">
                 <Link
                   href="/track-order"
+                  prefetch={isHomePage ? false : undefined}
                   onClick={() => setDrawerOpen(false)}
                   className="block py-1.5 hover:text-[#2A1D17]"
                 >
@@ -732,6 +722,7 @@ export function Header() {
                 </Link>
                 <Link
                   href="/contact"
+                  prefetch={isHomePage ? false : undefined}
                   onClick={() => setDrawerOpen(false)}
                   className="block py-1.5 hover:text-[#2A1D17]"
                 >

@@ -90,6 +90,7 @@ export function ProductGridSection({
 
           <Link
             href={viewAllHref}
+            prefetch={false}
             className={
               variant === 'everydayFinds'
                 ? 'inline-flex shrink-0 items-center whitespace-nowrap text-[12px] font-medium text-[#24211F] transition-colors hover:text-[#806744] sm:text-sm'

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { Gem } from 'lucide-react';
 
 interface LuxuryImageProps {
@@ -9,6 +10,8 @@ interface LuxuryImageProps {
   className?: string;
   objectPosition?: string;
   loading?: 'eager' | 'lazy';
+  sizes?: string;
+  fetchPriority?: 'high' | 'low' | 'auto';
   onImageError?: () => void;
 }
 
@@ -18,6 +21,8 @@ export function LuxuryImage({
   className = 'w-full h-full object-cover',
   objectPosition = 'center center',
   loading = 'lazy',
+  sizes = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw',
+  fetchPriority = 'auto',
   onImageError,
 }: LuxuryImageProps) {
   const [failed, setFailed] = useState(false);
@@ -51,10 +56,16 @@ export function LuxuryImage({
   }
 
   return (
-    <img
+    <Image
       ref={imageRef}
       src={src}
       alt={alt}
+      width={600}
+      height={600}
+      sizes={sizes}
+      quality={85}
+      decoding="async"
+      fetchPriority={fetchPriority}
       referrerPolicy="no-referrer"
       onError={() => {
         setFailed(true);

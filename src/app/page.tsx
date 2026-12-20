@@ -8,16 +8,17 @@ import { ReviewModel } from '@/models/Review';
 import { ProductModel } from '@/models/Product';
 import { CategoryModel } from '@/models/Category';
 import { listCategories } from '@/services/categoryService';
-import { listHeroSlides } from '@/services/heroSlideService';
 import { getCurrentSaleCampaign } from '@/services/saleCampaignService';
+import { getHomepageCategorySettings } from '@/services/homepageCategorySettingsService';
+import { getHomepagePromoBanners } from '@/services/homepagePromoBannerService';
 import { listNewArrivals, listProducts } from '@/services/productService';
 import { HomeClient } from '@/components/home/HomeClient';
 import { createPageMetadata, SITE_DESCRIPTION } from '@/lib/seo';
 import type { ReviewItem } from '@/types/store';
-import type { HeroSlide } from '@/types/heroSlide';
 import type { SaleCampaign } from '@/types/saleCampaign';
+import { INITIAL_HOMEPAGE_CONFIG } from '@/data/adminMockData';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 30;
 
 export const metadata: Metadata = createPageMetadata({
   title: 'starry Jewellery | Jewellery for every style',
@@ -26,8 +27,12 @@ export const metadata: Metadata = createPageMetadata({
 });
 
 export default async function HomePage() {
-  const heroSlidesRequest: Promise<HeroSlide[] | null> = listHeroSlides(true).catch((error: unknown) => {
-    console.error('Failed to load homepage hero slides.', error);
+  const homepageSettingsRequest = getHomepageCategorySettings().catch((error: unknown) => {
+    console.error('Failed to load the homepage category settings.', error);
+    return null;
+  });
+  const promoBannersRequest = getHomepagePromoBanners().catch((error: unknown) => {
+    console.error('Failed to load the homepage promo banners.', error);
     return null;
   });
   const saleCampaignRequest: Promise<SaleCampaign | null> = getCurrentSaleCampaign().catch(
@@ -40,15 +45,23 @@ export default async function HomePage() {
     { products },
     { products: newArrivals },
     { categories, source: categorySource },
-    heroSlidesResult,
     saleCampaign,
+    homepageSettings,
+    promoBanners,
   ] = await Promise.all([
     listProducts({ limit: 50, sort: 'featured', scope: 'general' }),
     listNewArrivals({ limit: 4, scope: 'general' }),
     listCategories({ scope: 'general' }),
-    heroSlidesRequest,
     saleCampaignRequest,
+    homepageSettingsRequest,
+    promoBannersRequest,
   ]);
+
+  const homepageConfig = {
+    ...INITIAL_HOMEPAGE_CONFIG,
+    ...(homepageSettings ?? {}),
+    promoBanners: promoBanners ?? INITIAL_HOMEPAGE_CONFIG.promoBanners,
+  };
 
   let reviews: ReviewItem[] = [];
   if (isMongoConfigured()) {
@@ -102,9 +115,9 @@ export default async function HomePage() {
       initialNewArrivals={newArrivals}
       categories={categories}
       categorySource={categorySource}
-      initialHeroSlides={heroSlidesResult ?? []}
       saleCampaign={saleCampaign}
       reviews={reviews}
+      homepageConfig={homepageConfig}
     />
   );
 }

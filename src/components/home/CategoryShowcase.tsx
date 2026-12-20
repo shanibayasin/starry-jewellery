@@ -3,28 +3,26 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import type { CategoryInfo } from '@/types/store';
-import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import { isCategoryFeatured } from '@/lib/categorySelection';
+import type { AdminHomepageConfig } from '@/types/admin';
 
 interface CategoryShowcaseProps {
   categories: CategoryInfo[];
   categorySource: 'mongodb' | 'static';
+  homepageConfig: AdminHomepageConfig;
 }
 
-export function CategoryShowcase({ categories, categorySource }: CategoryShowcaseProps) {
-  const { hydrated, homepageConfig, mongoStoreCategories } = useStorefrontCms();
-
-  if (hydrated && !homepageConfig.showCategories) {
+export function CategoryShowcase({
+  categories,
+  categorySource,
+  homepageConfig,
+}: CategoryShowcaseProps) {
+  if (!homepageConfig.showCategories) {
     return null;
   }
 
-  const categoryData =
-    hydrated
-      ? mongoStoreCategories
-      : categorySource === 'mongodb'
-        ? categories
-        : [];
+  const categoryData = categorySource === 'mongodb' ? categories : [];
   const activeCategories = categoryData
     .filter((category) => category.isActive === true)
     .sort((left, right) => (left.sortOrder ?? 0) - (right.sortOrder ?? 0));
@@ -70,6 +68,7 @@ export function CategoryShowcase({ categories, categorySource }: CategoryShowcas
           </div>
           <Link
             href="/shop"
+            prefetch={false}
             className="mt-7 inline-flex shrink-0 items-center gap-1.5 border-b border-[#24211E] pb-1 text-[13px] text-[#24211E] transition-colors duration-300 hover:border-[#A65A12] hover:text-[#A65A12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A65A12] sm:mb-1 sm:mt-0 sm:text-base"
           >
             <span>All products</span>
@@ -85,6 +84,7 @@ export function CategoryShowcase({ categories, categorySource }: CategoryShowcas
             <li key={cat.slug} className="min-w-0">
               <Link
                 href={`/category/${cat.slug}`}
+                prefetch={false}
                 aria-label={`Shop ${cat.name}`}
                 className="group flex h-full flex-col items-center text-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A65A12]"
               >

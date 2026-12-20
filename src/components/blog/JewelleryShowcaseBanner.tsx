@@ -4,7 +4,7 @@ import { Play } from 'lucide-react';
 import { SafeImage } from './SafeImage';
 
 interface JewelleryShowcaseBannerProps {
-  onAction: (label: string) => void;
+  onAction?: (label: string) => void;
 }
 
 const BRIDAL_HERO_FULL_SRC = '/assets/showcase/bridal-hero-full.png';
@@ -65,6 +65,14 @@ function HeritageTapeSticker({ className = '' }: { className?: string }) {
 }
 
 export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerProps) {
+  const handleAction = (label: string) => {
+    if (onAction) {
+      onAction(label);
+      return;
+    }
+    window.location.assign(`/shop?search=${encodeURIComponent(label)}`);
+  };
+
   return (
     <section
       id="jewellery-showcase"
@@ -96,7 +104,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
               Explore{' '}
               <button
                 type="button"
-                onClick={() => onAction('New Arrivals')}
+                onClick={() => handleAction('New Arrivals')}
                 className="cursor-pointer font-normal text-[#222222] underline decoration-[#7c7565] underline-offset-4 transition-colors hover:text-[#b09f7d]"
               >
                 New Arrivals
@@ -104,7 +112,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
               or browse our{' '}
               <button
                 type="button"
-                onClick={() => onAction('Best Sellers')}
+                onClick={() => handleAction('Best Sellers')}
                 className="cursor-pointer font-normal text-[#222222] underline decoration-[#7c7565] underline-offset-4 transition-colors hover:text-[#b09f7d]"
               >
                 Best Sellers
@@ -114,7 +122,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
             <div className="mt-6 flex justify-center lg:mt-7">
               <button
                 type="button"
-                onClick={() => onAction('Explore more jewellery styles')}
+                onClick={() => handleAction('Explore more jewellery styles')}
                 className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#a89878] bg-white px-6 text-[12.5px] font-medium text-[#222222] transition-all hover:bg-[#faf8f3] active:scale-[0.98] lg:px-7 lg:text-[13.5px]"
               >
                 <Play className="h-3 w-3 fill-[#222222] text-[#222222]" />
@@ -128,7 +136,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
               <RightGoldenArch />
               <button
                 type="button"
-                onClick={() => onAction('Everyday Essentials')}
+                onClick={() => handleAction('Everyday Essentials')}
                 className="group relative z-10 block w-full cursor-pointer text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c29958]"
               >
                 <div className="aspect-[379/301] w-full overflow-hidden bg-[#f7f7f7]">
@@ -142,7 +150,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
               </button>
               <button
                 type="button"
-                onClick={() => onAction('Everyday Essentials')}
+                onClick={() => handleAction('Everyday Essentials')}
                 className="mt-2.5 block w-full cursor-pointer text-center text-[11px] font-medium uppercase tracking-[0.06em] text-[#222222] transition-colors hover:text-[#b09f7d] lg:text-[12px]"
               >
                 Everyday Essentials
@@ -152,7 +160,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
             <div className="grid grid-cols-2 gap-4 lg:gap-[18px]">
               <button
                 type="button"
-                onClick={() => onAction('Festive Collection')}
+                onClick={() => handleAction('Festive Collection')}
                 className="group block w-full cursor-pointer text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c29958]"
               >
                 <div className="aspect-[180/235] w-full overflow-hidden bg-[#f7f7f7]">
@@ -170,7 +178,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
 
               <button
                 type="button"
-                onClick={() => onAction('Bridal Heirlooms')}
+                onClick={() => handleAction('Bridal Heirlooms')}
                 className="group block w-full cursor-pointer text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c29958]"
               >
                 <div className="aspect-[180/235] w-full overflow-hidden bg-[#f7f7f7]">
@@ -201,7 +209,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
             Explore{' '}
             <button
               type="button"
-              onClick={() => onAction('New Arrivals')}
+              onClick={() => handleAction('New Arrivals')}
               className="cursor-pointer font-medium text-[#222222] underline decoration-[#7c7565] underline-offset-4 transition-colors hover:text-[#b09f7d]"
             >
               New Arrivals
@@ -209,7 +217,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
             or browse our{' '}
             <button
               type="button"
-              onClick={() => onAction('Best Sellers')}
+              onClick={() => handleAction('Best Sellers')}
               className="cursor-pointer font-medium text-[#222222] underline decoration-[#7c7565] underline-offset-4 transition-colors hover:text-[#b09f7d]"
             >
               Best Sellers
@@ -219,7 +227,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
           <div className="mt-5 flex justify-center">
             <button
               type="button"
-              onClick={() => onAction('Explore more jewellery styles')}
+              onClick={() => handleAction('Explore more jewellery styles')}
               className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-full border border-[#a89878] bg-white px-6 text-[13px] font-medium text-[#222222] transition-all hover:bg-[#faf8f3] active:scale-[0.98]"
             >
               <Play className="h-3 w-3 fill-[#222222] text-[#222222]" />
@@ -249,7 +257,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
               <RightGoldenArch />
               <button
                 type="button"
-                onClick={() => onAction('Everyday Essentials')}
+                onClick={() => handleAction('Everyday Essentials')}
                 className="group relative z-10 block w-full cursor-pointer text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c29958]"
               >
                 <div className="aspect-[379/301] w-full overflow-hidden bg-[#f7f7f7]">
@@ -264,7 +272,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
             </div>
             <button
               type="button"
-              onClick={() => onAction('Everyday Essentials')}
+              onClick={() => handleAction('Everyday Essentials')}
               className="mt-2.5 inline-flex min-h-[28px] w-full cursor-pointer items-center justify-center text-[12px] font-medium uppercase tracking-[0.09em] text-[#242424] transition-colors hover:text-[#b09f7d]"
             >
               Everyday Essentials
@@ -274,7 +282,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
           <div className="grid grid-cols-2 gap-3.5">
             <button
               type="button"
-              onClick={() => onAction('Festive Collection')}
+              onClick={() => handleAction('Festive Collection')}
               className="group block w-full cursor-pointer text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c29958]"
             >
               <div className="aspect-[180/235] w-full overflow-hidden bg-[#f7f7f7]">
@@ -292,7 +300,7 @@ export function JewelleryShowcaseBanner({ onAction }: JewelleryShowcaseBannerPro
 
             <button
               type="button"
-              onClick={() => onAction('Bridal Heirlooms')}
+              onClick={() => handleAction('Bridal Heirlooms')}
               className="group block w-full cursor-pointer text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#c29958]"
             >
               <div className="aspect-[180/235] w-full overflow-hidden bg-[#f7f7f7]">

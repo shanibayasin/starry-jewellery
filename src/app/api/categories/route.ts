@@ -35,7 +35,14 @@ export async function GET(request: NextRequest) {
     }
 
     const result = await listCategories({ includeInactive: includeInactiveRequested, scope });
-    return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json(result, {
+      headers: {
+        'Cache-Control':
+          includeInactiveRequested || scope !== 'general'
+            ? 'no-store, max-age=0'
+            : 'public, s-maxage=30, stale-while-revalidate=120',
+      },
+    });
   } catch (err) {
     return handleApiError(err, 'Failed to load categories.');
   }

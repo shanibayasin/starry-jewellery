@@ -19,6 +19,7 @@ import {
   INITIAL_HOMEPAGE_CONFIG,
 } from '@/data/adminMockData';
 import {
+  CMS_SYNC_EVENT,
   loadCmsSnapshot,
   resetCmsSnapshot,
   saveCmsSnapshot,
@@ -197,6 +198,12 @@ function toAdminProduct(product: StoreProduct): AdminProduct {
     soldCount: product.salesRank,
     createdAt: product.createdAt ?? new Date().toISOString().slice(0, 10),
   };
+}
+
+function notifyStorefrontCatalogChanged() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(CMS_SYNC_EVENT));
+  }
 }
 
 interface AdminContextValue {
@@ -660,6 +667,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     );
     const created = toAdminProduct(result.product);
     setProducts((prev) => [created, ...prev]);
+    notifyStorefrontCatalogChanged();
     notify(`Product "${created.name}" created in MongoDB.`);
     return created;
   };
@@ -729,6 +737,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     );
     const updated = toAdminProduct(result.product);
     setProducts((prev) => prev.map((product) => (product.id === id ? updated : product)));
+    notifyStorefrontCatalogChanged();
     notify(`Product "${updated.name}" updated in MongoDB.`);
   };
 
@@ -744,6 +753,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     );
     const updated = toAdminProduct(result.product);
     setProducts((prev) => prev.map((product) => (product.id === id ? updated : product)));
+    notifyStorefrontCatalogChanged();
     notify(`"${updated.name}" ${isFeatured ? 'added to' : 'removed from'} Featured Products.`);
   };
 
@@ -757,6 +767,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         await readApiResponse<{ ok: boolean }>(response, 'Could not delete MongoDB product.');
         const target = products.find((product) => product.id === id);
         setProducts((prev) => prev.filter((product) => product.id !== id));
+        notifyStorefrontCatalogChanged();
         setCollections((prev) =>
           prev.map((collection) => ({
             ...collection,

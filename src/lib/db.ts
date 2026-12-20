@@ -34,8 +34,12 @@ export async function connectDB(): Promise<typeof mongoose> {
     throw new DatabaseNotConfiguredError();
   }
 
-  if (cached.conn) {
+  if (cached.conn && mongoose.connection.readyState === 1) {
     return cached.conn;
+  }
+
+  if (cached.conn) {
+    cached.conn = null;
   }
 
   if (!cached.promise) {

@@ -1,13 +1,20 @@
 import { cache } from 'react';
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import CategoryListingClient from './CategoryListingClient';
 import { getCategoryBySlug } from '@/services/categoryService';
+import { listCategories } from '@/services/categoryService';
 import { createPageMetadata } from '@/lib/seo';
 
 type RouteProps = { params: Promise<{ slug: string }> };
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 30;
+
+export async function generateStaticParams() {
+  const { categories } = await listCategories({ scope: 'all' });
+  return categories.map((category) => ({ slug: category.slug }));
+}
 
 const resolveCategory = cache((slug: string) => getCategoryBySlug(slug));
 
@@ -37,5 +44,16 @@ export default async function CategoryPage({ params }: RouteProps) {
     notFound();
   }
 
-  return <CategoryListingClient slug={slug} initialCategory={category} />;
+  return (
+    <Suspense
+      fallback={
+        <div
+          className="min-h-[60vh] bg-[#FFF8F1]"
+          aria-label="Loading category"
+        />
+      }
+    >
+      <CategoryListingClient slug={slug} initialCategory={category} />
+    </Suspense>
+  );
 }

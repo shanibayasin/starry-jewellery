@@ -1,30 +1,63 @@
 'use client';
 
 import { Fragment, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { ProductGridSection } from '@/components/home/ProductGridSection';
-import { HomeFaqSection } from '@/components/home/HomeFaqSection';
+import { LazyHomeSection } from '@/components/home/LazyHomeSection';
 import { ZarzaHero } from '@/components/home/StarryHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { PromoBanners } from '@/components/home/PromoBanners';
-import { TestimonialsAndNewsletter } from '@/components/home/TestimonialsAndNewsletter';
-import { JewelryBlogSection } from '@/components/home/JewelryBlogSection';
-import { JewelleryShowcaseBanner } from '@/components/blog/JewelleryShowcaseBanner';
-import type { HomepageSectionKey } from '@/types/admin';
+import type { AdminHomepageConfig, HomepageSectionKey } from '@/types/admin';
 import type { CategoryInfo, Product, ReviewItem } from '@/types/store';
-import type { HeroSlide } from '@/types/heroSlide';
 import type { SaleCampaign } from '@/types/saleCampaign';
 import { getDiscountPercent } from '@/data/catalog';
-import { hasReadyLiveHomepageCatalog } from '@/lib/homepageCatalog';
+import {
+  hasReadyLiveHomepageCatalog,
+  selectHomepageCatalogItems,
+} from '@/lib/homepageCatalog';
+
+const LoadingSection = () => (
+  <div className="min-h-[240px] bg-[#FFF8F1]" aria-hidden="true" />
+);
+
+const TestimonialsAndNewsletter = dynamic(
+  () =>
+    import('@/components/home/TestimonialsAndNewsletter').then(
+      (module) => module.TestimonialsAndNewsletter
+    ),
+  { ssr: false, loading: LoadingSection }
+);
+const JewelleryShowcaseBanner = dynamic(
+  () =>
+    import('@/components/blog/JewelleryShowcaseBanner').then(
+      (module) => module.JewelleryShowcaseBanner
+    ),
+  { ssr: false, loading: LoadingSection }
+);
+const JewelryBlogSection = dynamic(
+  () =>
+    import('@/components/home/JewelryBlogSection').then(
+      (module) => module.JewelryBlogSection
+    ),
+  { ssr: false, loading: LoadingSection }
+);
+const HomeFaqSection = dynamic(
+  () =>
+    import('@/components/home/HomeFaqSection').then(
+      (module) => module.HomeFaqSection
+    ),
+  { ssr: false, loading: LoadingSection }
+);
 
 interface HomeClientProps {
   products: Product[];
   initialNewArrivals: Product[];
   categories: CategoryInfo[];
   categorySource: 'mongodb' | 'static';
-  initialHeroSlides: HeroSlide[];
   saleCampaign: SaleCampaign | null;
   reviews: ReviewItem[];
+  homepageConfig: AdminHomepageConfig;
 }
 
 export function HomeClient({
@@ -32,9 +65,9 @@ export function HomeClient({
   initialNewArrivals,
   categories,
   categorySource,
-  initialHeroSlides,
   saleCampaign,
   reviews,
+  homepageConfig,
 }: HomeClientProps) {
   const {
     hydrated,
@@ -44,7 +77,6 @@ export function HomeClient({
     publishedProducts,
     newArrivalProducts,
     mongoStoreCategories,
-    homepageConfig,
   } = useStorefrontCms();
 
   const useLiveCatalog = hasReadyLiveHomepageCatalog({
@@ -55,10 +87,15 @@ export function HomeClient({
     activeCategoryCount: mongoStoreCategories.length,
   });
 
-  const sourceProducts = useMemo(() => {
-    if (!useLiveCatalog) return products.filter((product) => product.showOnHomepage !== false);
-    return publishedProducts.filter((product) => product.showOnHomepage !== false);
-  }, [useLiveCatalog, publishedProducts, products]);
+  const sourceProducts = useMemo(
+    () =>
+      selectHomepageCatalogItems(
+        products,
+        publishedProducts,
+        useLiveCatalog
+      ).filter((product) => product.showOnHomepage !== false),
+    [useLiveCatalog, publishedProducts, products]
+  );
 
   const sourceCategories = useLiveCatalog
     ? mongoStoreCategories
@@ -68,7 +105,11 @@ export function HomeClient({
 
   const newArrivals = useMemo(
     () =>
-      (useLiveCatalog ? newArrivalProducts : initialNewArrivals)
+      selectHomepageCatalogItems(
+        initialNewArrivals,
+        newArrivalProducts,
+        useLiveCatalog
+      )
         .filter((product) => product.showOnHomepage !== false)
         .slice(0, 4),
     [useLiveCatalog, initialNewArrivals, newArrivalProducts]
@@ -109,11 +150,12 @@ export function HomeClient({
             key="categories"
             categories={sourceCategories}
             categorySource={categorySource}
+            homepageConfig={homepageConfig}
           />
         );
 
       case 'newArrivals':
-        if (hydrated && !homepageConfig.showNewArrivals) return null;
+        if (!homepageConfig.showNewArrivals) return null;
         if (newArrivals.length === 0) return null;
         return (
           <ProductGridSection
@@ -130,10 +172,16 @@ export function HomeClient({
         );
 
       case 'promoBanners':
-        return <PromoBanners key="promoBanners" saleCampaign={saleCampaign} />;
+        return (
+          <PromoBanners
+            key="promoBanners"
+            saleCampaign={saleCampaign}
+            homepageConfig={homepageConfig}
+          />
+        );
 
       case 'bestSellers':
-        if (hydrated && !homepageConfig.showBestSellers) return null;
+        if (!homepageConfig.showBestSellers) return null;
         return (
           <ProductGridSection
             key="bestSellers"
@@ -149,7 +197,14 @@ export function HomeClient({
         );
 
       case 'testimonials':
-        return <TestimonialsAndNewsletter key="testimonials" reviews={reviews} />;
+        return (
+          <LazyHomeSection key="testimonials" fallback={<LoadingSection />}>
+            <TestimonialsAndNewsletter
+              reviews={reviews}
+              homepageConfig={homepageConfig}
+            />
+          </LazyHomeSection>
+        );
 
       default:
         return null;
@@ -173,7 +228,7 @@ export function HomeClient({
   return (
     <div className="bg-[#FFF8F1] text-[#3B2117]">
       {/* Keep the hero above the category grid. */}
-      <ZarzaHero homepageConfigOverride={homepageConfig} />
+      <ZarzaHero />
       {renderSection('categories')}
 
       {/* Dynamic Admin-Ordered Homepage Sections */}
@@ -189,9 +244,15 @@ export function HomeClient({
         ))}
       {!sectionOrder.includes('newArrivals') &&
         renderFeaturedProducts()}
-      <JewelleryShowcaseBanner onAction={(label) => window.location.assign(`/shop?search=${encodeURIComponent(label)}`)} />
-      <JewelryBlogSection />
-      <HomeFaqSection />
+      <LazyHomeSection fallback={<LoadingSection />}>
+        <JewelleryShowcaseBanner />
+      </LazyHomeSection>
+      <LazyHomeSection fallback={<LoadingSection />}>
+        <JewelryBlogSection />
+      </LazyHomeSection>
+      <LazyHomeSection fallback={<LoadingSection />}>
+        <HomeFaqSection />
+      </LazyHomeSection>
     </div>
   );
 }

@@ -185,6 +185,22 @@ const productUpdateImagesSchema = z
 
 export const productUpdateSchema = productInputSchema.partial().extend({
   images: productUpdateImagesSchema.optional(),
+  productType: productInputSchema.shape.productType.unwrap().optional(),
+  subcategory: productInputSchema.shape.subcategory.unwrap().optional(),
+  subcategories: productInputSchema.shape.subcategories.unwrap().optional(),
+  jewelleryTypes: productInputSchema.shape.jewelleryTypes.unwrap().optional(),
+  bridalStyles: productInputSchema.shape.bridalStyles.unwrap().optional(),
+  weddingEvents: productInputSchema.shape.weddingEvents.unwrap().optional(),
+  colors: productInputSchema.shape.colors.unwrap().optional(),
+  occasions: productInputSchema.shape.occasions.unwrap().optional(),
+  collectionSlugs: productInputSchema.shape.collectionSlugs.unwrap().optional(),
+  cloudinaryPublicIds: productInputSchema.shape.cloudinaryPublicIds.unwrap().optional(),
+  showOnHomepage: productInputSchema.shape.showOnHomepage.unwrap().optional(),
+  isBestSeller: productInputSchema.shape.isBestSeller.unwrap().optional(),
+  featured: productInputSchema.shape.featured.unwrap().optional(),
+  isFeatured: productInputSchema.shape.isFeatured.unwrap().optional(),
+  isNewArrival: productInputSchema.shape.isNewArrival.unwrap().optional(),
+  isActive: productInputSchema.shape.isActive.unwrap().optional(),
 });
 
 const bridalProductImagesSchema = z

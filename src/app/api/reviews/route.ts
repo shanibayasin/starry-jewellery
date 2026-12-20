@@ -101,7 +101,16 @@ export async function GET(request: NextRequest) {
       isApproved: d.isApproved,
     }));
 
-    return NextResponse.json({ reviews, source: 'mongodb' });
+    return NextResponse.json(
+      { reviews, source: 'mongodb' },
+      {
+        headers: {
+          'Cache-Control': canViewAll
+            ? 'no-store, max-age=0'
+            : 'public, s-maxage=30, stale-while-revalidate=120',
+        },
+      }
+    );
   } catch (err) {
     return handleApiError(err, 'Failed to load reviews.');
   }

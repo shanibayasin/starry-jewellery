@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { handleApiError } from '@/lib/apiResponse';
 import { getAuthSession, requireAdmin } from '@/lib/auth';
 import { isMongoConfigured } from '@/lib/db';
@@ -9,6 +10,13 @@ import {
 import { z } from 'zod';
 import { isSafeImageUrl, slugify } from '@/lib/validators';
 import { BRIDAL_ROOT_COLLECTION_SLUG, isBridalCategorySlug } from '@/lib/bridalCatalog';
+
+function revalidateCollectionPages() {
+  revalidatePath('/', 'page');
+  revalidatePath('/shop', 'page');
+  revalidatePath('/collections/[slug]', 'page');
+  revalidatePath('/api/collections');
+}
 
 const collectionSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -44,7 +52,16 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid collection scope.' }, { status: 400 });
     }
     const collections = await listCollections(canIncludeInactive, kind);
-    return NextResponse.json({ collections, source: 'mongodb' });
+    return NextResponse.json(
+      { collections, source: 'mongodb' },
+      {
+        headers: {
+          'Cache-Control': includeInactive
+            ? 'no-store, max-age=0'
+            : 'public, s-maxage=30, stale-while-revalidate=120',
+        },
+      }
+    );
   } catch (err) {
     return handleApiError(err, 'Failed to load collections.');
   }
@@ -74,6 +91,7 @@ export async function POST(request: NextRequest) {
       );
     }
     const collection = await createCollection(parsed.data);
+    revalidateCollectionPages();
     return NextResponse.json({ collection }, { status: 201 });
   } catch (err) {
     return handleApiError(err, 'Failed to create collection.');
