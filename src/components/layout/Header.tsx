@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Heart,
   Menu,
   Search,
   ShoppingBag,
@@ -157,12 +158,12 @@ export function Header() {
   const menuLinks = FALLBACK_MENU_LINKS;
   const configuredAnnouncement = homepageConfig.announcementBarText.trim();
   const announcementMessages = [
-    configuredAnnouncement.toLocaleLowerCase() ===
-    'free delivery for pakistan orders above pkr 5,000'.toLocaleLowerCase()
-      ? 'Discover the Starry Jewellery collection'
+    pathname === '/'
+      ? '✦ Discover the Starry Jewellery collection • Complimentary Express Shipping • Shop Now ↗'
       : configuredAnnouncement || 'Discover the Starry Jewellery collection',
   ];
   const activeAnnouncementIndex = announcementIndex % announcementMessages.length;
+  const isHomePage = pathname === '/';
 
   useEffect(() => {
     if (!homepageConfig.announcementBarEnabled) return;
@@ -291,11 +292,24 @@ export function Header() {
 
 
   return (
-    <header className="relative z-40 w-full bg-white">
+    <header
+      className={
+        isHomePage
+          ? 'relative z-40 w-full bg-white'
+          : 'relative z-40 w-full bg-white'
+      }
+    >
+      {isHomePage && (
+        null
+      )}
       {homepageConfig.announcementBarEnabled && (
         <div
           aria-label="Store announcements"
-          className="flex h-10 items-center justify-center bg-[#111111] px-3 text-white sm:h-11"
+          className={
+            isHomePage
+              ? 'flex h-8 items-center justify-center bg-[#F3E7D2] px-3 text-[#4C4034] sm:h-10'
+              : 'flex h-10 items-center justify-center bg-[#111111] px-3 text-white sm:h-11'
+          }
         >
           <div className="flex w-full max-w-[1380px] items-center justify-between sm:px-6 lg:px-10">
             <button
@@ -307,7 +321,7 @@ export function Header() {
                 )
               }
               aria-label="Previous announcement"
-              className="flex h-8 w-8 shrink-0 items-center justify-center text-white/75 transition-colors hover:text-white"
+              className="hidden h-8 w-8 shrink-0 items-center justify-center text-white/75 transition-colors hover:text-white sm:flex"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -316,7 +330,15 @@ export function Header() {
               aria-live="polite"
               className="px-2 text-center text-[11px] font-semibold uppercase tracking-[0.04em] sm:text-sm"
             >
-              {announcementMessages[activeAnnouncementIndex]}
+              {isHomePage ? (
+                <>
+                  <span>✦ Discover the Starry Jewellery collection</span>
+                  <span className="hidden sm:inline"> • Complimentary Express Shipping</span>
+                  <span> • Shop Now ↗</span>
+                </>
+              ) : (
+                announcementMessages[activeAnnouncementIndex]
+              )}
             </p>
             <button
               type="button"
@@ -324,7 +346,7 @@ export function Header() {
                 setAnnouncementIndex((current) => (current + 1) % announcementMessages.length)
               }
               aria-label="Next announcement"
-              className="flex h-8 w-8 shrink-0 items-center justify-center text-white/75 transition-colors hover:text-white"
+              className="hidden h-8 w-8 shrink-0 items-center justify-center text-white/75 transition-colors hover:text-white sm:flex"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -333,6 +355,7 @@ export function Header() {
       )}
 
 
+      {!isHomePage && (
       <div className="bg-white px-3 py-0 sm:px-[30px]">
         <div className="grid h-[34px] grid-cols-[1fr_auto_1fr] items-center bg-[#F4EBDD] px-3 text-[9px] text-[#3B2117] sm:h-[44px] sm:px-8 sm:text-[13px] lg:px-[4.5%]">
           <div className="flex min-w-0 items-center gap-2 truncate sm:gap-7">
@@ -402,24 +425,42 @@ export function Header() {
           </Link>
         </div>
       </div>
+      )}
 
       <div
         ref={searchBarRef}
-        className="relative rounded-b-[24px] border-b border-[#EFE7DC] bg-white shadow-[0_6px_22px_-16px_rgba(43,34,29,0.18)]"
+        className={
+          isHomePage
+            ? 'relative border-b border-[#EEE5D8] bg-white text-[#2A1D17]'
+            : 'relative rounded-b-[24px] border-b border-[#EFE7DC] bg-white shadow-[0_6px_22px_-16px_rgba(43,34,29,0.18)]'
+        }
       >
         <div className="mx-auto max-w-[1800px] px-4 sm:px-8 lg:px-14">
-          <div className="flex h-[64px] items-center justify-between gap-4 sm:h-[104px]">
+          <div className={isHomePage ? 'relative grid h-[64px] grid-cols-[1fr_auto_1fr] items-center gap-2 sm:flex sm:h-[72px] sm:justify-between sm:gap-4' : 'flex h-[64px] items-center justify-between gap-4 sm:h-[104px]'}>
             <div className="flex items-center gap-3 sm:gap-5">
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Open navigation menu"
                 aria-expanded={drawerOpen}
-                className="-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-[6px] text-[#2A1D17] transition-colors hover:bg-[#F6EFE5]"
+                className={
+                  isHomePage
+                    ? '-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-[6px] text-[#2A1D17] transition-colors hover:bg-[#F6EFE5]'
+                    : '-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-[6px] text-[#2A1D17] transition-colors hover:bg-[#F6EFE5]'
+                }
               >
-                <Menu className="h-5 w-5 stroke-[1.6] sm:h-6 sm:w-6" />
+                <span className="flex flex-col items-center">
+                  <Menu className="h-5 w-5 stroke-[1.6] sm:h-6 sm:w-6" />
+                  {isHomePage && (
+                    <span className="mt-0.5 text-[8px] leading-none tracking-[0.08em] sm:hidden">MENU</span>
+                  )}
+                </span>
               </button>
-              <Link href="/" aria-label="Starry Jewels and Accessories home" className="py-1">
+              <Link
+                href="/"
+                aria-label="Starry Jewels and Accessories home"
+                className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 py-1 sm:static sm:left-auto sm:top-auto sm:translate-x-0 sm:translate-y-0"
+              >
                 <Image
                   src="/logo.png"
                   alt="starry"
@@ -447,12 +488,22 @@ export function Header() {
             </nav>
 
             <div className="flex items-center gap-2 sm:gap-5">
+              {isHomePage && (
+                <span className="hidden items-center gap-1 text-[12px] font-medium sm:inline-flex">
+                  PKR (Rs.)
+                  <ChevronDown className="h-3 w-3" />
+                </span>
+              )}
               <button
                 type="button"
                 onClick={() => setSearchOpen((open) => !open)}
                 aria-label="Search products"
                 aria-expanded={searchOpen}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11"
+                className={
+                  isHomePage
+                    ? 'inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
+                    : 'inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
+                }
               >
                 {searchOpen ? (
                   <X className="h-[19px] w-[19px] stroke-[1.6] sm:h-6 sm:w-6" />
@@ -463,15 +514,32 @@ export function Header() {
               <Link
                 href="/account"
                 aria-label={user ? `My Account (${user.name})` : 'My Account'}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11"
+                className={
+                  isHomePage
+                    ? 'inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
+                    : 'inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
+                }
               >
                 <User className="h-[19px] w-[19px] stroke-[1.5] sm:h-6 sm:w-6" />
               </Link>
+              {isHomePage && (
+                <Link
+                  href="/wishlist"
+                  aria-label="Wishlist"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11"
+                >
+                  <Heart className="h-[21px] w-[21px] stroke-[1.5]" />
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={() => setCartDrawerOpen(true)}
                 aria-label={`Cart (${cartCount} items)`}
-                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11"
+                className={
+                  isHomePage
+                    ? 'relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
+                    : 'relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
+                }
               >
                 <ShoppingBag className="h-[19px] w-[19px] stroke-[1.5] sm:h-6 sm:w-6" />
                 {cartCount > 0 && (
