@@ -147,7 +147,7 @@ export function HomeClient({
       <ProductGridSection
         id="featured-spotlight"
         heading="Everyday finds. Better prices."
-        viewAllHref="/shop?discount=discounted"
+        viewAllHref="/sale"
         products={everydayFinds}
         showBadge
         presentation="editorialSale"

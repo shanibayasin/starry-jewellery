@@ -307,7 +307,7 @@ export function Header() {
           aria-label="Store announcements"
           className={
             isHomePage
-              ? 'flex h-8 items-center justify-center bg-[#F3E7D2] px-3 text-[#4C4034] sm:h-10'
+              ? 'flex h-8 items-center justify-center bg-[#111111] px-3 text-white sm:h-9'
               : 'flex h-10 items-center justify-center bg-[#111111] px-3 text-white sm:h-11'
           }
         >
@@ -328,13 +328,13 @@ export function Header() {
             <p
               key={activeAnnouncementIndex}
               aria-live="polite"
-              className="px-2 text-center text-[11px] font-semibold uppercase tracking-[0.04em] sm:text-sm"
+              className="px-2 text-center text-[9px] font-semibold uppercase tracking-[0.04em] sm:text-[11px]"
             >
               {isHomePage ? (
                 <>
-                  <span>✦ Discover the Starry Jewellery collection</span>
-                  <span className="hidden sm:inline"> • Complimentary Express Shipping</span>
-                  <span> • Shop Now ↗</span>
+                  <span>✦ Discover the Starry Jewellery Collection</span>
+                  <span> • Shop Now</span>
+                  <span aria-hidden="true"> ↗</span>
                 </>
               ) : (
                 announcementMessages[activeAnnouncementIndex]
@@ -355,20 +355,20 @@ export function Header() {
       )}
 
 
-      {!isHomePage && (
+      {(
       <div className="bg-white px-3 py-0 sm:px-[30px]">
-        <div className="grid h-[34px] grid-cols-[1fr_auto_1fr] items-center bg-[#F4EBDD] px-3 text-[9px] text-[#3B2117] sm:h-[44px] sm:px-8 sm:text-[13px] lg:px-[4.5%]">
+        <div className={`grid h-[34px] items-center bg-[#F4EBDD] px-3 text-[9px] text-[#3B2117] sm:px-8 sm:text-[13px] lg:px-[4.5%] ${isHomePage ? 'grid-cols-[1fr_auto_1fr] sm:h-[34px]' : 'grid-cols-[1fr_auto_1fr] sm:h-[44px]'}`}>
           <div className="flex min-w-0 items-center gap-2 truncate sm:gap-7">
             <Link
               href="/shipping-returns"
               className="whitespace-nowrap transition-colors hover:text-[#7A2021]"
             >
-              Shipping information
+              {isHomePage ? 'Free Shipping' : 'Shipping information'}
             </Link>
-            <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[#D8B878] sm:h-6" />
+            {!isHomePage && <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[#D8B878] sm:h-6" />}
             <Link
               href="/shipping-returns"
-              className="hidden whitespace-nowrap transition-colors hover:text-[#7A2021] sm:inline"
+              className={`hidden whitespace-nowrap transition-colors hover:text-[#7A2021] ${isHomePage ? 'sm:hidden' : 'sm:inline'}`}
             >
               Worldwide shipping
             </Link>
@@ -382,7 +382,7 @@ export function Header() {
               aria-haspopup="menu"
               className="inline-flex h-full items-center gap-1 border-x border-[#E2D6C6] px-3 font-semibold text-[#2A1D17] transition-colors hover:bg-[#EFE5D7] sm:px-6"
             >
-              <span>{selectedCurrency}</span>
+              <span>{isHomePage ? 'PKR (Rs.)' : selectedCurrency}</span>
               <ChevronDown className="h-3 w-3 text-[#8E6F36]" />
             </button>
             {currencyOpen && (
@@ -417,10 +417,12 @@ export function Header() {
 
           <Link
             href="/contact"
-            className="inline-flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap font-semibold text-[#2A1D17] underline decoration-[#C8B7A6] underline-offset-4 transition-colors hover:text-[#7A2021]"
+            className="inline-flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap font-semibold text-[#2A1D17] underline decoration-[#D8B878] underline-offset-4 transition-colors hover:text-[#7A2021]"
           >
-            <span className="hidden sm:inline">Contact Us</span>
-            <span className="sm:hidden">Contact</span>
+            <span className={isHomePage ? 'sm:inline' : 'hidden sm:inline'}>
+              {isHomePage ? 'Contact' : 'Contact Us'}
+            </span>
+            {!isHomePage && <span className="sm:hidden">Contact</span>}
             <ArrowUpRight className="h-3 w-3" />
           </Link>
         </div>
@@ -436,8 +438,8 @@ export function Header() {
         }
       >
         <div className="mx-auto max-w-[1800px] px-4 sm:px-8 lg:px-14">
-          <div className={isHomePage ? 'relative grid h-[64px] grid-cols-[1fr_auto_1fr] items-center gap-2 sm:flex sm:h-[72px] sm:justify-between sm:gap-4' : 'flex h-[64px] items-center justify-between gap-4 sm:h-[104px]'}>
-            <div className="flex items-center gap-3 sm:gap-5">
+          <div className={isHomePage ? 'relative flex h-[64px] items-center justify-between gap-2 sm:h-[72px] sm:gap-4' : 'flex h-[64px] items-center justify-between gap-4 sm:h-[104px]'}>
+            <div className="flex shrink-0 items-center gap-3 sm:gap-5">
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
@@ -445,8 +447,8 @@ export function Header() {
                 aria-expanded={drawerOpen}
                 className={
                   isHomePage
-                    ? '-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-[6px] text-[#2A1D17] transition-colors hover:bg-[#F6EFE5]'
-                    : '-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-[6px] text-[#2A1D17] transition-colors hover:bg-[#F6EFE5]'
+                    ? '-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-[6px] text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:hidden'
+                    : '-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-[6px] text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:hidden'
                 }
               >
                 <span className="flex flex-col items-center">
@@ -467,7 +469,7 @@ export function Header() {
                   width={2167}
                   height={726}
                   priority
-                  className="h-[44px] w-auto object-contain sm:h-[64px]"
+                  className="h-[38px] w-auto object-contain sm:h-[64px]"
                 />
               </Link>
             </div>
@@ -487,13 +489,7 @@ export function Header() {
               ))}
             </nav>
 
-            <div className="flex items-center gap-2 sm:gap-5">
-              {isHomePage && (
-                <span className="hidden items-center gap-1 text-[12px] font-medium sm:inline-flex">
-                  PKR (Rs.)
-                  <ChevronDown className="h-3 w-3" />
-                </span>
-              )}
+            <div className="flex shrink-0 items-center justify-end gap-0 sm:gap-5">
               <button
                 type="button"
                 onClick={() => setSearchOpen((open) => !open)}
@@ -501,8 +497,8 @@ export function Header() {
                 aria-expanded={searchOpen}
                 className={
                   isHomePage
-                    ? 'inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
-                    : 'inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
+                    ? 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
+                    : 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
                 }
               >
                 {searchOpen ? (
@@ -516,8 +512,8 @@ export function Header() {
                 aria-label={user ? `My Account (${user.name})` : 'My Account'}
                 className={
                   isHomePage
-                    ? 'inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
-                    : 'inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
+                    ? 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
+                    : 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
                 }
               >
                 <User className="h-[19px] w-[19px] stroke-[1.5] sm:h-6 sm:w-6" />
@@ -526,7 +522,7 @@ export function Header() {
                 <Link
                   href="/wishlist"
                   aria-label="Wishlist"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11"
+                  className="hidden h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:inline-flex sm:h-11 sm:w-11"
                 >
                   <Heart className="h-[21px] w-[21px] stroke-[1.5]" />
                 </Link>
@@ -537,8 +533,8 @@ export function Header() {
                 aria-label={`Cart (${cartCount} items)`}
                 className={
                   isHomePage
-                    ? 'relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
-                    : 'relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
+                    ? 'relative inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
+                    : 'relative inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
                 }
               >
                 <ShoppingBag className="h-[19px] w-[19px] stroke-[1.5] sm:h-6 sm:w-6" />
