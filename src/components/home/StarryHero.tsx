@@ -12,7 +12,7 @@ export function ZarzaHero() {
     >
       <div className="relative isolate aspect-square min-h-[460px] w-full overflow-hidden bg-[#1A101B] text-[#F1D4B5] sm:aspect-[16/10] sm:min-h-0 lg:aspect-[2.5/1]">
         <Image
-          src="/images/home/hero-dark-jewellery-background.png"
+          src="/images/home/hero-red-portrait.png"
           alt=""
           aria-hidden="true"
           fill

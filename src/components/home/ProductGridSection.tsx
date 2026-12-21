@@ -10,6 +10,7 @@ import type { Product } from '@/types/store';
 interface ProductGridSectionProps {
   id: string;
   heading: string;
+  eyebrow?: string;
   viewAllHref: string;
   products: Product[];
   showBadge?: boolean;
@@ -22,6 +23,7 @@ interface ProductGridSectionProps {
 export function ProductGridSection({
   id,
   heading,
+  eyebrow,
   viewAllHref,
   products,
   showBadge = true,
@@ -71,20 +73,27 @@ export function ProductGridSection({
                 : 'mb-6'
           }`}
         >
-          <h2
-            id={`${id}-heading`}
-            className={
-              variant === 'everydayFinds'
-                ? 'font-sans text-[27px] font-normal leading-tight tracking-[-0.045em] text-[#24211F] sm:text-[40px] lg:text-[54px]'
-                : variant === 'discover'
-                ? 'font-sans text-[32px] font-normal tracking-[-0.035em] text-[#24211F] sm:text-[44px] lg:text-[56px]'
-                : variant === 'newArrivals'
-                  ? 'font-sans text-[26px] font-normal tracking-[-0.025em] text-[#24211F] sm:text-[36px] lg:text-[40px]'
-                  : 'font-serif text-[26px] font-semibold tracking-[-0.01em] text-[#2A1D17] sm:text-[32px]'
-            }
-          >
-            {heading}
-          </h2>
+          <div className="min-w-0">
+            {eyebrow && (
+              <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.20em] text-[#A65A12] sm:text-sm">
+                {eyebrow}
+              </p>
+            )}
+            <h2
+              id={`${id}-heading`}
+              className={
+                variant === 'everydayFinds'
+                  ? 'font-sans text-[27px] font-normal leading-tight tracking-[-0.045em] text-[#24211F] sm:text-[40px] lg:text-[54px]'
+                  : variant === 'discover'
+                  ? 'font-sans text-[32px] font-normal tracking-[-0.035em] text-[#24211F] sm:text-[44px] lg:text-[56px]'
+                  : variant === 'newArrivals'
+                    ? 'font-sans text-[26px] font-normal tracking-[-0.025em] text-[#24211F] sm:text-[36px] lg:text-[40px]'
+                    : 'font-serif text-[26px] font-semibold tracking-[-0.01em] text-[#2A1D17] sm:text-[32px]'
+              }
+            >
+              {heading}
+            </h2>
+          </div>
 
           <Link
             href={viewAllHref}

@@ -215,6 +215,7 @@ export function HomeClient({
     return (
       <ProductGridSection
         id="featured-spotlight"
+        eyebrow="Sale"
         heading="Everyday finds. Better prices."
         viewAllHref="/sale"
         products={everydayFinds}
