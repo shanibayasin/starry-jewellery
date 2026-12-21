@@ -3,10 +3,9 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, ShoppingBag } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { ProductCard } from '@/components/product/ProductCard';
 import type { Product } from '@/types/store';
-import { useStore } from '@/context/StoreContext';
 
 interface ProductGridSectionProps {
   id: string;
@@ -31,7 +30,6 @@ export function ProductGridSection({
   variant = 'default',
   viewAllLabel = 'View all',
 }: ProductGridSectionProps) {
-  const { cartCount, setCartDrawerOpen } = useStore();
   const [unavailableImageIds, setUnavailableImageIds] = useState<Set<string>>(
     () => new Set()
   );
@@ -139,21 +137,6 @@ export function ProductGridSection({
 
         {footerBar}
       </div>
-      {variant === 'everydayFinds' && (
-        <button
-          type="button"
-          onClick={() => setCartDrawerOpen(true)}
-          aria-label={`Open shopping bag (${cartCount} ${cartCount === 1 ? 'item' : 'items'})`}
-          className="fixed right-4 top-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-white text-[#24211F] shadow-[0_6px_24px_rgba(27,24,20,0.12)] transition-transform duration-300 hover:-translate-y-0.5 sm:right-7 sm:top-7 sm:h-[68px] sm:w-[68px]"
-        >
-          <ShoppingBag className="h-[21px] w-[21px] stroke-[1.5]" />
-          {cartCount > 0 && (
-            <span className="absolute right-1 top-1 flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-[#9A7026] px-1 text-[10px] font-semibold leading-none text-white">
-              {cartCount > 99 ? '99+' : cartCount}
-            </span>
-          )}
-        </button>
-      )}
     </section>
   );
 }

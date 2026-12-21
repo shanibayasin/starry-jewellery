@@ -1,134 +1,85 @@
 'use client';
 
-import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight } from 'lucide-react';
-
-function FourPointStar() {
-  return (
-    <svg
-      viewBox="0 0 16 16"
-      fill="currentColor"
-      aria-hidden="true"
-      className="w-3 h-3 lg:w-3.5 lg:h-3.5 text-[#AD8B4E] shrink-0"
-    >
-      <path d="M8 1l1.45 4.45L14 7l-4.55 1.55L8 13l-1.45-4.45L2 7l4.55-1.55L8 1z" />
-    </svg>
-  );
-}
+import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
 
 export function ZarzaHero() {
   return (
     <section
-      aria-label="Fine Jewelry — A Little More Sparkle"
-      className="relative w-full overflow-hidden bg-[#F9F8F4] border-b border-[#EAE6DD]"
+      aria-labelledby="homepage-hero-heading"
+      className="w-full"
     >
-      <div className="max-w-[1344px] mx-auto px-4 sm:px-7 md:px-10 lg:px-14 xl:px-[70px] pt-5 pb-9 sm:py-11 md:py-14 lg:py-[58px]">
-        <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-6 sm:gap-6 md:gap-8 lg:gap-10">
-          <div className="order-2 sm:order-1 sm:col-span-5 flex flex-col justify-center items-center text-center sm:items-start sm:text-left animate-hero-fade-up">
-            <p className="text-[10px] sm:text-[9px] md:text-[10px] lg:text-[11.5px] font-sans font-normal uppercase tracking-[0.16em] text-[#80663F]">
-              FINE JEWELRY
-            </p>
+      <div className="relative isolate aspect-square min-h-[460px] w-full overflow-hidden bg-[#1A101B] text-[#F1D4B5] sm:aspect-[16/10] sm:min-h-0 lg:aspect-[2.5/1]">
+        <Image
+          src="/images/home/hero-dark-jewellery-background.png"
+          alt=""
+          aria-hidden="true"
+          fill
+          preload
+          fetchPriority="high"
+          quality={85}
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-[#170D18]/80 via-[#170D18]/10 to-[#170D18]/50"
+        />
 
-            <h1 className="mt-2 sm:mt-2.5 lg:mt-4 font-serif font-normal text-[#161513] leading-[1.02] tracking-[-0.015em]">
-              <span className="block text-[clamp(2.55rem,11vw,3.35rem)] sm:text-[clamp(2.75rem,5.2vw,4.55rem)] whitespace-nowrap">
-                A Little More
-              </span>
-              <span className="block italic text-[clamp(2.55rem,11vw,3.35rem)] sm:text-[clamp(2.75rem,5.2vw,4.55rem)] whitespace-nowrap">
-                Sparkle.
-              </span>
+        <div className="absolute inset-0 z-20">
+          <div className="absolute bottom-[6%] left-[5%] top-[7%] flex w-[55%] flex-col sm:bottom-[6%] sm:left-[4.5%] sm:top-[9%] sm:w-[34%] lg:top-[10%] lg:w-[31%]">
+            <p className="font-sans text-[10px] font-medium uppercase tracking-[0.24em] sm:text-[clamp(10px,1vw,14px)]">
+              Fine Jewelry
+            </p>
+            <h1
+              id="homepage-hero-heading"
+              className="mt-4 flex flex-col font-serif text-[clamp(2.1rem,9vw,4.8rem)] font-medium leading-[0.88] tracking-[-0.035em] text-[#F1D4B5] [text-shadow:0_2px_12px_rgba(0,0,0,0.24)] sm:mt-5 sm:text-[clamp(2.5rem,5vw,4.8rem)]"
+            >
+              <span>Timeless</span>
+              <span>Beauty</span>
+              <span>For Every</span>
+              <span>Chapter</span>
             </h1>
 
-            <p className="mt-3 sm:mt-3 lg:mt-5 text-[13px] sm:text-[11.5px] md:text-[13px] lg:text-[15.5px] text-[#35312B] leading-[1.55] max-w-[340px] sm:max-w-[430px]">
-              Discover thoughtfully crafted jewelry designed to elevate everyday moments
-              and mark life&apos;s most meaningful occasions.
-            </p>
-
-            <div className="mt-5 sm:mt-5 lg:mt-8 flex flex-wrap items-center justify-center sm:justify-start gap-4 sm:gap-4 lg:gap-6">
-              <Link
-                href="/shop"
-                prefetch={false}
-                className="group inline-flex items-center justify-center gap-2 h-[42px] sm:h-[36px] md:h-[40px] lg:h-[44px] px-5 sm:px-4 md:px-5 lg:px-7 rounded-full bg-[#151412] hover:bg-[#2C2721] text-[#FFFFFF] text-[12.5px] sm:text-[11px] md:text-[12px] lg:text-[13.5px] font-medium transition-colors duration-200 whitespace-nowrap"
-              >
-                <span>Shop the Collection</span>
-                <ArrowRight className="w-3.5 h-3.5 lg:w-4 lg:h-4 stroke-[1.6] transition-transform duration-200 group-hover:translate-x-0.5" />
-              </Link>
-
-            </div>
-
-            <div
-              aria-hidden="true"
-              className="mt-6 sm:mt-6 lg:mt-9 w-full max-w-[340px] sm:max-w-[420px] h-px bg-[#E5E1D8]"
-            />
-
-            <div className="mt-3.5 sm:mt-3.5 lg:mt-5 flex flex-wrap items-center justify-center sm:justify-start gap-x-3.5 sm:gap-x-3 lg:gap-x-5 gap-y-1.5 text-[10.5px] sm:text-[9.5px] md:text-[10.5px] lg:text-[11.5px] text-[#3B362F]">
-              <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <FourPointStar />
-                <span>Timeless Elegance</span>
-              </span>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <FourPointStar />
-                <span> Crafted to Adore</span>
-              </span>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                <FourPointStar />
-                <span>A Sparkle That Stays </span>
-              </span>
+            <div className="mt-auto border-t border-[#D8B878]/50 pt-3 sm:max-w-[190px] sm:pt-4">
+              <p className="font-serif text-[clamp(2.5rem,7vw,4.25rem)] leading-none tracking-[-0.04em] sm:text-[clamp(3.5rem,5vw,5rem)]">
+                500+
+              </p>
+              <p className="mt-1 font-sans text-[9px] font-medium uppercase tracking-[0.04em] sm:text-[13px]">
+                Exquisite Designs
+              </p>
             </div>
           </div>
 
-          <div className="order-1 sm:order-2 sm:col-span-7 flex items-center justify-center sm:justify-end">
-            <div className="relative w-full max-w-[666px] aspect-[666/484]">
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute top-[4.8%] right-0 w-[47.5%] h-px bg-[#DBCEB5] z-0"
-              />
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-[4.8%] left-0 w-[47.5%] h-px bg-[#DBCEB5] z-0"
-              />
+          <Link
+            href="/collections"
+            prefetch={false}
+            className="absolute left-[79%] top-[47%] z-30 flex h-[82px] w-[82px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full bg-[#DDBB78] text-center text-[#251821] shadow-[0_8px_24px_rgba(0,0,0,0.25)] transition-transform hover:scale-105 sm:left-[66%] sm:h-[112px] sm:w-[112px] lg:h-[132px] lg:w-[132px]"
+          >
+            <ArrowUpRight className="mb-1 h-4 w-4 sm:h-5 sm:w-5" />
+            <span className="font-sans text-[8px] font-medium uppercase leading-tight sm:text-[10px]">
+              Explore
+              <br />
+              Collection
+            </span>
+          </Link>
 
-              <Link
-                href="/category/necklaces"
-                prefetch={false}
-                className="group absolute right-0 bottom-0 w-[52.85%] h-[91.5%] overflow-hidden bg-[#F3F0EA] z-0"
-              >
-                <Image
-                  src="/images/exact_pendant.png"
-                  alt="Gold floral locket pendant with crystal detailing"
-                  fill
-                  preload
-                  fetchPriority="high"
-                  quality={90}
-                  sizes="(max-width: 639px) 52vw, (max-width: 1024px) 40vw, 30vw"
-                  className="w-full h-full object-cover transition-transform duration-700 ease-luxury group-hover:scale-[1.03]"
-                />
-                <span className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 lg:bottom-3.5 lg:right-3.5 z-10 inline-flex items-center rounded-[4px] bg-[#FAF8F4]/90 backdrop-blur-md px-1.5 py-0.5 sm:px-2.5 sm:py-1 lg:px-3 lg:py-1.5 text-[7.5px] sm:text-[9px] md:text-[10px] lg:text-[11px] font-medium text-[#211E1A] shadow-[0_6px_18px_-8px_rgba(20,16,12,0.22)] whitespace-nowrap">
-                  The Golden Bloom Edit
-                </span>
-              </Link>
-
-              <Link
-                href="/category/necklaces"
-                prefetch={false}
-                className="group absolute left-0 top-0 w-[53.15%] h-[90.9%] overflow-hidden bg-[#ECE8E2] border-r-[3px] border-b-[3px] border-[#F9F8F4] z-10"
-              >
-                <Image
-                  src="/images/hero/bridal-model-final.png"
-                  alt="Model wearing layered gold jewelry"
-                  loading="eager"
-                  fetchPriority="low"
-                  fill
-                  quality={90}
-                  sizes="(max-width: 639px) 53vw, (max-width: 1024px) 41vw, 31vw"
-                  style={{ objectPosition: '50% 96%' }}
-                  className="w-full h-full object-cover scale-[1.52] origin-[50%_96%] transition-transform duration-700 ease-luxury group-hover:scale-[1.56]"
-                />
-                <span className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3 lg:bottom-3.5 lg:left-3.5 z-10 inline-flex items-center rounded-[4px] bg-[#FAF8F4]/90 backdrop-blur-md px-1.5 py-0.5 sm:px-2.5 sm:py-1 lg:px-3 lg:py-1.5 text-[7.5px] sm:text-[9px] md:text-[10px] lg:text-[11px] font-medium text-[#211E1A] shadow-[0_6px_18px_-8px_rgba(20,16,12,0.22)] whitespace-nowrap">
-                  Heritage Pearl Collection
-                </span>
-              </Link>
+          <div className="absolute bottom-[6%] right-[4.5%] z-20 w-[39%] sm:bottom-[9%] sm:w-[23%] lg:right-[5%] lg:w-[19%]">
+            <div className="relative mb-3 h-12 w-12 overflow-hidden rounded-[4px] border border-[#D8B878]/35 bg-[#231722]/70 sm:mb-4 sm:h-[70px] sm:w-[70px] lg:h-[80px] lg:w-[80px]">
+              <Image
+                src="/images/exact_pendant.png"
+                alt="Gold floral pendant necklace with crystal stones"
+                fill
+                quality={80}
+                sizes="(max-width: 639px) 48px, 80px"
+                className="object-cover"
+              />
             </div>
+            <p className="max-w-[24ch] font-sans text-[9px] font-medium uppercase leading-[1.35] tracking-[0.015em] text-[#F1D4B5] sm:text-[11px] lg:text-[13px]">
+              Discover exquisite jewelry designed to celebrate life&apos;s most
+              meaningful moments.
+            </p>
           </div>
         </div>
       </div>

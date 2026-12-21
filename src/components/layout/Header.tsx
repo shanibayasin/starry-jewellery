@@ -8,8 +8,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Heart,
   Menu,
   Search,
@@ -22,6 +20,9 @@ import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import type { Product } from '@/types/store';
+import type { SaleCampaign } from '@/types/saleCampaign';
+
+const FALLBACK_SALE_END_AT = Date.parse('2026-12-31T23:59:00+05:00');
 
 const FALLBACK_MENU_LINKS = [
   { id: 'home', label: 'Home', href: '/' },
@@ -60,7 +61,7 @@ function SplitFlapDigit({ digit }: { digit: string }) {
   }, [isFlipping, flipId]);
 
   const cardSize =
-    'w-[22px] sm:w-[25px] h-[30px] sm:h-[34px] text-[18px] sm:text-[21px] font-bold text-[#111111] tabular-nums leading-none';
+    'w-[18px] sm:w-[21px] h-[24px] sm:h-[28px] text-[13px] sm:text-[16px] font-bold text-[#111111] tabular-nums leading-none';
 
   return (
     <div
@@ -101,7 +102,7 @@ function FlipUnit({ label, value }: { label: string; value: number }) {
 
   return (
     <div className="flex flex-col items-center leading-none">
-      <span className="mb-1 text-[9px] font-medium tracking-normal text-white/95 sm:text-[10px]">
+      <span className="mb-1 text-[8px] font-medium tracking-normal text-white/95 sm:text-[9px]">
         {label}
       </span>
       <div className="flex items-center gap-[2px]">
@@ -117,10 +118,10 @@ function FlipColon() {
   return (
     <div
       aria-hidden="true"
-      className="flex select-none flex-col items-center justify-center gap-[5px] px-px pt-[13px] sm:pt-[14px]"
+      className="flex select-none flex-col items-center justify-center gap-[4px] px-px pt-[11px] sm:pt-[12px]"
     >
-      <span className="h-[3px] w-[3px] rounded-full bg-[#111111] sm:h-[3.5px] sm:w-[3.5px]" />
-      <span className="h-[3px] w-[3px] rounded-full bg-[#111111] sm:h-[3.5px] sm:w-[3.5px]" />
+      <span className="h-[2.5px] w-[2.5px] rounded-full bg-[#111111] sm:h-[3px] sm:w-[3px]" />
+      <span className="h-[2.5px] w-[2.5px] rounded-full bg-[#111111] sm:h-[3px] sm:w-[3px]" />
     </div>
   );
 }
@@ -145,7 +146,8 @@ export function Header() {
   const [quickResults, setQuickResults] = useState<Product[]>([]);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState('PKR');
-  const [announcementIndex, setAnnouncementIndex] = useState(0);
+  const [saleEndAt, setSaleEndAt] = useState<number | null>(null);
+  const [remainingSaleSeconds, setRemainingSaleSeconds] = useState<number | null>(null);
 
   const searchBarRef = useRef<HTMLDivElement>(null);
 
@@ -158,22 +160,60 @@ export function Header() {
       )
     : homeCategories;
   const menuLinks = FALLBACK_MENU_LINKS;
-  const configuredAnnouncement = homepageConfig.announcementBarText.trim();
-  const announcementMessages = [
-    pathname === '/'
-      ? '✦ Discover the Starry Jewellery collection • Complimentary Express Shipping • Shop Now ↗'
-      : configuredAnnouncement || 'Discover the Starry Jewellery collection',
-  ];
-  const activeAnnouncementIndex = announcementIndex % announcementMessages.length;
   const isHomePage = pathname === '/';
 
   useEffect(() => {
     if (!homepageConfig.announcementBarEnabled) return;
-    const timer = window.setInterval(() => {
-      setAnnouncementIndex((current) => (current + 1) % announcementMessages.length);
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [homepageConfig.announcementBarEnabled, announcementMessages.length]);
+    const controller = new AbortController();
+
+    const loadSaleEndTime = async () => {
+      let endAt = FALLBACK_SALE_END_AT;
+      try {
+        const response = await fetch('/api/sale-campaign', {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error(`Sale campaign request failed with status ${response.status}.`);
+        }
+
+        const campaign = (await response.json()) as SaleCampaign | null;
+        if (campaign) {
+          const campaignEndAt = Date.parse(campaign.endsAt);
+          if (!Number.isFinite(campaignEndAt)) {
+            throw new Error('The active sale campaign has an invalid end date.');
+          }
+          endAt = campaignEndAt;
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error('Failed to load the active sale campaign for the header.', error);
+      }
+
+      setSaleEndAt(endAt);
+    };
+
+    void loadSaleEndTime();
+    return () => controller.abort();
+  }, [homepageConfig.announcementBarEnabled]);
+
+  useEffect(() => {
+    if (saleEndAt === null) return;
+
+    const getRemainingSeconds = () =>
+      Math.max(0, Math.ceil((saleEndAt - Date.now()) / 1000));
+    const initialRemainingSeconds = getRemainingSeconds();
+    setRemainingSaleSeconds(initialRemainingSeconds);
+    if (initialRemainingSeconds === 0) return;
+
+    const interval = window.setInterval(() => {
+      const nextRemainingSeconds = getRemainingSeconds();
+      setRemainingSaleSeconds(nextRemainingSeconds);
+      if (nextRemainingSeconds === 0) window.clearInterval(interval);
+    }, 1000);
+
+    return () => window.clearInterval(interval);
+  }, [saleEndAt]);
 
   useEffect(() => {
     if (!currencyOpen) return;
@@ -269,78 +309,63 @@ export function Header() {
           : 'relative z-40 w-full bg-white'
       }
     >
-      {isHomePage && (
-        null
-      )}
       {homepageConfig.announcementBarEnabled && (
-        <div
-          aria-label="Store announcements"
-          className={
-            isHomePage
-              ? 'flex h-8 items-center justify-center bg-[#111111] px-3 text-white sm:h-9'
-              : 'flex h-10 items-center justify-center bg-[#111111] px-3 text-white sm:h-11'
-          }
+        <section
+          role="region"
+          aria-label="12.12 Sale promotion"
+          className="flex min-h-[60px] items-center justify-center bg-[#E63228] px-3 py-2 text-white sm:min-h-[64px] sm:py-2"
         >
-          <div className="flex w-full max-w-[1380px] items-center justify-between sm:px-6 lg:px-10">
-            <button
-              type="button"
-              onClick={() =>
-                setAnnouncementIndex(
-                  (current) =>
-                    (current - 1 + announcementMessages.length) % announcementMessages.length
-                )
-              }
-              aria-label="Previous announcement"
-              className="hidden h-8 w-8 shrink-0 items-center justify-center text-white/75 transition-colors hover:text-white sm:flex"
+          <div className="flex w-full max-w-[1380px] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:gap-x-4 lg:gap-x-5">
+            <span className="whitespace-nowrap text-[12px] font-medium leading-none sm:text-[20px]">
+              12.12 Sale
+            </span>
+            {remainingSaleSeconds !== null && (
+              <div
+                role="timer"
+                aria-label={`${Math.floor(remainingSaleSeconds / 3600)} hours, ${Math.floor((remainingSaleSeconds % 3600) / 60)} minutes, ${remainingSaleSeconds % 60} seconds remaining`}
+                className="flex shrink-0 items-end gap-1"
+              >
+                <FlipUnit label="Hours" value={Math.floor(remainingSaleSeconds / 3600)} />
+                <FlipColon />
+                <FlipUnit
+                  label="Minutes"
+                  value={Math.floor((remainingSaleSeconds % 3600) / 60)}
+                />
+                <FlipColon />
+                <FlipUnit label="Seconds" value={remainingSaleSeconds % 60} />
+              </div>
+            )}
+            <span className="whitespace-nowrap text-[12px] font-medium leading-none sm:text-[20px]">
+              upto 24% Off
+            </span>
+            <Link
+              href="/sale"
+              prefetch={false}
+              className="inline-flex h-8 items-center justify-center rounded-[6px] bg-white px-3 text-[12px] font-medium text-[#D9322A] transition-colors hover:bg-[#FFF4F2] sm:h-9 sm:min-w-[120px] sm:px-4 sm:text-[16px]"
             >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <p
-              key={activeAnnouncementIndex}
-              aria-live="polite"
-              className="px-2 text-center text-[9px] font-semibold uppercase tracking-[0.04em] sm:text-[11px]"
-            >
-              {isHomePage ? (
-                <>
-                  <span>✦ Discover the Starry Jewellery Collection</span>
-                  <span> • Shop Now</span>
-                  <span aria-hidden="true"> ↗</span>
-                </>
-              ) : (
-                announcementMessages[activeAnnouncementIndex]
-              )}
-            </p>
-            <button
-              type="button"
-              onClick={() =>
-                setAnnouncementIndex((current) => (current + 1) % announcementMessages.length)
-              }
-              aria-label="Next announcement"
-              className="hidden h-8 w-8 shrink-0 items-center justify-center text-white/75 transition-colors hover:text-white sm:flex"
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
+              Shop Now
+            </Link>
           </div>
-        </div>
+        </section>
       )}
 
 
       {(
-      <div className="bg-white px-3 py-0 sm:px-[30px]">
-        <div className={`grid h-[34px] items-center bg-[#F4EBDD] px-3 text-[9px] text-[#3B2117] sm:px-8 sm:text-[13px] lg:px-[4.5%] ${isHomePage ? 'grid-cols-[1fr_auto_1fr] sm:h-[34px]' : 'grid-cols-[1fr_auto_1fr] sm:h-[44px]'}`}>
+      <div className="bg-white py-0">
+        <div className="grid min-h-[34px] grid-cols-[1fr_auto_1fr] items-center bg-[#F4EBDD] px-3 text-[9px] text-[#3B2117] sm:min-h-[38px] sm:px-8 sm:text-[11px] lg:min-h-[40px] lg:px-[4.5%]">
           <div className="flex min-w-0 items-center gap-2 truncate sm:gap-7">
             <Link
               href="/shipping-returns"
               prefetch={isHomePage ? false : undefined}
               className="whitespace-nowrap transition-colors hover:text-[#7A2021]"
             >
-              {isHomePage ? 'Free Shipping' : 'Shipping information'}
+              Delivery across Pakistan
             </Link>
-            {!isHomePage && <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[#D8B878] sm:h-6" />}
+            <span aria-hidden="true" className="hidden h-4 w-px shrink-0 bg-[#D8B878] sm:block sm:h-6" />
             <Link
               href="/shipping-returns"
               prefetch={isHomePage ? false : undefined}
-              className={`hidden whitespace-nowrap transition-colors hover:text-[#7A2021] ${isHomePage ? 'sm:hidden' : 'sm:inline'}`}
+              className="hidden whitespace-nowrap transition-colors hover:text-[#7A2021] sm:inline"
             >
               Worldwide shipping
             </Link>
@@ -354,7 +379,7 @@ export function Header() {
               aria-haspopup="menu"
               className="inline-flex h-full items-center gap-1 border-x border-[#E2D6C6] px-3 font-semibold text-[#2A1D17] transition-colors hover:bg-[#EFE5D7] sm:px-6"
             >
-              <span>{isHomePage ? 'PKR (Rs.)' : selectedCurrency}</span>
+              <span>{selectedCurrency}</span>
               <ChevronDown className="h-3 w-3 text-[#8E6F36]" />
             </button>
             {currencyOpen && (
@@ -392,10 +417,7 @@ export function Header() {
             prefetch={isHomePage ? false : undefined}
             className="inline-flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap font-semibold text-[#2A1D17] underline decoration-[#D8B878] underline-offset-4 transition-colors hover:text-[#7A2021]"
           >
-            <span className={isHomePage ? 'sm:inline' : 'hidden sm:inline'}>
-              {isHomePage ? 'Contact' : 'Contact Us'}
-            </span>
-            {!isHomePage && <span className="sm:hidden">Contact</span>}
+            <span>Store locations</span>
             <ArrowUpRight className="h-3 w-3" />
           </Link>
         </div>
