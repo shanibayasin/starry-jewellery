@@ -8,7 +8,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   ChevronDown,
-  Heart,
+  MapPin,
   Menu,
   Search,
   ShoppingBag,
@@ -31,6 +31,8 @@ const FALLBACK_MENU_LINKS = [
   { id: 'featured', label: 'Featured', href: '/featured-products' },
   { id: 'best-sellers', label: 'Best Sellers', href: '/shop?sort=best-selling' },
   { id: 'bridal', label: 'Bridal Collection', href: '/collections/bridal' },
+  { id: 'wishlist', label: 'Wishlist', href: '/wishlist' },
+  { id: 'account', label: 'My Account', href: '/account' },
   { id: 'sale', label: 'Sale', href: '/sale' },
 ];
 
@@ -352,8 +354,8 @@ export function Header() {
 
       {(
       <div className="bg-white py-0">
-        <div className="grid min-h-[34px] grid-cols-[1fr_auto_1fr] items-center bg-[#F4EBDD] px-3 text-[9px] text-[#3B2117] sm:min-h-[38px] sm:px-8 sm:text-[11px] lg:min-h-[40px] lg:px-[4.5%]">
-          <div className="flex min-w-0 items-center gap-2 truncate sm:gap-7">
+        <div className="grid min-h-[50px] grid-cols-[auto_minmax(0,1fr)_auto] items-center bg-[#F4EBDD] px-3 text-[9px] text-[#3B2117] sm:min-h-[38px] sm:grid-cols-[1fr_auto_1fr] sm:px-8 sm:text-[11px] lg:min-h-[40px] lg:px-[4.5%]">
+          <div className="col-start-2 row-start-1 flex min-w-0 flex-col items-center gap-0 text-center sm:col-start-1 sm:flex-row sm:gap-7 sm:text-left">
             <Link
               href="/shipping-returns"
               prefetch={isHomePage ? false : undefined}
@@ -365,13 +367,13 @@ export function Header() {
             <Link
               href="/shipping-returns"
               prefetch={isHomePage ? false : undefined}
-              className="hidden whitespace-nowrap transition-colors hover:text-[#7A2021] sm:inline"
+              className="whitespace-nowrap transition-colors hover:text-[#7A2021]"
             >
               Worldwide shipping
             </Link>
           </div>
 
-          <div className="relative flex h-full shrink-0 items-center">
+          <div className="relative col-start-1 row-start-1 flex h-full shrink-0 items-center sm:col-start-2">
             <button
               type="button"
               onClick={() => setCurrencyOpen((open) => !open)}
@@ -415,10 +417,13 @@ export function Header() {
           <Link
             href="/contact"
             prefetch={isHomePage ? false : undefined}
-            className="inline-flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap font-semibold text-[#2A1D17] underline decoration-[#D8B878] underline-offset-4 transition-colors hover:text-[#7A2021]"
+            className="col-start-3 row-start-1 inline-flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap font-semibold text-[#2A1D17] underline decoration-[#D8B878] underline-offset-4 transition-colors hover:text-[#7A2021]"
           >
-            <span>Store locations</span>
-            <ArrowUpRight className="h-3 w-3" />
+            <MapPin className="h-3 w-3 text-[#8E6F36] sm:hidden" />
+            <span className="sm:hidden">Store Locations</span>
+            <span className="hidden sm:inline">Store locations</span>
+            <ChevronDown className="h-3 w-3 sm:hidden" />
+            <ArrowUpRight className="hidden h-3 w-3 sm:block" />
           </Link>
         </div>
       </div>
@@ -433,25 +438,16 @@ export function Header() {
         }
       >
         <div className="mx-auto max-w-[1800px] px-4 sm:px-8 lg:px-14">
-          <div className={isHomePage ? 'relative flex h-[64px] items-center justify-between gap-2 sm:h-[72px] sm:gap-4' : 'flex h-[64px] items-center justify-between gap-4 sm:h-[104px]'}>
+          <div className={isHomePage ? 'relative flex h-[64px] items-center justify-between gap-2 sm:h-[72px] sm:gap-4' : 'relative flex h-[64px] items-center justify-between gap-4 sm:h-[104px]'}>
             <div className="flex shrink-0 items-center gap-3 sm:gap-5">
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-label="Open navigation menu"
                 aria-expanded={drawerOpen}
-                className={
-                  isHomePage
-                    ? '-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-[6px] text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:hidden'
-                    : '-ml-2 inline-flex h-10 w-10 items-center justify-center rounded-[6px] text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:hidden'
-                }
+                className="inline-flex h-10 w-10 items-center justify-center rounded-[6px] text-[#2A1D17] transition-colors hover:bg-[#F6EFE5]"
               >
-                <span className="flex flex-col items-center">
-                  <Menu className="h-5 w-5 stroke-[1.6] sm:h-6 sm:w-6" />
-                  {isHomePage && (
-                    <span className="mt-0.5 text-[8px] leading-none tracking-[0.08em] sm:hidden">MENU</span>
-                  )}
-                </span>
+                <Menu className="h-5 w-5 stroke-[1.6] sm:h-6 sm:w-6" />
               </button>
               <Link
                 href="/"
@@ -472,22 +468,6 @@ export function Header() {
                 />
               </Link>
             </div>
-
-            <nav
-              aria-label="Primary navigation"
-              className="hidden flex-1 items-center justify-center gap-5 xl:flex"
-            >
-              {menuLinks.map((item) => (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  prefetch={isHomePage ? false : undefined}
-                  className="whitespace-nowrap text-[13px] font-medium text-[#2A1D17] transition-colors hover:text-[#7A2021]"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </nav>
 
             <div className="flex shrink-0 items-center justify-end gap-0 sm:gap-5">
               <button
@@ -513,22 +493,12 @@ export function Header() {
                 aria-label={user ? `My Account (${user.name})` : 'My Account'}
                 className={
                   isHomePage
-                    ? 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
-                    : 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
+                    ? 'hidden h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:inline-flex sm:h-11 sm:w-11'
+                    : 'hidden h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:inline-flex sm:h-11 sm:w-11'
                 }
               >
                 <User className="h-[19px] w-[19px] stroke-[1.5] sm:h-6 sm:w-6" />
               </Link>
-              {isHomePage && (
-                <Link
-                  href="/wishlist"
-                  prefetch={isHomePage ? false : undefined}
-                  aria-label="Wishlist"
-                  className="hidden h-9 w-9 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:inline-flex sm:h-11 sm:w-11"
-                >
-                  <Heart className="h-[21px] w-[21px] stroke-[1.5]" />
-                </Link>
-              )}
               <button
                 type="button"
                 onClick={() => setCartDrawerOpen(true)}

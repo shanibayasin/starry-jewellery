@@ -258,7 +258,7 @@ export default function AdminSettingsPage() {
                               ...prev,
                               general: {
                                 ...prev.general,
-                                logoUrl: '/images/starry_hero_bridal_1796748249334.jpg',
+                                logoUrl: '/logo.png',
                               },
                             }))
                           }

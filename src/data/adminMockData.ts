@@ -1295,7 +1295,7 @@ export const INITIAL_ADMIN_SETTINGS: AdminSettings = {
     phoneNumber: '+92 300 1234567',
     address: '42-B MM Alam Road, Gulberg III, Lahore, Pakistan',
     currency: 'PKR (Rs.)',
-    logoUrl: ADMIN_IMAGES.bridalHero,
+    logoUrl: '/logo.png',
   },
   store: {
     description:
