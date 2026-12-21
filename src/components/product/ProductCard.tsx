@@ -121,22 +121,14 @@ export function ProductCard({
             alt={product.name}
             objectPosition={product.imagePosition ?? 'center center'}
             onImageError={isEditorialSalePresentation ? onImageError : undefined}
-            className={`product-card-primary-image absolute inset-0 w-full h-full ${
-              isDiscoverPresentation || isNewArrivalPresentation
-                ? 'object-contain'
-                : 'object-cover'
-            }`}
+            className="product-card-primary-image absolute inset-0 h-full w-full object-cover"
           />
           {secondaryImage && (
             <LuxuryImage
               src={secondaryImage}
               alt={`${product.name} alternate view`}
               objectPosition={product.imagePosition ?? 'center center'}
-              className={`product-card-secondary-image absolute inset-0 w-full h-full ${
-                isDiscoverPresentation || isNewArrivalPresentation
-                  ? 'object-contain'
-                  : 'object-cover'
-              }`}
+              className="product-card-secondary-image absolute inset-0 h-full w-full object-cover"
             />
           )}
         </div>
