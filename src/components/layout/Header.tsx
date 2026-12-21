@@ -462,9 +462,9 @@ export function Header() {
                 <Image
                   src="/logo.png"
                   alt="starry"
-                  width={976}
-                  height={641}
-                  sizes="(max-width: 640px) 128px, 180px"
+                  width={1344}
+                  height={756}
+                  sizes="(max-width: 640px) 68px, 114px"
                   quality={85}
                   loading="eager"
                   fetchPriority="low"
@@ -624,8 +624,9 @@ export function Header() {
                 <Image
                   src="/logo.png"
                   alt="starry"
-                  width={2167}
-                  height={726}
+                  width={1344}
+                  height={756}
+                  sizes="82px"
                   className="h-[46px] w-auto object-contain"
                 />
               </Link>

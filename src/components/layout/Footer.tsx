@@ -188,8 +188,8 @@ export function Footer() {
               <Image
                 src="/logo.png"
                 alt="starry jewellery"
-                width={976}
-                height={641}
+                width={1344}
+                height={756}
                 sizes="(max-width: 640px) 205px, 225px"
                 quality={85}
                 loading="lazy"
@@ -293,6 +293,18 @@ export function Footer() {
               </span>
             )}
           </div>
+        </div>
+        <div className="mt-5 flex flex-col items-center gap-1 text-center text-[12px] leading-relaxed text-[#777166] sm:text-[13px]">
+          <p>Designed &amp; Developed by</p>
+          <a
+            href="https://wordbitx.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="WordbitX (opens in a new tab)"
+            className="inline-flex items-center gap-1 font-medium text-[#A17C3A] transition-colors hover:text-[#70451F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A17C3A]"
+          >
+            WordbitX <span aria-hidden="true">↗</span>
+          </a>
         </div>
       </div>
 

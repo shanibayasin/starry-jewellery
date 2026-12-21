@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef, type PointerEvent } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import type { CategoryInfo } from '@/types/store';
@@ -18,6 +19,14 @@ export function CategoryShowcase({
   categorySource,
   homepageConfig,
 }: CategoryShowcaseProps) {
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    scrollLeft: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+
   if (!homepageConfig.showCategories) {
     return null;
   }
@@ -44,6 +53,42 @@ export function CategoryShowcase({
   ].slice(0, 8);
 
   if (displayCategories.length === 0) return null;
+
+  const startDrag = (event: PointerEvent<HTMLUListElement>) => {
+    if (event.pointerType === 'touch' || event.button !== 0) return;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      scrollLeft: event.currentTarget.scrollLeft,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const moveDrag = (event: PointerEvent<HTMLUListElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const delta = event.clientX - drag.startX;
+    if (Math.abs(delta) > 6) drag.moved = true;
+    if (drag.moved) {
+      event.preventDefault();
+      event.currentTarget.scrollLeft = drag.scrollLeft - delta;
+    }
+  };
+
+  const finishDrag = (event: PointerEvent<HTMLUListElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    if (drag.moved) {
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
+    }
+    dragRef.current = null;
+  };
 
   const sectionEyebrow = homepageConfig.categoriesEyebrow || 'Make it yours';
   const sectionHeading = homepageConfig.categoriesTitle || 'Find your kind of jewellery';
@@ -78,10 +123,23 @@ export function CategoryShowcase({
 
         <ul
           aria-label="Shop by category"
-          className="grid grid-cols-4 gap-x-1.5 gap-y-7 sm:gap-x-5 sm:gap-y-8 xl:grid-cols-8 xl:gap-7"
+          className="category-scrollbar flex w-full snap-x snap-mandatory gap-1.5 overflow-x-auto sm:gap-5 xl:gap-7"
+          onPointerDown={startDrag}
+          onPointerMove={moveDrag}
+          onPointerUp={finishDrag}
+          onPointerCancel={finishDrag}
+          onClickCapture={(event) => {
+            if (!suppressClickRef.current) return;
+            event.preventDefault();
+            event.stopPropagation();
+            suppressClickRef.current = false;
+          }}
         >
           {displayCategories.map((cat) => (
-            <li key={cat.slug} className="min-w-0">
+            <li
+              key={cat.slug}
+              className="min-w-0 flex-[0_0_25%] snap-start sm:flex-[0_0_20%] xl:flex-[0_0_calc(12.5%_-_10.5px)]"
+            >
               <Link
                 href={`/category/${cat.slug}`}
                 prefetch={false}
