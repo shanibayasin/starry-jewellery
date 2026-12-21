@@ -1,8 +1,8 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Heart, Plus, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Eye, Heart, Plus, ShoppingBag, X } from 'lucide-react';
 import type { Product } from '@/types/store';
 import { formatPkr, getDiscountPercent, IMAGES } from '@/data/catalog';
 import { useStore } from '@/context/StoreContext';
@@ -16,6 +16,8 @@ interface ProductCardProps {
   showBadge?: boolean;
   mobileHidden?: boolean;
   presentation?: 'default' | 'newArrival' | 'discover' | 'editorialSale';
+  eager?: boolean;
+  priority?: boolean;
   onImageError?: () => void;
 }
 
@@ -30,6 +32,8 @@ export function ProductCard({
   showBadge = true,
   mobileHidden = false,
   presentation = 'default',
+  eager = false,
+  priority = false,
   onImageError,
 }: ProductCardProps) {
   const { addToCart, toggleWishlist, isWishlisted } = useStore();
@@ -44,13 +48,26 @@ export function ProductCard({
     product.image,
     [IMAGES.starryGiftBox]
   ).map((image) => getCloudinaryImageUrl(image, 'w_600,f_auto,q_auto'));
+  const cardImageSizes = isNewArrivalPresentation
+    ? '(max-width: 640px) 50vw, (max-width: 1280px) 25vw, 320px'
+    : '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw';
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [quickViewOpen, setQuickViewOpen] = useState(false);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const swipedRef = useRef(false);
   const secondaryImage = isEditorialSalePresentation
     ? undefined
     : cardImages.find((image, index) => index !== activeImageIndex);
   const primaryImage = cardImages[activeImageIndex] ?? product.image;
+
+  useEffect(() => {
+    if (!quickViewOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setQuickViewOpen(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [quickViewOpen]);
 
   const handleTouchStart = (event: React.TouchEvent<HTMLElement>) => {
     const touch = event.touches[0];
@@ -109,7 +126,7 @@ export function ProductCard({
             : isDiscoverPresentation
             ? 'aspect-[2/3] rounded-none border-0 bg-[#F7F3ED] shadow-none'
             : isNewArrivalPresentation
-              ? 'aspect-[2/3] rounded-[20px] border border-[#EAD8C6] bg-[#F7EBDD] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878] product-card-media--touch-actions'
+              ? 'aspect-[4/5] rounded-[20px] border border-[#EAD8C6] bg-[#F7EBDD] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878] product-card-media--touch-actions'
               : 'aspect-square rounded-xl border border-[#EAD8C6] bg-[#F7EBDD] shadow-[0_6px_18px_-10px_rgba(59,33,23,0.16)] group-hover:shadow-[0_14px_28px_-12px_rgba(59,33,23,0.24)] group-hover:border-[#D8B878]'
         }${
           secondaryImage ? ' product-card-media--has-secondary' : ''
@@ -120,6 +137,13 @@ export function ProductCard({
             src={primaryImage}
             alt={product.name}
             objectPosition={product.imagePosition ?? 'center center'}
+            loading={
+              isNewArrivalPresentation && eager && activeImageIndex === 0 ? 'eager' : 'lazy'
+            }
+            fetchPriority={
+              isNewArrivalPresentation && priority && activeImageIndex === 0 ? 'high' : 'auto'
+            }
+            sizes={cardImageSizes}
             onImageError={isEditorialSalePresentation ? onImageError : undefined}
             className="product-card-primary-image absolute inset-0 h-full w-full object-cover"
           />
@@ -128,6 +152,7 @@ export function ProductCard({
               src={secondaryImage}
               alt={`${product.name} alternate view`}
               objectPosition={product.imagePosition ?? 'center center'}
+              sizes={cardImageSizes}
               className="product-card-secondary-image absolute inset-0 h-full w-full object-cover"
             />
           )}
@@ -154,7 +179,7 @@ export function ProductCard({
         )}
 
         {/* Top-Left Status Tag (New / Hot / Sale) */}
-        {showBadge && hasActiveNewArrivalBadge ? (
+        {showBadge && !isNewArrivalPresentation && hasActiveNewArrivalBadge ? (
           <span
             className={`absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide shadow-xs ${BADGE_STYLES.New}`}
           >
@@ -165,11 +190,11 @@ export function ProductCard({
             {discount}% off
           </span>
         ) : showBadge && isNewArrivalPresentation && discount ? (
-          <span className="absolute left-0 top-0 rounded-br-2xl bg-[#B9382C] px-3 py-2 text-center text-white shadow-md">
-            <span className="block text-[9px] font-semibold uppercase tracking-[0.16em]">
+          <span className="absolute left-0 top-0 rounded-br-[14px] bg-[#C83C31] px-3 py-2 text-center text-white shadow-md">
+            <span className="block text-[8px] font-semibold uppercase tracking-[0.12em] sm:text-[9px]">
               Sale
             </span>
-            <span className="block text-sm font-bold leading-tight">{discount}% Off</span>
+            <span className="block text-sm font-bold leading-tight sm:text-base">{discount}% Off</span>
           </span>
         ) : showBadge && badgeType ? (
           <span
@@ -205,7 +230,7 @@ export function ProductCard({
         {!isDiscoverPresentation && !isEditorialSalePresentation && <div
           className={`product-card-actions absolute flex items-center ${
             isNewArrivalPresentation
-              ? 'inset-x-2 bottom-2 sm:inset-x-3 sm:bottom-3'
+              ? 'inset-x-2 bottom-2 gap-2 sm:inset-x-3 sm:bottom-3'
               : 'inset-x-2.5 bottom-2.5 gap-1.5'
           } z-20`}
         >
@@ -215,7 +240,7 @@ export function ProductCard({
             aria-label={`Add ${product.name} to cart`}
             className={`${
               isNewArrivalPresentation
-                ? 'h-10 w-10 rounded-xl bg-[#241F1B]/95 text-base sm:h-14 sm:w-full'
+                ? 'h-10 w-10 rounded-xl bg-[#241F1B]/95 text-base sm:h-12 sm:flex-1'
                 : 'w-9 h-9 rounded-lg bg-[#5A2E1B]/95 text-sm'
             } hover:bg-[#3B2117] text-[#FFF8F1] border border-[#EAD8C6]/70 flex items-center justify-center gap-2 font-semibold shadow-sm transition-colors cursor-pointer shrink-0`}
           >
@@ -229,6 +254,21 @@ export function ProductCard({
               <ShoppingBag className="h-4 w-4 text-[#D8B878]" />
             )}
           </button>
+          {isNewArrivalPresentation && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setQuickViewOpen(true);
+              }}
+              aria-label={`Quick view ${product.name}`}
+              className="hidden h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#EAD8C6]/70 bg-[#FFFDF9]/95 text-xs font-semibold text-[#3B2117] shadow-sm transition-colors hover:bg-white sm:flex"
+            >
+              <Eye className="h-4 w-4" />
+              Quick View
+            </button>
+          )}
         </div>}
       </div>
 
@@ -324,7 +364,102 @@ export function ProductCard({
             </span>
           )}
         </div>
+        {isNewArrivalPresentation && (
+          <p className="text-[11px] text-[#7A6B61] sm:text-xs">
+            {product.stock <= 0
+              ? 'Out of stock'
+              : product.stock <= 5
+                ? `Only ${product.stock} left`
+                : 'In stock'}
+          </p>
+        )}
       </div>
+      )}
+
+      {quickViewOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#211812]/55 p-4"
+          role="presentation"
+          onClick={() => setQuickViewOpen(false)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={`quick-view-title-${product.id}`}
+            className="relative grid w-full max-w-3xl overflow-hidden rounded-2xl bg-[#FFFDF9] shadow-2xl sm:grid-cols-2"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="relative aspect-[4/3] bg-[#F7EBDD] sm:aspect-auto sm:min-h-[380px]">
+              <LuxuryImage
+                src={primaryImage}
+                alt={product.name}
+                objectPosition={product.imagePosition ?? 'center center'}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            </div>
+            <div className="flex flex-col p-5 sm:p-8">
+              <button
+                type="button"
+                onClick={() => setQuickViewOpen(false)}
+                aria-label="Close quick view"
+                className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#3B2117] shadow-sm hover:bg-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9A7138]">
+                {product.categoryLabel}
+              </p>
+              <h2
+                id={`quick-view-title-${product.id}`}
+                className="mt-2 font-serif text-2xl leading-tight text-[#24211F] sm:text-3xl"
+              >
+                {product.name}
+              </h2>
+              <div className="mt-4 flex flex-wrap items-baseline gap-2">
+                <span className="text-lg font-semibold tabular-nums text-[#24211F]">
+                  {formatPkr(product.pricePkr)}
+                </span>
+                {product.oldPricePkr && (
+                  <span className="text-sm tabular-nums text-[#77716C] line-through">
+                    {formatPkr(product.oldPricePkr)}
+                  </span>
+                )}
+              </div>
+              <p className="mt-3 text-xs text-[#7A6B61]">
+                {product.stock <= 0
+                  ? 'Out of stock'
+                  : product.stock <= 5
+                    ? `Only ${product.stock} left`
+                    : 'In stock'}
+              </p>
+              <p className="mt-4 line-clamp-5 text-sm leading-6 text-[#6F5A50]">
+                {product.shortDescription}
+              </p>
+              <div className="mt-auto flex flex-col gap-2 pt-6">
+                <button
+                  type="button"
+                  disabled={product.stock <= 0}
+                  onClick={() => {
+                    addToCart(product);
+                    setQuickViewOpen(false);
+                  }}
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#241F1B] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#3B2117] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  Add to bag
+                </button>
+                <Link
+                  href={`/product/${product.slug}`}
+                  prefetch={false}
+                  onClick={() => setQuickViewOpen(false)}
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-[#EAD8C6] px-5 text-sm font-semibold text-[#3B2117] transition-colors hover:bg-[#F7F1E6]"
+                >
+                  View product details
+                </Link>
+              </div>
+            </div>
+          </section>
+        </div>
       )}
     </article>
   );

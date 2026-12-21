@@ -20,7 +20,19 @@ import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import type { Product } from '@/types/store';
 import type { SaleCampaign } from '@/types/saleCampaign';
 
+type HeaderCampaign = Pick<
+  SaleCampaign,
+  'title' | 'discountText' | 'buttonText' | 'buttonLink' | 'endsAt'
+>;
+
 const FALLBACK_SALE_END_AT = Date.parse('2026-12-31T23:59:00+05:00');
+const FALLBACK_SALE_CAMPAIGN: HeaderCampaign = {
+  title: '12.12 Sale',
+  discountText: 'upto 24% Off',
+  buttonText: 'Shop Now',
+  buttonLink: '/sale',
+  endsAt: new Date(FALLBACK_SALE_END_AT).toISOString(),
+};
 
 const FALLBACK_MENU_LINKS = [
   { id: 'home', label: 'Home', href: '/' },
@@ -146,7 +158,9 @@ export function Header() {
   const [quickResults, setQuickResults] = useState<Product[]>([]);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState('PKR');
-  const [saleEndAt, setSaleEndAt] = useState<number | null>(null);
+  const [saleCampaign, setSaleCampaign] = useState<HeaderCampaign | null>(
+    FALLBACK_SALE_CAMPAIGN
+  );
   const [remainingSaleSeconds, setRemainingSaleSeconds] = useState<number | null>(null);
 
   const searchBarRef = useRef<HTMLDivElement>(null);
@@ -163,11 +177,13 @@ export function Header() {
   const isHomePage = pathname === '/';
 
   useEffect(() => {
-    if (!homepageConfig.announcementBarEnabled) return;
+    if (!homepageConfig.announcementBarEnabled) {
+      setSaleCampaign(null);
+      return;
+    }
     const controller = new AbortController();
 
-    const loadSaleEndTime = async () => {
-      let endAt = FALLBACK_SALE_END_AT;
+    const loadSaleCampaign = async () => {
       try {
         const response = await fetch('/api/sale-campaign', {
           cache: 'no-store',
@@ -179,26 +195,28 @@ export function Header() {
 
         const campaign = (await response.json()) as SaleCampaign | null;
         if (campaign) {
-          const campaignEndAt = Date.parse(campaign.endsAt);
-          if (!Number.isFinite(campaignEndAt)) {
+          if (!Number.isFinite(Date.parse(campaign.endsAt))) {
             throw new Error('The active sale campaign has an invalid end date.');
           }
-          endAt = campaignEndAt;
         }
+        setSaleCampaign(campaign ?? FALLBACK_SALE_CAMPAIGN);
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error('Failed to load the active sale campaign for the header.', error);
+        setSaleCampaign(FALLBACK_SALE_CAMPAIGN);
       }
-
-      setSaleEndAt(endAt);
     };
 
-    void loadSaleEndTime();
+    void loadSaleCampaign();
     return () => controller.abort();
   }, [homepageConfig.announcementBarEnabled]);
 
   useEffect(() => {
-    if (saleEndAt === null) return;
+    if (!saleCampaign) {
+      setRemainingSaleSeconds(null);
+      return;
+    }
+    const saleEndAt = Date.parse(saleCampaign.endsAt);
 
     const getRemainingSeconds = () =>
       Math.max(0, Math.ceil((saleEndAt - Date.now()) / 1000));
@@ -213,7 +231,7 @@ export function Header() {
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [saleEndAt]);
+  }, [saleCampaign]);
 
   useEffect(() => {
     if (!currencyOpen) return;
@@ -302,22 +320,16 @@ export function Header() {
 
 
   return (
-    <header
-      className={
-        isHomePage
-          ? 'relative z-40 w-full bg-white'
-          : 'relative z-40 w-full bg-white'
-      }
-    >
-      {homepageConfig.announcementBarEnabled && (
+    <header className="relative z-50 w-full bg-white">
+      {homepageConfig.announcementBarEnabled && saleCampaign && remainingSaleSeconds !== 0 && (
         <section
           role="region"
-          aria-label="12.12 Sale promotion"
-          className="flex min-h-[60px] items-center justify-center bg-[#D95A5A] px-3 py-2 text-white sm:min-h-[64px] sm:py-2"
+          aria-label={`${saleCampaign.title} promotion`}
+          className="flex min-h-[60px] items-center justify-center bg-[#7A2021] px-3 py-2 text-white sm:min-h-[64px] sm:py-2"
         >
           <div className="flex w-full max-w-[1380px] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:gap-x-4 lg:gap-x-5">
             <span className="whitespace-nowrap text-[12px] font-medium leading-none sm:text-[20px]">
-              12.12 Sale
+              {saleCampaign.title}
             </span>
             {remainingSaleSeconds !== null && (
               <div
@@ -336,14 +348,14 @@ export function Header() {
               </div>
             )}
             <span className="whitespace-nowrap text-[12px] font-medium leading-none sm:text-[20px]">
-              upto 24% Off
+              {saleCampaign.discountText}
             </span>
             <Link
-              href="/sale"
+              href={saleCampaign.buttonLink}
               prefetch={false}
-              className="inline-flex h-8 items-center justify-center rounded-[6px] bg-white px-3 text-[12px] font-medium text-[#C94F4F] transition-colors hover:bg-[#FFF6F3] sm:h-9 sm:min-w-[120px] sm:px-4 sm:text-[16px]"
+              className="inline-flex h-8 items-center justify-center rounded-[6px] bg-white px-3 text-[12px] font-medium text-[#7A2021] transition-colors hover:bg-[#FFF6F3] sm:h-9 sm:min-w-[120px] sm:px-4 sm:text-[16px]"
             >
-              Shop Now
+              {saleCampaign.buttonText}
             </Link>
           </div>
         </section>
@@ -501,8 +513,8 @@ export function Header() {
                 aria-label={user ? `My Account (${user.name})` : 'My Account'}
                 className={
                   isHomePage
-                    ? 'hidden h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:inline-flex sm:h-11 sm:w-11'
-                    : 'hidden h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:inline-flex sm:h-11 sm:w-11'
+                    ? 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
+                    : 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
                 }
               >
                 <User className="h-[19px] w-[19px] stroke-[1.5] sm:h-6 sm:w-6" />

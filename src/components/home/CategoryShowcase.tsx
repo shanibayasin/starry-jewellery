@@ -106,7 +106,7 @@ export function CategoryShowcase({
             </p>
             <h2
               id="shop-by-category-heading"
-              className="max-w-[240px] font-sans text-[32px] font-normal leading-[1.02] text-[#171513] sm:max-w-none sm:text-[clamp(2rem,4vw,3.5rem)]"
+              className="max-w-[240px] font-sans text-[30px] font-normal leading-[1.02] text-[#171513] sm:max-w-none sm:text-[clamp(2rem,3vw,3rem)]"
             >
               {sectionHeading}
             </h2>
@@ -114,7 +114,7 @@ export function CategoryShowcase({
           <Link
             href="/shop"
             prefetch={false}
-            className="mt-7 inline-flex shrink-0 items-center gap-1.5 border-b border-[#24211E] pb-1 text-[13px] text-[#24211E] transition-colors duration-300 hover:border-[#A65A12] hover:text-[#A65A12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A65A12] sm:mb-1 sm:mt-0 sm:text-base"
+            className="mt-7 inline-flex shrink-0 items-center gap-1.5 border-b border-[#24211E] pb-1 text-[13px] text-[#24211E] transition-colors duration-300 hover:border-[#A65A12] hover:text-[#A65A12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#A65A12] sm:mb-1 sm:mt-0 sm:text-[15px]"
           >
             <span>All products</span>
             <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
@@ -154,7 +154,7 @@ export function CategoryShowcase({
                     className="h-full w-full object-cover transition-transform duration-500 ease-luxury group-hover:scale-105 group-focus-visible:scale-105"
                   />
                 </span>
-                <span className="text-[15px] font-normal leading-[1.25] text-[#171513]">
+                <span className="text-[15px] font-normal leading-[1.25] text-[#171513] sm:text-[16px]">
                   {cat.name}
                 </span>
               </Link>

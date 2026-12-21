@@ -236,24 +236,32 @@
   }
 
   .product-card-media:hover .product-card-actions,
-  .product-card-media:focus-within .product-card-actions {
+  .product-card-media:focus-within .product-card-actions,
+  .group:hover .product-card-actions,
+  .group:focus-within .product-card-actions {
     opacity: 1;
     transform: translateY(0);
     pointer-events: auto;
   }
 
   .product-card-media:hover .product-card-primary-image,
-  .product-card-media:focus-within .product-card-primary-image {
+  .product-card-media:focus-within .product-card-primary-image,
+  .group:hover .product-card-primary-image,
+  .group:focus-within .product-card-primary-image {
     transform: scale(1.04);
   }
 
   .product-card-media--has-secondary:hover .product-card-primary-image,
-  .product-card-media--has-secondary:focus-within .product-card-primary-image {
+  .product-card-media--has-secondary:focus-within .product-card-primary-image,
+  .group:hover .product-card-media--has-secondary .product-card-primary-image,
+  .group:focus-within .product-card-media--has-secondary .product-card-primary-image {
     opacity: 0;
   }
 
   .product-card-media--has-secondary:hover .product-card-secondary-image,
-  .product-card-media--has-secondary:focus-within .product-card-secondary-image {
+  .product-card-media--has-secondary:focus-within .product-card-secondary-image,
+  .group:hover .product-card-media--has-secondary .product-card-secondary-image,
+  .group:focus-within .product-card-media--has-secondary .product-card-secondary-image {
     opacity: 1;
     transform: scale(1.04);
   }
