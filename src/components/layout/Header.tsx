@@ -9,9 +9,7 @@ import {
   ArrowUpRight,
   ChevronDown,
   MapPin,
-  Menu,
   Search,
-  ShoppingBag,
   User,
   X,
 } from 'lucide-react';
@@ -447,7 +445,17 @@ export function Header() {
                 aria-expanded={drawerOpen}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-[6px] text-[#2A1D17] transition-colors hover:bg-[#F6EFE5]"
               >
-                <Menu className="h-5 w-5 stroke-[1.6] sm:h-6 sm:w-6" />
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  className="h-6 w-6"
+                >
+                  <path d="M3 6.5h18M3 12h11M3 17.5h18" />
+                </svg>
               </button>
               <Link
                 href="/"
@@ -464,12 +472,12 @@ export function Header() {
                   quality={85}
                   loading="eager"
                   fetchPriority="low"
-                  className="h-[38px] w-auto object-contain sm:h-[64px]"
+                  className="h-[46px] w-auto object-contain sm:h-[64px]"
                 />
               </Link>
             </div>
 
-            <div className="flex shrink-0 items-center justify-end gap-0 sm:gap-5">
+            <div className="flex shrink-0 items-center justify-end gap-4 sm:gap-5">
               <button
                 type="button"
                 onClick={() => setSearchOpen((open) => !open)}
@@ -484,7 +492,7 @@ export function Header() {
                 {searchOpen ? (
                   <X className="h-[19px] w-[19px] stroke-[1.6] sm:h-6 sm:w-6" />
                 ) : (
-                  <Search className="h-[19px] w-[19px] stroke-[1.6] sm:h-6 sm:w-6" />
+                  <Search className="h-5 w-5 stroke-[1.5] sm:h-6 sm:w-6" />
                 )}
               </button>
               <Link
@@ -509,7 +517,19 @@ export function Header() {
                     : 'relative inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
                 }
               >
-                <ShoppingBag className="h-[19px] w-[19px] stroke-[1.5] sm:h-6 sm:w-6" />
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-[22px] w-[22px] sm:h-6 sm:w-6"
+                >
+                  <path d="M6.5 9h11l1 11.5h-13L6.5 9Z" />
+                  <path d="M9 9V7a3 3 0 0 1 6 0v2" />
+                </svg>
                 {cartCount > 0 && (
                   <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5D0B12] px-1 text-[9.5px] font-bold tabular-nums text-white">
                     {cartCount}
