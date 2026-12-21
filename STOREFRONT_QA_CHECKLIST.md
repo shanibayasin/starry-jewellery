@@ -16,6 +16,8 @@ storefront header and footer, and had no horizontal overflow.
 - [x] `/checkout`
 - [x] `/collections`
 - [x] `/collections/bridal`
+- [x] `/collections/signature`
+- [x] `/collections/wedding`
 - [x] `/collections/wedding-collection`
 - [x] `/collections/birthday-gifts`
 - [x] `/collections/bridesmaid-collection`
@@ -40,13 +42,17 @@ storefront header and footer, and had no horizontal overflow.
 
 ## Responsive and interaction checks
 
-- [x] Home, shop, bridal collection, category, product, wishlist, cart,
-  checkout, account, sign-in, FAQ, and contact at 1648, 1366, 768, 390, and
+- [x] Home, shop, bridal and general collection pages, category, product, wishlist,
+  cart, checkout, account, sign-in, FAQ, and contact at 1648, 1366, 768, 390, and
   375 CSS pixels wide; no horizontal overflow.
+- [x] Collection cards open the selected collection in the shared reference
+  layout with its CMS title and assigned products.
+- [x] Collection shortcuts filter live products in place, update the result
+  count, and reset when the selected shortcut is clicked again.
 - [x] Shared navigation menu opens New Arrivals; browser back returns to the
   previous page.
-- [x] Shared header remains sticky and uses the same dimensions on customer
-  routes.
+- [x] Shared header scrolls out of view and uses the same dimensions on
+  customer routes.
 - [x] Wishlist shortcut is present in the shared header.
 - [x] No page errors on the final storefront reload.
 - [x] `npm run lint` (TypeScript check) and `npm run build`.

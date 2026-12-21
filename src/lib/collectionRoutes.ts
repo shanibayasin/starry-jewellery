@@ -6,6 +6,9 @@ export function getCollectionRouteSlug(slug: string): string {
 }
 
 export function getCollectionHref(slug: string): string {
+  if (slug.trim().toLowerCase() === 'luxury-collection') {
+    return '/collections/signature';
+  }
   return `/collections/${encodeURIComponent(getCollectionRouteSlug(slug))}`;
 }
 
