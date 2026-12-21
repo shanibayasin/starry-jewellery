@@ -102,7 +102,7 @@ function FlipUnit({ label, value }: { label: string; value: number }) {
 
   return (
     <div className="flex flex-col items-center leading-none">
-      <span className="mb-1 text-[8px] font-medium tracking-normal text-white/95 sm:text-[9px]">
+      <span className="mb-1 text-[8px] font-medium tracking-normal text-[#E6C47D] sm:text-[9px]">
         {label}
       </span>
       <div className="flex items-center gap-[2px]">
@@ -313,7 +313,7 @@ export function Header() {
         <section
           role="region"
           aria-label="12.12 Sale promotion"
-          className="flex min-h-[60px] items-center justify-center bg-[#E63228] px-3 py-2 text-white sm:min-h-[64px] sm:py-2"
+          className="flex min-h-[60px] items-center justify-center bg-[#4B1532] px-3 py-2 text-[#E6C47D] sm:min-h-[64px] sm:py-2"
         >
           <div className="flex w-full max-w-[1380px] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:gap-x-4 lg:gap-x-5">
             <span className="whitespace-nowrap text-[12px] font-medium leading-none sm:text-[20px]">
@@ -341,7 +341,7 @@ export function Header() {
             <Link
               href="/sale"
               prefetch={false}
-              className="inline-flex h-8 items-center justify-center rounded-[6px] bg-white px-3 text-[12px] font-medium text-[#D9322A] transition-colors hover:bg-[#FFF4F2] sm:h-9 sm:min-w-[120px] sm:px-4 sm:text-[16px]"
+              className="inline-flex h-8 items-center justify-center rounded-[6px] bg-[#E6C47D] px-3 text-[12px] font-medium text-[#4B1532] transition-colors hover:bg-[#E6C47D] sm:h-9 sm:min-w-[120px] sm:px-4 sm:text-[16px]"
             >
               Shop Now
             </Link>
