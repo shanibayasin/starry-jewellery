@@ -13,7 +13,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { toasts } = useStore();
   const isAdminRoute = pathname.startsWith('/admin');
-  const isFaqRoute = pathname === '/faq';
 
   if (isAdminRoute) {
     return (
@@ -27,10 +26,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <ScrollRestoration />
-      <div className="min-h-screen flex flex-col bg-[#FFF8F1] text-[#3B2117]">
-        {!isFaqRoute && <Header />}
+      <div className="storefront-shell flex min-h-screen flex-col bg-[#FAF8F4] text-[#292521]">
+        <Header />
         <main className="flex-1">{children}</main>
-        {!isFaqRoute && <Footer />}
+        <Footer />
         <CartDrawer />
         {/* Subtle Toast Notifications */}
         {toasts.length > 0 && (
@@ -41,9 +40,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             {toasts.map((toast) => (
               <div
                 key={toast.id}
-                className="pointer-events-auto flex items-center gap-2.5 px-4 py-3 bg-[#462214] text-[#FFF8F1] text-xs font-medium rounded-xl shadow-lg border border-[#D8B878]/40"
+                className="pointer-events-auto flex items-center gap-2.5 px-4 py-3 bg-[#292521] text-[#FAF8F4] text-xs font-medium rounded-xl shadow-lg border border-[#C6A15B]/40"
               >
-                <Check className="w-4 h-4 text-[#D8B878] shrink-0" />
+                <Check className="w-4 h-4 text-[#C6A15B] shrink-0" />
                 <span>{toast.text}</span>
               </div>
             ))}

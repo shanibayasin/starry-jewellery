@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   CheckCircle2,
@@ -15,9 +15,11 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { IMAGES, PAKISTAN_CITIES, PRODUCTS, formatPkr } from '@/data/catalog';
+import { IMAGES, PAKISTAN_CITIES, formatPkr } from '@/data/catalog';
 import { useStore } from '@/context/StoreContext';
+import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
+import type { Product } from '@/types/store';
 
 type AccountTab = 'profile' | 'orders' | 'wishlist' | 'addresses';
 
@@ -39,6 +41,38 @@ interface CustomerAddress {
   street: string;
   city: string;
   isDefault: boolean;
+}
+
+interface ProductCatalogPage {
+  products: Product[];
+  totalPages: number;
+  source: 'mongodb' | 'static';
+}
+
+async function loadBridalProducts(signal: AbortSignal): Promise<Product[]> {
+  const loadPage = async (page: number): Promise<ProductCatalogPage> => {
+    const response = await fetch(
+      `/api/products?scope=bridal&limit=100&page=${page}`,
+      { signal }
+    );
+    if (!response.ok) {
+      throw new Error(`Bridal product request failed with HTTP ${response.status}.`);
+    }
+
+    const result = (await response.json()) as ProductCatalogPage;
+    if (result.source !== 'mongodb') {
+      throw new Error('The live Bridal product catalog is not connected to MongoDB.');
+    }
+    return result;
+  };
+
+  const firstPage = await loadPage(1);
+  const remainingPages = await Promise.all(
+    Array.from({ length: Math.max(0, firstPage.totalPages - 1) }, (_, index) =>
+      loadPage(index + 2)
+    )
+  );
+  return [firstPage, ...remainingPages].flatMap((page) => page.products);
 }
 
 const INITIAL_ORDERS: CustomerOrderRecord[] = [
@@ -108,6 +142,10 @@ const INITIAL_ADDRESSES: CustomerAddress[] = [
 
 export default function AccountPage() {
   const { user, logout, wishlist, toggleWishlist, addToCart, lastOrder, notify } = useStore();
+  const { publishedProducts, catalogLoading, catalogError } = useStorefrontCms();
+  const [bridalProducts, setBridalProducts] = useState<Product[]>([]);
+  const [bridalProductsLoading, setBridalProductsLoading] = useState(true);
+  const [bridalProductsError, setBridalProductsError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AccountTab>('orders');
   const [loggedOutLocal, setLoggedOutLocal] = useState(false);
 
@@ -124,6 +162,24 @@ export default function AccountPage() {
   const [newAddrPhone, setNewAddrPhone] = useState('');
 
   const [selectedOrder, setSelectedOrder] = useState<CustomerOrderRecord | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadBridalProducts(controller.signal)
+      .then(setBridalProducts)
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        console.error('Failed to load Bridal products for the account wishlist.', error);
+        setBridalProductsError(
+          error instanceof Error ? error.message : 'Could not load Bridal products.'
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBridalProductsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, []);
 
   const combinedOrders = useMemo(() => {
     if (!lastOrder) return INITIAL_ORDERS;
@@ -146,8 +202,15 @@ export default function AccountPage() {
   }, [lastOrder]);
 
   const savedWishlistProducts = useMemo(
-    () => PRODUCTS.filter((p) => wishlist.includes(p.id) || wishlist.includes(p.slug)),
-    [wishlist]
+    () => {
+      const productsById = new Map(
+        [...publishedProducts, ...bridalProducts].map((product) => [product.id, product])
+      );
+      return [...productsById.values()].filter(
+        (product) => wishlist.includes(product.id) || wishlist.includes(product.slug)
+      );
+    },
+    [bridalProducts, publishedProducts, wishlist]
   );
 
   const handleSaveProfile = (e: React.FormEvent) => {
@@ -433,7 +496,15 @@ export default function AccountPage() {
                   </Link>
                 </div>
 
-                {savedWishlistProducts.length === 0 ? (
+                {catalogLoading || bridalProductsLoading ? (
+                  <p role="status" className="rounded-xl border border-[#EAD8C6] bg-[#FAF7F3] p-8 text-center text-sm text-[#7A5B4C]">
+                    Loading your saved pieces...
+                  </p>
+                ) : catalogError || bridalProductsError ? (
+                  <p role="alert" className="rounded-xl border border-[#B94A3E]/35 bg-[#B94A3E]/10 p-4 text-sm text-[#8C2E24]">
+                    Your wishlist could not be loaded: {catalogError || bridalProductsError}
+                  </p>
+                ) : savedWishlistProducts.length === 0 ? (
                   <div className="rounded-xl border border-[#EAD8C6] bg-[#FAF7F3] p-8 text-center space-y-3">
                     <p className="text-sm text-[#7A5B4C]">
                       No saved pieces in your wishlist yet.

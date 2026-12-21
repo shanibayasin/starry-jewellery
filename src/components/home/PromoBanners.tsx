@@ -55,7 +55,7 @@ export function PromoBanners({
         {showFirst && (
           <Link
             href={bridalCtaHref}
-            prefetch={false}
+            prefetch={bridalCtaHref === '/collections/bridal-atelier'}
             className="group grid grid-cols-1 items-stretch overflow-hidden border border-[#EADBC8] bg-[#F7F1E6] transition-shadow duration-300 hover:shadow-[0_16px_34px_-12px_rgba(59,33,23,0.3)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D8B878] lg:grid-cols-2"
           >
             <div className="relative min-h-[380px] overflow-hidden bg-[#E8DFCE] sm:min-h-[480px] lg:min-h-[560px]">

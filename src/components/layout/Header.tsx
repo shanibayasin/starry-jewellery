@@ -73,7 +73,7 @@ function SplitFlapDigit({ digit }: { digit: string }) {
   }, [isFlipping, flipId]);
 
   const cardSize =
-    'w-[18px] sm:w-[21px] h-[24px] sm:h-[28px] text-[13px] sm:text-[16px] font-bold text-[#111111] tabular-nums leading-none';
+    'w-[14px] sm:w-[21px] h-[20px] sm:h-[28px] text-[10px] sm:text-[16px] font-bold text-[#111111] tabular-nums leading-none';
 
   return (
     <div
@@ -114,10 +114,10 @@ function FlipUnit({ label, value }: { label: string; value: number }) {
 
   return (
     <div className="flex flex-col items-center leading-none">
-      <span className="mb-1 text-[8px] font-medium tracking-normal text-white/90 sm:text-[9px]">
+      <span className="mb-1 hidden text-[8px] font-medium tracking-normal text-white/90 sm:block sm:text-[9px]">
         {label}
       </span>
-      <div className="flex items-center gap-[2px]">
+      <div className="flex items-center gap-px">
         {digits.split('').map((digit, index) => (
           <SplitFlapDigit key={index} digit={digit} />
         ))}
@@ -130,7 +130,7 @@ function FlipColon() {
   return (
     <div
       aria-hidden="true"
-      className="flex select-none flex-col items-center justify-center gap-[4px] px-px pt-[11px] sm:pt-[12px]"
+      className="flex select-none flex-col items-center justify-center gap-[4px] px-0 pt-[9px] sm:px-px sm:pt-[12px]"
     >
       <span className="h-[2.5px] w-[2.5px] rounded-full bg-white/90 sm:h-[3px] sm:w-[3px]" />
       <span className="h-[2.5px] w-[2.5px] rounded-full bg-white/90 sm:h-[3px] sm:w-[3px]" />
@@ -175,6 +175,8 @@ export function Header() {
     : homeCategories;
   const menuLinks = FALLBACK_MENU_LINKS;
   const isHomePage = pathname === '/';
+  const saleMessageClassName =
+    'whitespace-nowrap text-[12px] font-medium leading-none sm:text-sm lg:text-[18px]';
 
   useEffect(() => {
     if (!homepageConfig.announcementBarEnabled) {
@@ -320,22 +322,24 @@ export function Header() {
 
 
   return (
-    <header className="relative z-50 w-full bg-white">
+    <header
+      className="sticky top-0 z-50 w-full bg-white"
+    >
       {homepageConfig.announcementBarEnabled && saleCampaign && remainingSaleSeconds !== 0 && (
         <section
           role="region"
           aria-label={`${saleCampaign.title} promotion`}
-          className="flex min-h-[60px] items-center justify-center bg-[#7A2021] px-3 py-2 text-white sm:min-h-[64px] sm:py-2"
+          className="flex min-h-[48px] items-center justify-center bg-[#D32F2F] px-3 py-1 text-white sm:min-h-[60px] lg:min-h-[69px]"
         >
-          <div className="flex w-full max-w-[1380px] flex-wrap items-center justify-center gap-x-3 gap-y-1.5 sm:gap-x-4 lg:gap-x-5">
-            <span className="whitespace-nowrap text-[12px] font-medium leading-none sm:text-[20px]">
+              <div className="flex w-full max-w-[1380px] flex-wrap items-center justify-center gap-x-1 gap-y-1 sm:gap-x-4 lg:gap-x-5">
+            <span className={saleMessageClassName}>
               {saleCampaign.title}
             </span>
             {remainingSaleSeconds !== null && (
               <div
                 role="timer"
                 aria-label={`${Math.floor(remainingSaleSeconds / 3600)} hours, ${Math.floor((remainingSaleSeconds % 3600) / 60)} minutes, ${remainingSaleSeconds % 60} seconds remaining`}
-                className="flex shrink-0 items-end gap-1"
+                className="flex shrink-0 items-end gap-0 sm:gap-1"
               >
                 <FlipUnit label="Hours" value={Math.floor(remainingSaleSeconds / 3600)} />
                 <FlipColon />
@@ -347,13 +351,13 @@ export function Header() {
                 <FlipUnit label="Seconds" value={remainingSaleSeconds % 60} />
               </div>
             )}
-            <span className="whitespace-nowrap text-[12px] font-medium leading-none sm:text-[20px]">
+            <span className={saleMessageClassName}>
               {saleCampaign.discountText}
             </span>
             <Link
               href={saleCampaign.buttonLink}
               prefetch={false}
-              className="inline-flex h-8 items-center justify-center rounded-[6px] bg-white px-3 text-[12px] font-medium text-[#7A2021] transition-colors hover:bg-[#FFF6F3] sm:h-9 sm:min-w-[120px] sm:px-4 sm:text-[16px]"
+              className="inline-flex h-7 items-center justify-center rounded-[4px] bg-white px-3 text-[11px] font-medium text-[#D32F2F] transition-colors hover:bg-[#F1EAE0] sm:min-w-[96px] sm:px-3 sm:text-xs lg:h-[34px] lg:px-5 lg:text-sm"
             >
               {saleCampaign.buttonText}
             </Link>
@@ -363,13 +367,13 @@ export function Header() {
 
 
       {(
-      <div className="bg-white py-0">
-        <div className="grid min-h-[50px] grid-cols-[auto_minmax(0,1fr)_auto] items-center bg-[#F4EBDD] px-3 text-[9px] text-[#3B2117] sm:min-h-[38px] sm:grid-cols-[1fr_auto_1fr] sm:px-8 sm:text-[11px] lg:min-h-[40px] lg:px-[4.5%]">
-          <div className="col-start-2 row-start-1 flex min-w-0 flex-col items-center gap-0 text-center sm:col-start-1 sm:flex-row sm:gap-7 sm:text-left">
+      <div className="bg-white py-0 lg:px-5">
+        <div className="grid min-h-[50px] grid-cols-[auto_minmax(0,1fr)_auto] items-center bg-[#F4EDDF] px-3 text-[9px] text-[#292521] sm:min-h-[48px] sm:grid-cols-[1fr_auto_1fr] sm:px-8 sm:text-[11px] lg:min-h-[44px] lg:grid-cols-[1fr_auto_1fr] lg:gap-5 lg:px-[4.5%] lg:text-[12px]">
+          <div className="col-start-2 row-start-1 flex min-w-0 flex-col items-center gap-0 text-center sm:col-start-1 sm:flex-row sm:gap-7 sm:text-left lg:gap-5">
             <Link
               href="/shipping-returns"
               prefetch={isHomePage ? false : undefined}
-              className="whitespace-nowrap transition-colors hover:text-[#7A2021]"
+              className="whitespace-nowrap transition-colors hover:text-[#C6A15B]"
             >
               Delivery across Pakistan
             </Link>
@@ -377,7 +381,7 @@ export function Header() {
             <Link
               href="/shipping-returns"
               prefetch={isHomePage ? false : undefined}
-              className="whitespace-nowrap transition-colors hover:text-[#7A2021]"
+              className="whitespace-nowrap transition-colors hover:text-[#C6A15B]"
             >
               Worldwide shipping
             </Link>
@@ -389,7 +393,7 @@ export function Header() {
               onClick={() => setCurrencyOpen((open) => !open)}
               aria-expanded={currencyOpen}
               aria-haspopup="menu"
-              className="inline-flex h-full items-center gap-1 border-x border-[#E2D6C6] px-3 font-semibold text-[#2A1D17] transition-colors hover:bg-[#EFE5D7] sm:px-6"
+              className="inline-flex h-full items-center gap-1 border-x border-[#E2D6C6] px-3 font-semibold text-[#292521] transition-colors hover:bg-[#EFE5D7] sm:px-6"
             >
               <span>{selectedCurrency}</span>
               <ChevronDown className="h-3 w-3 text-[#8E6F36]" />
@@ -427,7 +431,7 @@ export function Header() {
           <Link
             href="/contact"
             prefetch={isHomePage ? false : undefined}
-            className="col-start-3 row-start-1 inline-flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap font-semibold text-[#2A1D17] underline decoration-[#D8B878] underline-offset-4 transition-colors hover:text-[#7A2021]"
+            className="col-start-3 row-start-1 inline-flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap font-semibold text-[#292521] underline decoration-[#C6A15B] underline-offset-4 transition-colors hover:text-[#C6A15B]"
           >
             <MapPin className="h-3 w-3 text-[#8E6F36] sm:hidden" />
             <span className="sm:hidden">Store Locations</span>
@@ -441,14 +445,10 @@ export function Header() {
 
       <div
         ref={searchBarRef}
-        className={
-          isHomePage
-            ? 'relative border-b border-[#EEE5D8] bg-white text-[#2A1D17]'
-            : 'relative rounded-b-[24px] border-b border-[#EFE7DC] bg-white shadow-[0_6px_22px_-16px_rgba(43,34,29,0.18)]'
-        }
+        className="relative rounded-b-[18px] border-b border-[#EEE5D8] bg-white text-[#2A1D17]"
       >
-        <div className="mx-auto max-w-[1800px] px-4 sm:px-8 lg:px-14">
-          <div className={isHomePage ? 'relative flex h-[64px] items-center justify-between gap-2 sm:h-[72px] sm:gap-4' : 'relative flex h-[64px] items-center justify-between gap-4 sm:h-[104px]'}>
+        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
+          <div className="relative flex h-[64px] items-center justify-between gap-2 sm:h-[76px] sm:gap-4 lg:h-[95px]">
             <div className="flex shrink-0 items-center gap-3 sm:gap-5">
               <button
                 type="button"
@@ -480,26 +480,22 @@ export function Header() {
                   alt="starry"
                   width={1344}
                   height={756}
-                  sizes="(max-width: 640px) 68px, 114px"
+                  sizes="(max-width: 640px) 82px, (max-width: 1024px) 116px, 180px"
                   quality={85}
                   loading="eager"
                   fetchPriority="low"
-                  className="h-[46px] w-auto object-contain sm:h-[64px]"
+                  className="h-[52px] w-auto object-contain sm:h-[64px] lg:h-[96px] lg:-translate-x-8 lg:translate-y-[3px]"
                 />
               </Link>
             </div>
 
-            <div className="flex shrink-0 items-center justify-end gap-4 sm:gap-5">
+            <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setSearchOpen((open) => !open)}
                 aria-label="Search products"
                 aria-expanded={searchOpen}
-                className={
-                  isHomePage
-                    ? 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
-                    : 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
-                }
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#292521] transition-colors hover:bg-[#F1EAE0] hover:text-[#C6A15B] sm:h-11 sm:w-11"
               >
                 {searchOpen ? (
                   <X className="h-[19px] w-[19px] stroke-[1.6] sm:h-6 sm:w-6" />
@@ -511,11 +507,7 @@ export function Header() {
                 href="/account"
                 prefetch={isHomePage ? false : undefined}
                 aria-label={user ? `My Account (${user.name})` : 'My Account'}
-                className={
-                  isHomePage
-                    ? 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
-                    : 'inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
-                }
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[#292521] transition-colors hover:bg-[#F1EAE0] hover:text-[#C6A15B] sm:h-11 sm:w-11"
               >
                 <User className="h-[19px] w-[19px] stroke-[1.5] sm:h-6 sm:w-6" />
               </Link>
@@ -523,11 +515,7 @@ export function Header() {
                 type="button"
                 onClick={() => setCartDrawerOpen(true)}
                 aria-label={`Cart (${cartCount} items)`}
-                className={
-                  isHomePage
-                    ? 'relative inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] sm:h-11 sm:w-11'
-                    : 'relative inline-flex h-8 w-8 items-center justify-center rounded-full text-[#2A1D17] transition-colors hover:bg-[#F6EFE5] hover:text-[#7A2021] sm:h-11 sm:w-11'
-                }
+                className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-[#292521] transition-colors hover:bg-[#F1EAE0] hover:text-[#C6A15B] sm:h-11 sm:w-11"
               >
                 <svg
                   aria-hidden="true"
@@ -543,7 +531,7 @@ export function Header() {
                   <path d="M9 9V7a3 3 0 0 1 6 0v2" />
                 </svg>
                 {cartCount > 0 && (
-                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5D0B12] px-1 text-[9.5px] font-bold tabular-nums text-white">
+                  <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C6A15B] px-1 text-[9.5px] font-bold tabular-nums text-[#292521]">
                     {cartCount}
                   </span>
                 )}
@@ -565,12 +553,12 @@ export function Header() {
                     placeholder="Search pearl jhumkas, bridal sets, rings, necklaces..."
                     aria-label="Search Starry products"
                     autoFocus
-                    className="h-10 w-full rounded-[4px] border border-[#DFD2C3] bg-white pl-10 pr-4 text-sm text-[#2A1D17] placeholder:text-[#8E7769] focus:border-[#5D0B12] focus:outline-none"
+                    className="h-10 w-full rounded-[4px] border border-[#DFD2C3] bg-white pl-10 pr-4 text-sm text-[#292521] placeholder:text-[#716B64] focus:border-[#C6A15B] focus:outline-none"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="h-10 shrink-0 whitespace-nowrap rounded-[4px] bg-[#2B221D] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#5D0B12]"
+                  className="h-10 shrink-0 whitespace-nowrap rounded-[4px] bg-[#292521] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#C6A15B]"
                 >
                   Search
                 </button>
@@ -680,7 +668,7 @@ export function Header() {
                     href={item.href}
                     prefetch={isHomePage ? false : undefined}
                     onClick={() => setDrawerOpen(false)}
-                    className="flex items-center justify-between py-3 transition-colors hover:text-[#7A2021]"
+                    className="flex items-center justify-between py-3 transition-colors hover:text-[#C6A15B]"
                   >
                     <span>{item.label}</span>
                     <ArrowRight className="h-4 w-4 text-[#8E7769]" />

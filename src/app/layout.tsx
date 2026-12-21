@@ -57,15 +57,13 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${cormorant.variable} ${jakarta.variable} ${alexBrush.variable}`}
     >
-      <head>
+      <body
+        suppressHydrationWarning
+        className="bg-[#FAF8F4] text-[#292521] antialiased selection:bg-[#C6A15B]/35 selection:text-[#292521]"
+      >
         <Script id="extension-guard" strategy="beforeInteractive">
           {extensionGuardScript}
         </Script>
-      </head>
-      <body
-        suppressHydrationWarning
-        className="bg-[#FFF8F1] text-[#3B2117] antialiased selection:bg-[#D8B878]/35 selection:text-[#3B2117]"
-      >
         <StorefrontCmsProvider>
           <StoreProvider>
             <Layout>{children}</Layout>

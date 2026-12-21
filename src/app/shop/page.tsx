@@ -288,33 +288,33 @@ function ShopContent() {
   }, [selectedCategory, categories, newArrivalsOnly, discountFilter, urlSort, selectedGender]);
 
   return (
-    <div className="bg-[#FFF8F1] min-h-screen">
+    <div className={`${newArrivalsOnly ? 'bg-[#FAF7EF]' : 'bg-[#FFF8F1]'} min-h-screen`}>
       {newArrivalsOnly ? (
-        <section className="bg-[#FFFDF9]">
-          <div className="mx-auto max-w-[1280px] px-4 pb-5 pt-7 text-center sm:px-6 sm:pb-6 sm:pt-8 lg:px-8 lg:pb-7 lg:pt-8">
+        <section className="bg-transparent">
+          <div className="mx-auto max-w-[1200px] px-4 pb-4 pt-3 text-center sm:px-6 sm:pb-5 sm:pt-4 lg:px-8 lg:pb-1 lg:pt-5">
             <nav
               aria-label="Breadcrumb"
-              className="-mt-1 mb-7 flex items-center gap-2 text-left text-xs text-[#7A5B4C]"
+              className="mb-3 flex items-center gap-2 text-left text-[11px] text-[#716B64] lg:text-xs"
             >
-              <Link href="/" className="hover:text-[#3B2117]">Home</Link>
+              <Link href="/" className="hover:text-[#292521]">Home</Link>
               <span aria-hidden="true">/</span>
-              <span className="font-semibold text-[#3B2117]">New Arrivals</span>
+              <span className="font-semibold text-[#292521]">New Arrivals</span>
             </nav>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9A7138] sm:text-xs">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#6C5842]">
               Fresh finds. New obsessions.
             </p>
-            <h1 className="mt-3 font-serif text-[40px] font-normal leading-none text-[#171513] sm:text-[62px] lg:text-[72px]">
+            <h1 className="mt-2 font-serif text-[36px] font-normal leading-[1.08] tracking-[-0.02em] text-[#292521] sm:text-[44px] lg:text-[72px]">
               New Arrivals{' '}
-              <span className="mt-1 block whitespace-nowrap font-script text-[0.92em] font-normal text-[#C58A48] min-[480px]:ml-3 min-[480px]:mt-0 min-[480px]:inline min-[480px]:text-[1.08em]">
+              <span className="mt-0.5 block whitespace-nowrap font-script text-[0.98em] font-normal text-[#C6A15B] min-[480px]:ml-2 min-[480px]:mt-0 min-[480px]:inline lg:text-[0.74em]">
                 Collection
               </span>
             </h1>
-            <p className="mx-auto mt-5 max-w-[760px] text-sm leading-6 text-[#6F5A50] sm:text-[17px] sm:leading-[1.6]">
+            <p className="mx-auto mt-2.5 max-w-[620px] text-[13px] leading-[1.5] text-[#625D55] sm:text-sm">
               Be the first to explore what&apos;s new at Starry Jewellery. Discover fresh
               jewellery designs, modern essentials and statement styles to refresh your
               collection.
             </p>
-            <div className="mx-auto mt-8 grid max-w-[680px] grid-cols-2 gap-x-10 gap-y-5 text-xs font-medium text-[#5A3E31] sm:grid-cols-4 sm:text-[15px]">
+            <div className="mx-auto mt-7 flex max-w-[500px] flex-wrap justify-center gap-x-8 gap-y-7 text-[11px] font-medium text-[#292521] sm:text-xs">
               {[
                 'Just Landed',
                 'Fresh Finds',
@@ -325,7 +325,10 @@ function ShopContent() {
                 'Party Ready',
                 'Wedding Season',
               ].map((label) => (
-                <span key={label} className="transition-colors hover:text-[#9A7138]">
+                <span
+                  key={label}
+                  className="whitespace-nowrap transition-colors hover:text-[#C6A15B]"
+                >
                   {label}
                 </span>
               ))}
@@ -367,7 +370,7 @@ function ShopContent() {
       )}
 
       <div className={newArrivalsOnly
-        ? 'mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-[30px]'
+        ? 'mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8'
         : 'mx-auto max-w-[1380px] px-4 py-8 sm:px-6 lg:px-8 lg:py-10'}>
         {catalogError && (
           <p
@@ -616,9 +619,13 @@ function ShopContent() {
           {/* Right Product Grid Area */}
           <div className={`${newArrivalsOnly ? '' : 'lg:col-span-9'} ${newArrivalsOnly ? '' : 'space-y-6'}`}>
             {/* Top Bar: All Products (N) + Sort by: Popular */}
-            <div className={newArrivalsOnly
-              ? 'flex min-h-[58px] flex-nowrap items-center gap-x-4 border-y border-[#E8E8E8] px-3 sm:min-h-[58px] sm:gap-x-12 sm:px-5'
-              : 'flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#EAD8C6]'}>
+            <div
+              className={
+                newArrivalsOnly
+                  ? 'flex min-h-[46px] flex-nowrap items-center gap-x-4 border-y border-[#DED7C9] bg-[#FFFEFA] px-3 sm:min-h-[46px] sm:gap-x-6 sm:px-5'
+                  : 'flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#EAD8C6]'
+              }
+            >
               {newArrivalsOnly ? (
                 <button
                   type="button"
@@ -627,9 +634,9 @@ function ShopContent() {
                   }}
                   aria-expanded={mobileFiltersOpen}
                   aria-controls="new-arrival-filters"
-                  className="inline-flex shrink-0 items-center gap-2 text-[15px] font-semibold text-[#171513] sm:gap-3 sm:text-[18px]"
+                  className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-[#171513]"
                 >
-                  <SlidersHorizontal className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.4} />
+                  <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={2} />
                   Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
                 </button>
               ) : (
@@ -639,11 +646,17 @@ function ShopContent() {
                 </p>
               )}
 
-              <div className={newArrivalsOnly ? 'flex min-w-0 items-center gap-1.5 sm:gap-2.5' : 'flex items-center gap-2.5'}>
+              <div
+                className={
+                  newArrivalsOnly
+                    ? 'flex min-w-0 items-center gap-1.5 sm:gap-2.5'
+                    : 'flex items-center gap-2.5'
+                }
+              >
                 {newArrivalsOnly ? (
                   <>
-                    <ArrowDownUp className="h-4 w-4 shrink-0 text-[#171513] sm:h-5 sm:w-5" strokeWidth={2} aria-hidden="true" />
-                    <span className="text-[15px] font-semibold text-[#171513] sm:text-[18px]">Sort</span>
+                    <ArrowDownUp className="h-4 w-4 shrink-0 text-[#171513]" strokeWidth={2} aria-hidden="true" />
+                    <span className="text-sm font-semibold text-[#171513]">Sort</span>
                   </>
                 ) : (
                   <label htmlFor="sort-select" className="text-xs font-medium text-[#7A5B4C]">
@@ -658,7 +671,7 @@ function ShopContent() {
                     setPage(1);
                   }}
                   className={`${newArrivalsOnly
-                    ? 'h-8 w-[88px] text-[12px] sm:h-9 sm:w-auto sm:text-sm'
+                    ? 'h-8 w-[88px] text-xs sm:w-auto'
                     : 'h-9 text-xs sm:text-sm'
                   } font-medium text-[#3B2117] focus:outline-none cursor-pointer ${
                     newArrivalsOnly
@@ -674,7 +687,7 @@ function ShopContent() {
                 </select>
               </div>
               {newArrivalsOnly && (
-                <span className="ml-auto shrink-0 text-[11px] text-[#A06422] tabular-nums sm:text-sm">
+                <span className="ml-auto shrink-0 text-xs text-[#6F5A50] tabular-nums">
                   {total} Results
                 </span>
               )}
@@ -882,7 +895,7 @@ function ShopContent() {
             )}
 
             {loading ? (
-              <div className={`grid grid-cols-2 gap-5 sm:gap-6 ${newArrivalsOnly ? 'mt-8 lg:mt-10 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10' : 'lg:grid-cols-3'}`}>
+              <div className={`grid grid-cols-2 gap-5 sm:gap-6 ${newArrivalsOnly ? 'mt-4 lg:mt-5 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10' : 'lg:grid-cols-3'}`}>
                 {Array.from({ length: 6 }).map((_, idx) => (
                   <div
                     key={idx}
@@ -910,7 +923,7 @@ function ShopContent() {
               </div>
             ) : (
               <>
-                <div className={`grid grid-cols-2 gap-5 sm:gap-6 ${newArrivalsOnly ? 'mt-8 lg:mt-10 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10' : 'lg:grid-cols-3'}`}>
+                <div className={`grid grid-cols-2 gap-5 sm:gap-6 ${newArrivalsOnly ? 'mt-4 lg:mt-5 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10' : 'lg:grid-cols-3'}`}>
                   {products.map((product, index) => (
                     <ProductCard
                       key={product.id}

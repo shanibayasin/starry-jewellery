@@ -9,20 +9,20 @@
   --font-sans: var(--font-jakarta), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-script: var(--font-alex-brush), "Alex Brush", cursive;
 
-  --color-ivory: #FFF8F1;
-  --color-mocha: #5A2E1B;
-  --color-champagne: #D8B878;
-  --color-beige: #F1DFD0;
-  --color-espresso: #3B2117;
-  --color-cocoa: #462214;
-  --color-muted: #7A5B4C;
+  --color-ivory: #FAF8F4;
+  --color-mocha: #292521;
+  --color-champagne: #C6A15B;
+  --color-beige: #F1EAE0;
+  --color-espresso: #292521;
+  --color-cocoa: #292521;
+  --color-muted: #716B64;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #FFF8F1;
-    color: #3B2117;
+    background-color: #FAF8F4;
+    color: #292521;
     scroll-behavior: smooth;
   }
 
@@ -33,7 +33,7 @@
   }
 
   button, a, input, select, textarea {
-    outline-color: #D8B878;
+    outline-color: #C6A15B;
   }
 }
 
@@ -121,6 +121,108 @@
 
 .ease-luxury {
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.storefront-shell [class*="bg-[#FFF8F1]"],
+.storefront-shell [class*="bg-[#FFFDFC]"],
+.storefront-shell [class*="bg-[#FFFDF9]"],
+.storefront-shell [class*="bg-[#FDFBF7]"],
+.storefront-shell [class*="bg-[#FAF4ED]"],
+.storefront-shell [class*="bg-[#F8F5EF]"] {
+  background-color: #FAF8F4;
+}
+
+.storefront-shell [class*="bg-[#F1DFD0]"],
+.storefront-shell [class*="bg-[#F7EBDD]"],
+.storefront-shell [class*="bg-[#F7F3ED]"],
+.storefront-shell [class*="bg-[#FAF6F0]"],
+.storefront-shell [class*="bg-[#F4F1EC]"],
+.storefront-shell [class*="bg-[#EFE3D6]"],
+.storefront-shell [class*="bg-[#E8DFC9]"],
+.storefront-shell [class*="bg-[#EAD8C6]"] {
+  background-color: #F1EAE0;
+}
+
+.storefront-shell [class*="bg-[#D8B878]"] {
+  background-color: #C6A15B;
+}
+
+.storefront-shell [class*="bg-[#5A2E1B]"],
+.storefront-shell [class*="bg-[#3B2117]"],
+.storefront-shell [class*="bg-[#462214]"],
+.storefront-shell [class*="bg-[#24211F]"],
+.storefront-shell [class*="bg-[#242424]"],
+.storefront-shell [class*="bg-[#222222]"] {
+  background-color: #292521;
+}
+
+.storefront-shell [class*="text-[#3B2117]"],
+.storefront-shell [class*="text-[#5A2E1B]"],
+.storefront-shell [class*="text-[#462214]"],
+.storefront-shell [class*="text-[#2A1D17]"],
+.storefront-shell [class*="text-[#2B241F]"],
+.storefront-shell [class*="text-[#171411]"],
+.storefront-shell [class*="text-[#5A3E31]"],
+.storefront-shell [class*="text-[#24211F]"],
+.storefront-shell [class*="text-[#242424]"],
+.storefront-shell [class*="text-[#222222]"],
+.storefront-shell [class*="text-[#1F1B18]"] {
+  color: #292521;
+}
+
+.storefront-shell [class*="text-[#FFF8F1]"] {
+  color: #FAF8F4;
+}
+
+.storefront-shell [class*="text-[#D8B878]"],
+.storefront-shell [class*="text-[#C58A48]"],
+.storefront-shell [class*="text-[#9A7138]"],
+.storefront-shell [class*="text-[#9A6B2F]"],
+.storefront-shell [class*="text-[#c29958]"],
+.storefront-shell [class*="text-[#b09f7d]"],
+.storefront-shell [class*="text-[#D97706]"] {
+  color: #C6A15B;
+}
+
+.storefront-shell [class*="text-[#7A5B4C]"],
+.storefront-shell [class*="text-[#77716A]"],
+.storefront-shell [class*="text-[#756A5F]"],
+.storefront-shell [class*="text-[#8C6D5D]"] {
+  color: #716B64;
+}
+
+.storefront-shell [class*="border-[#D8B878]"] {
+  border-color: #C6A15B;
+}
+
+.storefront-shell [class*="border-[#EAD8C6]"],
+.storefront-shell [class*="border-[#E2CDB8]"],
+.storefront-shell [class*="border-[#EADBC8]"],
+.storefront-shell [class*="border-[#E8DED2]"],
+.storefront-shell [class*="border-[#EFE3D6]"] {
+  border-color: #E5DED3;
+}
+
+.storefront-shell [class*="hover:bg-[#3B2117]"]:hover,
+.storefront-shell [class*="hover:bg-[#5A2E1B]"]:hover {
+  background-color: #292521;
+}
+
+.storefront-shell [class*="hover:bg-[#F1DFD0]/60"]:hover {
+  background-color: rgb(241 234 224 / 60%);
+}
+
+.storefront-shell [class*="hover:border-[#D8B878]"]:hover {
+  border-color: #C6A15B;
+}
+
+.storefront-shell [class*="hover:text-[#3B2117]"]:hover,
+.storefront-shell [class*="hover:text-[#5A2E1B]"]:hover {
+  color: #292521;
+}
+
+.storefront-shell [class~="focus:border-[#D97706]"]:focus {
+  border-color: #C6A15B;
 }
 
 @keyframes hero-fade-up {
