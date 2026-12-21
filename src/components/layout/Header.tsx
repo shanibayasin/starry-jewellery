@@ -454,7 +454,7 @@ export function Header() {
                   strokeLinecap="round"
                   className="h-6 w-6"
                 >
-                  <path d="M3 6.5h18M3 12h11M3 17.5h18" />
+                  <path d="M4 6.5h16M4 12h13M4 17.5h9" />
                 </svg>
               </button>
               <Link
@@ -527,7 +527,7 @@ export function Header() {
                   strokeLinejoin="round"
                   className="h-[22px] w-[22px] sm:h-6 sm:w-6"
                 >
-                  <path d="M6.5 9h11l1 11.5h-13L6.5 9Z" />
+                  <path d="M6 9h12l1.5 11a2 2 0 0 1-2 2.2h-11a2 2 0 0 1-2-2.2L6 9Z" />
                   <path d="M9 9V7a3 3 0 0 1 6 0v2" />
                 </svg>
                 {cartCount > 0 && (
