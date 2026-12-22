@@ -70,18 +70,29 @@ export function mapCategoryDoc(
     isJewelleryStyle: doc.isJewelleryStyle === true,
     subcategories: [
       ...new Map(
-        knownCategories
-          .filter((category) => String(category.parentId ?? '') === String(doc._id))
-          .map((category) => {
+        [
+          ...(Array.isArray(doc.subcategories)
+            ? doc.subcategories.map((name) => String(name))
+            : []),
+          ...knownCategories
+            .filter((category) => String(category.parentId ?? '') === String(doc._id))
+            .map((category) => String(category.name)),
+        ]
+          .map((value) => {
             const name = normalizeJewellerySpelling(
-              normalizeStarryBrand(String(category.name))
+              normalizeStarryBrand(value)
             ).trim();
             return [name.toLowerCase(), name] as const;
           })
           .filter(([key, name]) => Boolean(key) && name.length <= 80)
       ).values(),
     ].slice(0, MAX_CATEGORY_CHILDREN),
-    sortOrder: Number(doc.sortOrder ?? doc.menuOrder ?? 100),
+    sortOrder: Number(
+      doc.sortOrder ??
+        doc.menuOrder ??
+        (doc as Record<string, unknown>).displayOrder ??
+        100
+    ),
     showOnHomepage: doc.showOnHomepage === true,
     showInMenu: doc.showInMenu !== false,
     menuOrder: Number(doc.menuOrder ?? 100),
@@ -187,7 +198,7 @@ async function migrateLegacyCategoryFields(): Promise<void> {
     LegacyCategoryDocument[];
   const updates = categories.flatMap((category) => {
     const raw = category as typeof category & Record<string, unknown>;
-    const update: { $set?: Record<string, unknown>; $unset?: Record<string, ''> } = {};
+    const update: { $set?: Record<string, unknown> } = {};
     const legacyParent = getLegacyParentValue(raw);
     if (!category.parentId && legacyParent) {
       const parent = categories.find(
@@ -204,11 +215,6 @@ async function migrateLegacyCategoryFields(): Promise<void> {
       update.$set = { ...update.$set, sortOrder: displayOrder };
     }
 
-    const unset: Record<string, ''> = {};
-    for (const field of ['parentCategory', 'parentCategorySlug', 'subcategories', 'displayOrder']) {
-      if (field in raw) unset[field] = '';
-    }
-    if (Object.keys(unset).length) update.$unset = unset;
     return Object.keys(update).length
       ? [{ updateOne: { filter: { _id: category._id }, update } }]
       : [];

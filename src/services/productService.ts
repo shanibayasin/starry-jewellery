@@ -255,7 +255,7 @@ export function mapProductDoc(
       : [],
     featured: Boolean(doc.featured),
     isFeatured: Boolean(doc.isFeatured),
-    showOnHomepage: Boolean(doc.showOnHomepage ?? doc.featured),
+    showOnHomepage: doc.showOnHomepage !== false,
     isBestSeller: Boolean(doc.isBestSeller ?? doc.featured),
     isNewArrival: Boolean(doc.isNewArrival),
     newArrivalUntil: doc.newArrivalUntil

@@ -220,6 +220,7 @@ export interface CouponRecord {
 
 export interface OrderRecord {
   id: string;
+  userId: string;
   orderNumber: string;
   customerName: string;
   email: string;
@@ -228,7 +229,7 @@ export interface OrderRecord {
   city: string;
   address: string;
   postalCode: string;
-  paymentMethod: 'Cash on Delivery' | 'Card Payment' | 'Bank Transfer';
+  paymentMethod: 'Cash on Delivery' | 'Card Payment' | 'Bank Transfer' | 'Unknown';
   couponCode?: string;
   discountAmount: number;
   subtotal: number;

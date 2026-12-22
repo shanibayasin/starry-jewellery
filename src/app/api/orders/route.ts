@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { handleApiError } from '@/lib/apiResponse';
 import { getAuthSession, requireAuth, verifySameOriginRequest } from '@/lib/auth';
-import { DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
+import { connectDB, DatabaseNotConfiguredError, isMongoConfigured } from '@/lib/db';
 import { orderCreateSchema } from '@/lib/validators';
 import { createOrderFromInput, listOrders } from '@/services/orderService';
 
@@ -15,10 +15,25 @@ export async function GET(request: NextRequest) {
     }
 
     const status = request.nextUrl.searchParams.get('status') ?? 'all';
+    let orderEmail = auth.session.email;
+    if (auth.session.role !== 'admin' && orderEmail) {
+      const connection = await connectDB();
+      const escapedEmail = orderEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const matchingLegacyCustomers = await connection.connection
+        .collection('customers')
+        .countDocuments({
+          email: { $regex: `^${escapedEmail}$`, $options: 'i' },
+        });
+      if (matchingLegacyCustomers > 0) orderEmail = '';
+    }
     const orders =
       auth.session.role === 'admin'
         ? await listOrders({ status })
-        : await listOrders({ userId: auth.session.userId, status });
+        : await listOrders({
+            userId: auth.session.userId,
+            email: orderEmail,
+            status,
+          });
 
     return NextResponse.json({ orders });
   } catch (err) {

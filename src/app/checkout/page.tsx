@@ -194,7 +194,7 @@ function CheckoutContent() {
           city: data.order.city,
           address: data.order.address,
           postalCode: data.order.postalCode,
-          paymentMethod: data.order.paymentMethod,
+          paymentMethod,
           couponCode: data.order.couponCode,
           discountPkr: data.order.discountAmount,
           items: cart,

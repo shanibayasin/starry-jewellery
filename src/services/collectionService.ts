@@ -28,11 +28,22 @@ export interface StoreCollection {
   isWeddingOccasion: boolean;
 }
 
-function mapCollection(doc: ICollection | (Record<string, unknown> & { _id: unknown })): StoreCollection {
+export function mapCollectionDoc(
+  doc: ICollection | (Record<string, unknown> & { _id: unknown })
+): StoreCollection {
   const rawProductIds = Array.isArray(doc.productIds) ? doc.productIds : [];
+  const legacyStatus = (doc as Record<string, unknown>).status;
+  const legacyIsActive =
+    typeof legacyStatus === 'boolean'
+      ? legacyStatus
+      : typeof legacyStatus === 'string'
+        ? ['active', 'published'].includes(legacyStatus.toLowerCase())
+        : true;
   return {
     id: String(doc._id),
-    name: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.name))),
+    name: normalizeJewellerySpelling(
+      normalizeStarryBrand(String(doc.name ?? (doc as Record<string, unknown>).title ?? ''))
+    ),
     slug: String(doc.slug),
     subtitle: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.subtitle || ''))),
     description: normalizeJewellerySpelling(normalizeStarryBrand(String(doc.description || ''))),
@@ -42,7 +53,8 @@ function mapCollection(doc: ICollection | (Record<string, unknown> & { _id: unkn
     ),
     productIds: rawProductIds.map(String),
     displayOrder: Number(doc.displayOrder ?? 100),
-    isActive: doc.isActive !== false,
+    isActive:
+      typeof doc.isActive === 'boolean' ? doc.isActive : legacyIsActive,
     featuredOnHome: doc.featuredOnHome !== false,
     isBridalCollection: doc.isBridalCollection === true,
     isWeddingOccasion: doc.isWeddingOccasion === true,
@@ -99,7 +111,7 @@ export async function getActiveCollectionBySlug(slug: string): Promise<StoreColl
 
   await connectDB();
   const doc = await CollectionModel.findOne({ slug: normalizedSlug }).lean();
-  if (doc) return doc.isActive === false ? null : mapCollection(doc);
+  if (doc) return doc.isActive === false ? null : mapCollectionDoc(doc);
   return mapStaticCollection(normalizedSlug);
 }
 
@@ -185,7 +197,7 @@ export async function listCollections(
     );
     if (matchingProducts.length === 0 && !includeInactive && kind !== 'bridal') return [];
 
-    const collection = mapCollection(doc);
+    const collection = mapCollectionDoc(doc);
     return [{
       ...collection,
       productIds: matchingProducts.map((product) => String(product._id)),
@@ -233,7 +245,7 @@ export async function createCollection(input: {
     isBridalCollection: input.isBridalCollection ?? false,
     isWeddingOccasion: input.isWeddingOccasion ?? false,
   });
-  return mapCollection(doc);
+  return mapCollectionDoc(doc);
 }
 
 export async function updateCollection(
@@ -275,7 +287,7 @@ export async function updateCollection(
     new: true,
     runValidators: true,
   }).lean();
-  return doc ? mapCollection(doc) : null;
+  return doc ? mapCollectionDoc(doc) : null;
 }
 
 export async function deleteCollection(id: string): Promise<boolean> {

@@ -9,10 +9,7 @@ import {
 } from '@/lib/catalogRules';
 import {
   INITIAL_ADMIN_COLLECTIONS,
-  INITIAL_ADMIN_COUPONS,
-  INITIAL_ADMIN_CUSTOMERS,
   INITIAL_ADMIN_NOTIFICATIONS,
-  INITIAL_ADMIN_ORDERS,
   INITIAL_ADMIN_PRODUCTS,
   INITIAL_ADMIN_SETTINGS,
   INITIAL_CONTENT_PAGES,
@@ -41,7 +38,7 @@ import type {
   AdminSettings,
   HomepageCategorySettings,
 } from '@/types/admin';
-import type { CategoryInfo, Product as StoreProduct } from '@/types/store';
+import type { CategoryInfo, OrderRecord, Product as StoreProduct } from '@/types/store';
 
 interface AdminToast {
   id: number;
@@ -69,6 +66,112 @@ interface AdminProductListResponse {
 
 interface AdminReviewListResponse {
   reviews: AdminReview[];
+}
+
+interface AdminCustomerListResponse {
+  customers: Array<{
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+    city?: string;
+    phone?: string;
+    address?: string;
+    isActive: boolean;
+    orderCount: number;
+    totalSpentPkr: number;
+    ordersLinkedByEmail?: boolean;
+    createdAt?: string;
+  }>;
+}
+
+interface AdminCouponApiRecord {
+  id: string;
+  code: string;
+  description?: string;
+  discountType: 'percentage' | 'fixed';
+  discountValue: number;
+  minOrderAmount: number;
+  maxUses: number;
+  usedCount: number;
+  expiresAt?: string | null;
+  isActive: boolean;
+}
+
+function toAdminCoupon(coupon: AdminCouponApiRecord): AdminCoupon {
+  const expiresAt = coupon.expiresAt ? new Date(coupon.expiresAt) : null;
+  return {
+    id: coupon.id,
+    code: coupon.code,
+    description: coupon.description ?? '',
+    discountType: coupon.discountType === 'fixed' ? 'Fixed' : 'Percentage',
+    discountValue: coupon.discountValue,
+    minOrderAmount: coupon.minOrderAmount,
+    expiryDate:
+      expiresAt && Number.isFinite(expiresAt.getTime())
+        ? expiresAt.toISOString().slice(0, 10)
+        : '',
+    usageLimit: coupon.maxUses,
+    usedCount: coupon.usedCount,
+    isActive: coupon.isActive,
+  };
+}
+
+function toCouponApiInput(coupon: Omit<AdminCoupon, 'id' | 'usedCount'>) {
+  return {
+    code: coupon.code,
+    description: coupon.description ?? '',
+    discountType: coupon.discountType === 'Fixed' ? 'fixed' : 'percentage',
+    discountValue: coupon.discountValue,
+    minOrderAmount: coupon.minOrderAmount,
+    maxUses: coupon.usageLimit,
+    expiresAt: coupon.expiryDate
+      ? new Date(`${coupon.expiryDate}T23:59:59.999Z`).toISOString()
+      : null,
+    isActive: coupon.isActive,
+  };
+}
+
+function toAdminOrder(order: OrderRecord): AdminOrder {
+  const statuses: Record<OrderRecord['status'], AdminOrderStatus> = {
+    pending: 'Pending',
+    confirmed: 'Processing',
+    processing: 'Processing',
+    shipped: 'Shipped',
+    delivered: 'Delivered',
+    cancelled: 'Cancelled',
+  };
+  const paymentMethods: Record<OrderRecord['paymentMethod'], AdminOrder['paymentMethod']> = {
+    'Cash on Delivery': 'COD',
+    'Card Payment': 'Card / Bank',
+    'Bank Transfer': 'Card / Bank',
+    Unknown: 'Unknown',
+  };
+  return {
+    id: order.id,
+    customerId: order.userId,
+    customerName: order.customerName,
+    customerEmail: order.email,
+    customerPhone: order.phone,
+    shippingAddress: order.address,
+    city: order.city,
+    date: order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-PK') : '',
+    total: order.total,
+    subtotal: order.subtotal,
+    shippingFee: order.shippingCost,
+    paymentMethod: paymentMethods[order.paymentMethod],
+    paymentStatus: 'Pending',
+    status: statuses[order.status],
+    items: order.items.map((item) => ({
+      productId: item.productId,
+      name: item.name,
+      sku: '',
+      image: item.image,
+      quantity: item.quantity,
+      unitPrice: item.price,
+      variant: [item.selectedPurity, item.selectedSize].filter(Boolean).join(' • '),
+    })),
+  };
 }
 
 async function readApiResponse<T>(response: Response, fallback: string): Promise<T> {
@@ -287,9 +390,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [categoriesLoading, setCategoriesLoading] = useState(false);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [collections, setCollections] = useState<AdminCollection[]>(INITIAL_ADMIN_COLLECTIONS);
-  const [orders, setOrders] = useState<AdminOrder[]>(INITIAL_ADMIN_ORDERS);
-  const [customers] = useState<AdminCustomer[]>(INITIAL_ADMIN_CUSTOMERS);
-  const [coupons, setCoupons] = useState<AdminCoupon[]>(INITIAL_ADMIN_COUPONS);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [customers, setCustomers] = useState<AdminCustomer[]>([]);
+  const [coupons, setCoupons] = useState<AdminCoupon[]>([]);
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [homepageConfig, setHomepageConfig] =
     useState<AdminHomepageConfig>(INITIAL_HOMEPAGE_CONFIG);
@@ -416,13 +519,66 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setReviews(data.reviews);
   }, []);
 
+  const loadAdminOrders = useCallback(async () => {
+    const response = await fetch('/api/orders', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+    const data = await readApiResponse<{ orders: OrderRecord[] }>(
+      response,
+      'Could not load orders from MongoDB.'
+    );
+    setOrders(data.orders.map(toAdminOrder));
+  }, []);
+
+  const loadAdminCustomers = useCallback(async () => {
+    const response = await fetch('/api/admin/customers', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+    const data = await readApiResponse<AdminCustomerListResponse>(
+      response,
+      'Could not load customers from MongoDB.'
+    );
+    setCustomers(
+      data.customers
+        .filter((customer) => customer.role === 'customer')
+        .map((customer) => ({
+          id: customer.id,
+          name: customer.name,
+          email: customer.email,
+          phone: customer.phone ?? '',
+          city: customer.city ?? '',
+          address: customer.address ?? '',
+          joinedDate: customer.createdAt
+            ? new Date(customer.createdAt).toLocaleDateString('en-PK')
+            : '',
+          totalOrders: customer.orderCount,
+          totalSpending: customer.totalSpentPkr,
+          status: customer.isActive ? 'Active' : 'Inactive',
+          ordersLinkedByEmail: customer.ordersLinkedByEmail,
+        }))
+    );
+  }, []);
+
+  const loadAdminCoupons = useCallback(async () => {
+    const response = await fetch('/api/coupons', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+    const data = await readApiResponse<{ coupons: AdminCouponApiRecord[] }>(
+      response,
+      'Could not load coupons from MongoDB.'
+    );
+    setCoupons(data.coupons.map(toAdminCoupon));
+  }, []);
+
   useEffect(() => {
     try {
       const snap = loadCmsSnapshot();
       setProducts(snap.products);
       setCategories([]);
       setCollections([...snap.collections].sort((a, b) => a.displayOrder - b.displayOrder));
-      setCoupons(snap.coupons);
       setHomepageConfig(snap.homepageConfig);
       setContentPages(snap.contentPages);
       setSettings(snap.settings);
@@ -503,6 +659,33 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
               'warning'
             );
           }
+          try {
+            await loadAdminOrders();
+          } catch (error) {
+            setOrders([]);
+            notify(
+              error instanceof Error ? error.message : 'Could not load MongoDB orders.',
+              'warning'
+            );
+          }
+          try {
+            await loadAdminCustomers();
+          } catch (error) {
+            setCustomers([]);
+            notify(
+              error instanceof Error ? error.message : 'Could not load MongoDB customers.',
+              'warning'
+            );
+          }
+          try {
+            await loadAdminCoupons();
+          } catch (error) {
+            setCoupons([]);
+            notify(
+              error instanceof Error ? error.message : 'Could not load MongoDB coupons.',
+              'warning'
+            );
+          }
         }
       } catch {
         setIsAuthenticated(false);
@@ -510,7 +693,14 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         setAuthReady(true);
       }
     })();
-  }, [loadAdminCatalog, loadAdminReviews, notify]);
+  }, [
+    loadAdminCatalog,
+    loadAdminCoupons,
+    loadAdminCustomers,
+    loadAdminOrders,
+    loadAdminReviews,
+    notify,
+  ]);
 
   // Sync CMS-managed state to shared Storefront snapshot whenever edited
   useEffect(() => {
@@ -574,6 +764,33 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         'warning'
       );
     }
+    try {
+      await loadAdminOrders();
+    } catch (error) {
+      setOrders([]);
+      notify(
+        error instanceof Error ? error.message : 'Could not load MongoDB orders.',
+        'warning'
+      );
+    }
+    try {
+      await loadAdminCustomers();
+    } catch (error) {
+      setCustomers([]);
+      notify(
+        error instanceof Error ? error.message : 'Could not load MongoDB customers.',
+        'warning'
+      );
+    }
+    try {
+      await loadAdminCoupons();
+    } catch (error) {
+      setCoupons([]);
+      notify(
+        error instanceof Error ? error.message : 'Could not load MongoDB coupons.',
+        'warning'
+      );
+    }
     setSettings((prev) => ({
       ...prev,
       security: {
@@ -596,6 +813,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         throw new Error(data.error || 'Could not clear the login session.');
       }
       setIsAuthenticated(false);
+      setOrders([]);
+      setCustomers([]);
+      setCoupons([]);
       notify('Signed out of Admin Portal.');
     } catch (error) {
       notify(
@@ -1083,44 +1303,110 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateOrderStatus = (id: string, status: AdminOrderStatus) => {
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === id
-          ? {
-              ...o,
-              status,
-              paymentStatus:
-                status === 'Delivered'
-                  ? 'Paid'
-                  : status === 'Cancelled' && o.paymentMethod !== 'COD'
-                  ? 'Refunded'
-                  : o.paymentStatus,
-            }
-          : o
-      )
-    );
-    notify(`Order ${id} marked as ${status}.`);
+    void (async () => {
+      const apiStatuses: Record<AdminOrderStatus, OrderRecord['status']> = {
+        Pending: 'pending',
+        Processing: 'processing',
+        Shipped: 'shipped',
+        Delivered: 'delivered',
+        Cancelled: 'cancelled',
+      };
+      const response = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: apiStatuses[status] }),
+      });
+      const data = await readApiResponse<{ order: OrderRecord }>(
+        response,
+        'Could not update order status in MongoDB.'
+      );
+      setOrders((previous) =>
+        previous.map((order) => (order.id === id ? toAdminOrder(data.order) : order))
+      );
+      notify(`Order ${id} marked as ${status}.`);
+    })().catch((error: unknown) => {
+      notify(
+        error instanceof Error ? error.message : 'Could not update order status.',
+        'warning'
+      );
+    });
   };
 
   const addCoupon = (input: Omit<AdminCoupon, 'id' | 'usedCount'>) => {
-    const created: AdminCoupon = {
-      ...input,
-      id: `cpn-${Date.now()}`,
-      usedCount: 0,
-    };
-    setCoupons((prev) => [created, ...prev]);
-    notify(`Coupon ${created.code} created.`);
+    void (async () => {
+      const response = await fetch('/api/coupons', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(toCouponApiInput(input)),
+      });
+      const data = await readApiResponse<{ coupon: AdminCouponApiRecord }>(
+        response,
+        'Could not create coupon in MongoDB.'
+      );
+      const created = toAdminCoupon(data.coupon);
+      setCoupons((previous) => [created, ...previous]);
+      notify(`Coupon ${created.code} created.`);
+    })().catch((error: unknown) => {
+      notify(
+        error instanceof Error ? error.message : 'Could not create coupon.',
+        'warning'
+      );
+    });
   };
 
   const updateCoupon = (id: string, updates: Partial<AdminCoupon>) => {
-    setCoupons((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
-    notify('Coupon updated.');
+    const current = coupons.find((coupon) => coupon.id === id);
+    if (!current) {
+      notify('Coupon not found. Reload coupons and try again.', 'warning');
+      return;
+    }
+    void (async () => {
+      const merged = { ...current, ...updates };
+      const response = await fetch(`/api/coupons/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(toCouponApiInput(merged)),
+      });
+      const data = await readApiResponse<{ coupon: AdminCouponApiRecord }>(
+        response,
+        'Could not update coupon in MongoDB.'
+      );
+      const updated = toAdminCoupon(data.coupon);
+      setCoupons((previous) =>
+        previous.map((coupon) => (coupon.id === id ? updated : coupon))
+      );
+      notify('Coupon updated.');
+    })().catch((error: unknown) => {
+      notify(
+        error instanceof Error ? error.message : 'Could not update coupon.',
+        'warning'
+      );
+    });
   };
 
   const deleteCoupon = (id: string) => {
     const target = coupons.find((c) => c.id === id);
-    setCoupons((prev) => prev.filter((c) => c.id !== id));
-    notify(`Coupon ${target?.code ?? ''} deleted.`, 'warning');
+    if (!target) return;
+    void (async () => {
+      const response = await fetch(`/api/coupons/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      await readApiResponse<{ ok: boolean }>(
+        response,
+        'Could not delete coupon from MongoDB.'
+      );
+      setCoupons((previous) => previous.filter((coupon) => coupon.id !== id));
+      notify(`Coupon ${target.code} deleted.`, 'warning');
+    })().catch((error: unknown) => {
+      notify(
+        error instanceof Error ? error.message : 'Could not delete coupon.',
+        'warning'
+      );
+    });
   };
 
   const updateReviewStatus = async (id: string, status: AdminReviewStatus) => {

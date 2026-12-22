@@ -49,7 +49,7 @@ const OrderItemSchema = new Schema<IOrderItem>(
 
 const OrderSchema = new Schema<IOrder>(
   {
-    orderNumber: { type: String, required: true, unique: true },
+    orderNumber: { type: String, required: true, trim: true },
     user: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     customerName: { type: String, required: true, trim: true },
     email: { type: String, required: true, lowercase: true, trim: true },
@@ -76,6 +76,14 @@ const OrderSchema = new Schema<IOrder>(
     items: { type: [OrderItemSchema], required: true },
   },
   { timestamps: true }
+);
+
+OrderSchema.index(
+  { orderNumber: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { orderNumber: { $type: 'string' } },
+  }
 );
 
 export const OrderModel: Model<IOrder> =

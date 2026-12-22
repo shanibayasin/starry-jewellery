@@ -31,7 +31,8 @@ export default function AdminCustomersPage() {
     return orders.filter(
       (o) =>
         o.customerId === selectedCustomer.id ||
-        o.customerEmail === selectedCustomer.email
+        (selectedCustomer.ordersLinkedByEmail !== false &&
+          o.customerEmail.toLowerCase() === selectedCustomer.email.toLowerCase())
     );
   }, [orders, selectedCustomer]);
 

@@ -115,7 +115,7 @@ export interface AdminOrder {
   total: number;
   subtotal: number;
   shippingFee: number;
-  paymentMethod: 'COD' | 'JazzCash' | 'Easypaisa' | 'Card / Bank';
+  paymentMethod: 'COD' | 'JazzCash' | 'Easypaisa' | 'Card / Bank' | 'Unknown';
   paymentStatus: AdminPaymentStatus;
   status: AdminOrderStatus;
   items: AdminOrderItem[];
@@ -132,12 +132,14 @@ export interface AdminCustomer {
   joinedDate: string;
   totalOrders: number;
   totalSpending: number;
-  status: 'Active' | 'VIP';
+  status: 'Active' | 'Inactive' | 'VIP';
+  ordersLinkedByEmail?: boolean;
 }
 
 export interface AdminCoupon {
   id: string;
   code: string;
+  description?: string;
   discountType: 'Percentage' | 'Fixed';
   discountValue: number;
   minOrderAmount: number;

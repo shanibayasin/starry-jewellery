@@ -26,6 +26,21 @@ export const metadata: Metadata = createPageMetadata({
   path: '/',
 });
 
+async function listHomepageProducts() {
+  const firstPage = await listProducts({ limit: 100, sort: 'featured', scope: 'general' });
+  const remainingPages = await Promise.all(
+    Array.from({ length: firstPage.totalPages - 1 }, (_, index) =>
+      listProducts({
+        limit: 100,
+        page: index + 2,
+        sort: 'featured',
+        scope: 'general',
+      })
+    )
+  );
+  return [firstPage, ...remainingPages].flatMap((page) => page.products);
+}
+
 export default async function HomePage() {
   const homepageSettingsRequest = getHomepageCategorySettings().catch((error: unknown) => {
     console.error('Failed to load the homepage category settings.', error);
@@ -42,14 +57,14 @@ export default async function HomePage() {
     }
   );
   const [
-    { products },
+    products,
     { products: newArrivals },
     { categories, source: categorySource },
     saleCampaign,
     homepageSettings,
     promoBanners,
   ] = await Promise.all([
-    listProducts({ limit: 50, sort: 'featured', scope: 'general' }),
+    listHomepageProducts(),
     listNewArrivals({ limit: 4, scope: 'general' }),
     listCategories({ scope: 'general' }),
     saleCampaignRequest,

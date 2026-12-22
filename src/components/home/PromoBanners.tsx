@@ -44,7 +44,8 @@ export function PromoBanners({
       : bridalPromo.ctaLabel;
   const bridalCtaHref = bridalPromo?.ctaLink || '/collections/bridal-atelier';
 
-  const bridalImage = '/images/hero/occasion-edit-bride.png';
+  const bridalImage =
+    bridalPromo?.image || '/images/hero/occasion-edit-bride.png';
 
   return (
     <section

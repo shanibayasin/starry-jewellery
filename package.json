@@ -17,6 +17,7 @@
     "categories:seed-gender": "tsx scripts/seed-gender-categories.ts",
     "categories:seed": "tsx scripts/seed-categories.ts",
     "categories:cleanup": "tsx scripts/cleanup-unused-categories.ts",
+    "starry:data:migrate": "tsx scripts/migrate-starry-data.ts",
     "new-arrivals:migrate": "tsx scripts/migrate-new-arrival-expiry.ts",
     "audit:images": "tsx scripts/audit-images.ts",
     "products:images:migrate-clouds": "tsx scripts/migrate-product-image-clouds.ts",

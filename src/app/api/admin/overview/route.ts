@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       throw new DatabaseNotConfiguredError();
     }
 
-    await connectDB();
+    const connection = await connectDB();
 
     const [
       totalProducts,
@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
       lowStockProducts,
       totalCategories,
       totalCustomers,
+      legacyCustomers,
       totalOrders,
       pendingOrders,
       totalReviews,
@@ -39,15 +40,46 @@ export async function GET(request: NextRequest) {
       ProductModel.countDocuments({ stock: { $lte: 2 } }),
       CategoryModel.countDocuments(),
       UserModel.countDocuments({ role: 'customer' }),
+      connection.connection.collection('customers').countDocuments({}),
       OrderModel.countDocuments(),
-      OrderModel.countDocuments({ status: 'pending' }),
+      OrderModel.collection.countDocuments({
+        $expr: {
+          $eq: [
+            {
+              $toLower: {
+                $convert: { input: '$status', to: 'string', onError: '', onNull: '' },
+              },
+            },
+            'pending',
+          ],
+        },
+      }),
       ReviewModel.countDocuments(),
       CouponModel.countDocuments({ isActive: true }),
-      OrderModel.aggregate<{ totalRevenue: number }>([
-        { $match: { status: { $ne: 'cancelled' } } },
-        { $group: { _id: null, totalRevenue: { $sum: '$total' } } },
-      ]),
-      OrderModel.find().sort({ createdAt: -1 }).limit(6).lean(),
+      OrderModel.collection
+        .aggregate<{ totalRevenue: number }>([
+          {
+            $project: {
+              statusLower: {
+                $toLower: {
+                  $convert: { input: '$status', to: 'string', onError: '', onNull: '' },
+                },
+              },
+              amount: {
+                $convert: {
+                  input: { $ifNull: ['$total', '$totalAmount'] },
+                  to: 'double',
+                  onError: 0,
+                  onNull: 0,
+                },
+              },
+            },
+          },
+          { $match: { statusLower: { $ne: 'cancelled' } } },
+          { $group: { _id: null, totalRevenue: { $sum: '$amount' } } },
+        ])
+        .toArray(),
+      OrderModel.collection.find({}).sort({ createdAt: -1 }).limit(6).toArray(),
     ]);
 
     return NextResponse.json({
@@ -56,7 +88,7 @@ export async function GET(request: NextRequest) {
         activeProducts,
         lowStockProducts,
         totalCategories,
-        totalCustomers,
+        totalCustomers: totalCustomers + legacyCustomers,
         totalOrders,
         pendingOrders,
         totalReviews,

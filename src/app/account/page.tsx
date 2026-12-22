@@ -19,7 +19,7 @@ import { IMAGES, PAKISTAN_CITIES, formatPkr } from '@/data/catalog';
 import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
-import type { Product } from '@/types/store';
+import type { OrderRecord, Product } from '@/types/store';
 
 type AccountTab = 'profile' | 'orders' | 'wishlist' | 'addresses';
 
@@ -27,7 +27,7 @@ interface CustomerOrderRecord {
   id: string;
   date: string;
   totalPkr: number;
-  status: 'Delivered' | 'Processing' | 'Shipped';
+  status: 'Pending' | 'Confirmed' | 'Processing' | 'Shipped' | 'Delivered' | 'Cancelled';
   paymentMethod: string;
   address: string;
   items: { name: string; image: string; qty: number; pricePkr: number; variant: string }[];
@@ -75,71 +75,6 @@ async function loadBridalProducts(signal: AbortSignal): Promise<Product[]> {
   return [firstPage, ...remainingPages].flatMap((page) => page.products);
 }
 
-const INITIAL_ORDERS: CustomerOrderRecord[] = [
-  {
-    id: '#ZAR1234',
-    date: 'Dec 7, 2025',
-    totalPkr: 3698,
-    status: 'Delivered',
-    paymentMethod: 'Cash on Delivery',
-    address: 'House 14-B, Street 7, DHA Phase 5, Lahore',
-    items: [
-      {
-        name: 'Bow Pearl Earrings',
-        image: IMAGES.jhumkaEarrings,
-        qty: 1,
-        pricePkr: 1499,
-        variant: '18K Gold Plated • Standard',
-      },
-      {
-        name: 'Golden Bracelet',
-        image: IMAGES.banglesStack,
-        qty: 1,
-        pricePkr: 1999,
-        variant: 'Champagne Gold • Free Size',
-      },
-    ],
-  },
-  {
-    id: '#ZAR1233',
-    date: 'Dec 5, 2025',
-    totalPkr: 2499,
-    status: 'Processing',
-    paymentMethod: 'JazzCash',
-    address: 'House 14-B, Street 7, DHA Phase 5, Lahore',
-    items: [
-      {
-        name: 'Elegant Pearl Jhumka',
-        image: IMAGES.jhumkaEarrings,
-        qty: 1,
-        pricePkr: 2499,
-        variant: 'Champagne Gold Plated • 5.5 cm',
-      },
-    ],
-  },
-];
-
-const INITIAL_ADDRESSES: CustomerAddress[] = [
-  {
-    id: 'addr-1',
-    label: 'Home (Lahore)',
-    recipient: 'Shaniba Yasin',
-    phone: '+92 300 4128891',
-    street: 'House 14-B, Street 7, DHA Phase 5',
-    city: 'Lahore',
-    isDefault: true,
-  },
-  {
-    id: 'addr-2',
-    label: 'Studio / Office',
-    recipient: 'Shaniba Yasin',
-    phone: '+92 300 4128891',
-    street: 'Suite 12, Gulberg Galleria, Main Boulevard',
-    city: 'Lahore',
-    isDefault: false,
-  },
-];
-
 export default function AccountPage() {
   const { user, logout, wishlist, toggleWishlist, addToCart, lastOrder, notify } = useStore();
   const { publishedProducts, catalogLoading, catalogError } = useStorefrontCms();
@@ -149,12 +84,12 @@ export default function AccountPage() {
   const [activeTab, setActiveTab] = useState<AccountTab>('orders');
   const [loggedOutLocal, setLoggedOutLocal] = useState(false);
 
-  const [profileName, setProfileName] = useState(user?.name || 'Shaniba Yasin');
-  const [profileEmail, setProfileEmail] = useState(user?.email || 'shani@gmail.com');
-  const [profilePhone, setProfilePhone] = useState(user?.phone || '+92 300 4128891');
-  const [profileCity, setProfileCity] = useState(user?.city || 'Lahore');
+  const [profileName, setProfileName] = useState(user?.name || '');
+  const [profileEmail, setProfileEmail] = useState(user?.email || '');
+  const [profilePhone, setProfilePhone] = useState(user?.phone || '');
+  const [profileCity, setProfileCity] = useState(user?.city || '');
 
-  const [addresses, setAddresses] = useState<CustomerAddress[]>(INITIAL_ADDRESSES);
+  const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [showAddAddress, setShowAddAddress] = useState(false);
   const [newAddrLabel, setNewAddrLabel] = useState('');
   const [newAddrStreet, setNewAddrStreet] = useState('');
@@ -162,6 +97,55 @@ export default function AccountPage() {
   const [newAddrPhone, setNewAddrPhone] = useState('');
 
   const [selectedOrder, setSelectedOrder] = useState<CustomerOrderRecord | null>(null);
+  const [accountOrders, setAccountOrders] = useState<OrderRecord[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setProfileName(user?.name || '');
+    setProfileEmail(user?.email || '');
+    setProfilePhone(user?.phone || '');
+    setProfileCity(user?.city || '');
+  }, [user]);
+
+  useEffect(() => {
+    if (!user?.email) {
+      setAccountOrders([]);
+      setOrdersLoading(false);
+      setOrdersError(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    setOrdersLoading(true);
+    setOrdersError(null);
+    void fetch('/api/orders', {
+      cache: 'no-store',
+      credentials: 'same-origin',
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const data = (await response.json()) as {
+          orders?: OrderRecord[];
+          error?: string;
+        };
+        if (!response.ok) {
+          throw new Error(data.error || 'Could not load your order history.');
+        }
+        setAccountOrders(data.orders ?? []);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setOrdersError(
+          error instanceof Error ? error.message : 'Could not load your order history.'
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setOrdersLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [user?.email]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -182,24 +166,49 @@ export default function AccountPage() {
   }, []);
 
   const combinedOrders = useMemo(() => {
-    if (!lastOrder) return INITIAL_ORDERS;
+    const statusLabels: Record<OrderRecord['status'], CustomerOrderRecord['status']> = {
+      pending: 'Pending',
+      confirmed: 'Confirmed',
+      processing: 'Processing',
+      shipped: 'Shipped',
+      delivered: 'Delivered',
+      cancelled: 'Cancelled',
+    };
+    const actualOrders: CustomerOrderRecord[] = accountOrders.map((order) => ({
+      id: order.orderNumber,
+      date: order.createdAt ? new Date(order.createdAt).toLocaleDateString('en-PK') : '',
+      totalPkr: order.total,
+      status: statusLabels[order.status],
+      paymentMethod: order.paymentMethod,
+      address: [order.address, order.city].filter(Boolean).join(', '),
+      items: order.items.map((item) => ({
+        name: item.name,
+        image: item.image,
+        qty: item.quantity,
+        pricePkr: item.price,
+        variant: [item.selectedPurity, item.selectedSize].filter(Boolean).join(' • '),
+      })),
+    }));
+    if (!lastOrder || actualOrders.some((order) => order.id === lastOrder.orderNumber)) {
+      return actualOrders;
+    }
     const recent: CustomerOrderRecord = {
       id: lastOrder.orderNumber,
       date: lastOrder.createdAt,
       totalPkr: lastOrder.totalPkr,
       status: 'Processing',
       paymentMethod: lastOrder.paymentMethod,
-      address: `${lastOrder.address}, ${lastOrder.city}`,
-      items: lastOrder.items.map((i) => ({
-        name: i.product.name,
-        image: i.product.image,
-        qty: i.quantity,
-        pricePkr: i.product.pricePkr,
-        variant: `${i.selectedPurity} • ${i.selectedSize}`,
+      address: [lastOrder.address, lastOrder.city].filter(Boolean).join(', '),
+      items: lastOrder.items.map((item) => ({
+        name: item.product.name,
+        image: item.product.image,
+        qty: item.quantity,
+        pricePkr: item.product.pricePkr,
+        variant: [item.selectedPurity, item.selectedSize].filter(Boolean).join(' • '),
       })),
     };
-    return [recent, ...INITIAL_ORDERS];
-  }, [lastOrder]);
+    return [recent, ...actualOrders];
+  }, [accountOrders, lastOrder]);
 
   const savedWishlistProducts = useMemo(
     () => {
@@ -368,6 +377,23 @@ export default function AccountPage() {
                 <h2 className="font-serif text-2xl font-semibold text-[#3B2117]">
                   Order History
                 </h2>
+                {ordersLoading && (
+                  <p className="text-sm text-[#7A5B4C]" role="status">
+                    Loading your orders…
+                  </p>
+                )}
+                {ordersError && (
+                  <p className="text-sm text-[#A83227]" role="alert">
+                    {ordersError}
+                  </p>
+                )}
+                {!ordersLoading && !ordersError && combinedOrders.length === 0 && (
+                  <p className="text-sm text-[#7A5B4C]">
+                    {user
+                      ? 'No orders are associated with your account yet.'
+                      : 'Sign in to view your order history.'}
+                  </p>
+                )}
 
                 <div className="space-y-3.5">
                   {combinedOrders.map((order) => (

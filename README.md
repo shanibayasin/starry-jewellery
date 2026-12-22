@@ -51,6 +51,25 @@ Confirm the project link before running either command. Provisioning needs `ADMI
 commands need `MONGODB_URI` configured in Vercel Production.
 Updating or resetting an administrator increments `authVersion`, invalidating their existing sessions.
 
+## Starry Jewellery data migration
+
+The approved migration from MongoDB `test` to `starry_jewellery` is available as
+`npm run starry:data:migrate`. It reads `MONGODB_URI` from `.env.local` or the environment. The
+default invocation is a read-only dry run; review its collection counts and image-reference totals
+before applying:
+
+```bash
+npm run starry:data:migrate
+npm run starry:data:migrate -- --apply
+```
+
+The migration preserves raw documents and `_id` values, skips identical existing documents, and
+aborts on source-count changes, target conflicts, or unique-index conflicts. The source database is
+read only, and document writes to the target occur in a transaction. Legacy orders omit
+`orderNumber`, so the migration replaces the target order-number index with a partial unique index
+that still enforces uniqueness for string order numbers; new orders continue to require that field.
+The approved scope excludes unrelated project records and the identified performance-test product.
+
 ## FAQ and Help Center
 
 The public Help Center is available at `/help`; the searchable FAQs are at `/faq`. Authorized

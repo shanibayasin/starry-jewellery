@@ -12,36 +12,94 @@ import type { OrderRecord, OrderStatus } from '@/types/store';
 export function mapOrderDoc(
   doc: IOrder | (Record<string, unknown> & { _id: unknown })
 ): OrderRecord {
-  const items = Array.isArray(doc.items) ? doc.items : [];
+  const raw = doc as Record<string, unknown> & { _id: unknown };
+  const items = Array.isArray(raw.items)
+    ? raw.items
+    : Array.isArray(raw.products)
+      ? raw.products
+      : Array.isArray(raw.cartItems)
+        ? raw.cartItems
+        : [];
+  const total = readNumber(raw.total ?? raw.totalAmount) ?? 0;
+  const status = normalizeOrderStatus(raw.status);
+  const userReference = raw.user ?? raw.customer;
+  const userId =
+    userReference && typeof userReference === 'object' && '_id' in userReference
+      ? String((userReference as Record<string, unknown>)._id)
+      : String(userReference ?? '');
+  const createdAtValue = raw.createdAt ? new Date(String(raw.createdAt)) : null;
   return {
-    id: String(doc._id),
-    orderNumber: String(doc.orderNumber),
-    customerName: String(doc.customerName),
-    email: String(doc.email),
-    phone: String(doc.phone),
-    country: String(doc.country || 'Pakistan'),
-    city: String(doc.city),
-    address: String(doc.address),
-    postalCode: String(doc.postalCode),
-    paymentMethod: doc.paymentMethod as OrderRecord['paymentMethod'],
-    couponCode: (doc.couponCode as string | undefined) || '',
-    discountAmount: Number(doc.discountAmount ?? 0),
-    subtotal: Number(doc.subtotal ?? 0),
-    shippingCost: Number(doc.shippingCost ?? 0),
-    total: Number(doc.total ?? 0),
-    status: (doc.status as OrderStatus) || 'pending',
-    items: items.map((item) => ({
-      productId: String(item.product),
-      name: String(item.name),
-      slug: String(item.slug),
-      image: String(item.image),
-      price: Number(item.price),
-      quantity: Number(item.quantity),
-      selectedPurity: String(item.selectedPurity),
-      selectedSize: String(item.selectedSize),
-    })),
-    createdAt: doc.createdAt ? new Date(String(doc.createdAt)).toISOString() : new Date().toISOString(),
+    id: String(raw._id),
+    userId,
+    orderNumber: String(raw.orderNumber ?? raw._id),
+    customerName: String(raw.customerName ?? raw.name ?? ''),
+    email: String(raw.email ?? ''),
+    phone: String(raw.phone ?? ''),
+    country: String(raw.country || 'Pakistan'),
+    city: String(raw.city ?? ''),
+    address: String(raw.address ?? ''),
+    postalCode: String(raw.postalCode ?? ''),
+    paymentMethod: normalizePaymentMethod(raw.paymentMethod),
+    couponCode: String(raw.couponCode ?? ''),
+    discountAmount: readNumber(raw.discountAmount) ?? 0,
+    subtotal: readNumber(raw.subtotal) ?? total,
+    shippingCost: readNumber(raw.shippingCost) ?? 0,
+    total,
+    status,
+    items: items.map((value) => {
+      const item =
+        value && typeof value === 'object'
+          ? (value as Record<string, unknown>)
+          : {};
+      return {
+        productId: String(item.product ?? item.productId ?? ''),
+        name: String(item.name ?? ''),
+        slug: String(item.slug ?? ''),
+        image: String(item.image ?? ''),
+        price: readNumber(item.price) ?? 0,
+        quantity: readNumber(item.quantity) ?? 0,
+        selectedPurity: String(item.selectedPurity ?? item.color ?? ''),
+        selectedSize: String(item.selectedSize ?? item.size ?? ''),
+      };
+    }),
+    createdAt:
+      createdAtValue && Number.isFinite(createdAtValue.getTime())
+        ? createdAtValue.toISOString()
+        : '',
   };
+}
+
+function readNumber(value: unknown): number | undefined {
+  const number = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(number) ? number : undefined;
+}
+
+function normalizePaymentMethod(value: unknown): OrderRecord['paymentMethod'] {
+  if (
+    value === 'Cash on Delivery' ||
+    value === 'Card Payment' ||
+    value === 'Bank Transfer'
+  ) {
+    return value;
+  }
+  if (value === 'COD') return 'Cash on Delivery';
+  return 'Unknown';
+}
+
+function normalizeOrderStatus(value: unknown): OrderStatus {
+  if (typeof value !== 'string') return 'pending';
+  const normalized = value.trim().toLowerCase();
+  if (
+    normalized === 'pending' ||
+    normalized === 'confirmed' ||
+    normalized === 'processing' ||
+    normalized === 'shipped' ||
+    normalized === 'delivered' ||
+    normalized === 'cancelled'
+  ) {
+    return normalized;
+  }
+  return 'pending';
 }
 
 export async function validateCouponForSubtotal(
@@ -263,17 +321,37 @@ export async function listOrders(filter?: {
 }): Promise<OrderRecord[]> {
   await connectDB();
   const query: Record<string, unknown> = {};
+  const ownershipFilters: Record<string, unknown>[] = [];
   if (filter?.userId && mongoose.Types.ObjectId.isValid(filter.userId)) {
-    query.user = filter.userId;
+    const userId = new mongoose.Types.ObjectId(filter.userId);
+    ownershipFilters.push(
+      { user: userId },
+      { customer: userId },
+      { userId },
+      { customerId: userId }
+    );
   }
   if (filter?.email) {
-    query.email = filter.email.toLowerCase().trim();
+    const email = filter.email.toLowerCase().trim();
+    ownershipFilters.push(
+      { email },
+      { customerEmail: email },
+      { 'customer.email': email }
+    );
   }
+  if (ownershipFilters.length === 1) Object.assign(query, ownershipFilters[0]);
+  if (ownershipFilters.length > 1) query.$or = ownershipFilters;
   if (filter?.status && filter.status !== 'all') {
-    query.status = filter.status;
+    const normalized = filter.status.trim().toLowerCase();
+    query.status = {
+      $in: [normalized, `${normalized[0]?.toUpperCase() ?? ''}${normalized.slice(1)}`],
+    };
   }
 
-  const docs = await OrderModel.find(query).sort({ createdAt: -1 }).lean();
+  const docs = await OrderModel.collection
+    .find(query as never)
+    .sort({ createdAt: -1 })
+    .toArray();
   return docs.map((d) => mapOrderDoc(d));
 }
 
