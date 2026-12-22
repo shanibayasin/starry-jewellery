@@ -47,6 +47,7 @@ export async function connectDB(): Promise<typeof mongoose> {
       .connect(uri, {
         bufferCommands: false,
         maxPoolSize: 10,
+        dbName: 'starry_jewellery',
       })
       .then((m) => m);
   }
