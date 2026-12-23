@@ -2,12 +2,15 @@
 
 import { Fragment, useMemo } from 'react';
 import dynamic from 'next/dynamic';
+import { JewelleryShowcaseBanner } from '@/components/blog/JewelleryShowcaseBanner';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { ProductGridSection } from '@/components/home/ProductGridSection';
 import { LazyHomeSection } from '@/components/home/LazyHomeSection';
 import { ZarzaHero } from '@/components/home/StarryHero';
 import { CategoryShowcase } from '@/components/home/CategoryShowcase';
 import { PromoBanners } from '@/components/home/PromoBanners';
+import { JewelryBlogSection } from '@/components/home/JewelryBlogSection';
+import { HomeFaqSection } from '@/components/home/HomeFaqSection';
 import type { AdminHomepageConfig, HomepageSectionKey } from '@/types/admin';
 import type { CategoryInfo, Product, ReviewItem } from '@/types/store';
 import type { SaleCampaign } from '@/types/saleCampaign';
@@ -28,28 +31,6 @@ const TestimonialsAndNewsletter = dynamic(
     ),
   { ssr: false, loading: LoadingSection }
 );
-const JewelleryShowcaseBanner = dynamic(
-  () =>
-    import('@/components/blog/JewelleryShowcaseBanner').then(
-      (module) => module.JewelleryShowcaseBanner
-    ),
-  { ssr: false, loading: LoadingSection }
-);
-const JewelryBlogSection = dynamic(
-  () =>
-    import('@/components/home/JewelryBlogSection').then(
-      (module) => module.JewelryBlogSection
-    ),
-  { ssr: false, loading: LoadingSection }
-);
-const HomeFaqSection = dynamic(
-  () =>
-    import('@/components/home/HomeFaqSection').then(
-      (module) => module.HomeFaqSection
-    ),
-  { ssr: false, loading: LoadingSection }
-);
-
 interface HomeClientProps {
   products: Product[];
   initialNewArrivals: Product[];
@@ -245,15 +226,9 @@ export function HomeClient({
         ))}
       {!sectionOrder.includes('newArrivals') &&
         renderFeaturedProducts()}
-      <LazyHomeSection fallback={<LoadingSection />}>
-        <JewelleryShowcaseBanner />
-      </LazyHomeSection>
-      <LazyHomeSection fallback={<LoadingSection />}>
-        <JewelryBlogSection />
-      </LazyHomeSection>
-      <LazyHomeSection fallback={<LoadingSection />}>
-        <HomeFaqSection />
-      </LazyHomeSection>
+      <JewelleryShowcaseBanner />
+      <JewelryBlogSection />
+      <HomeFaqSection />
     </div>
   );
 }

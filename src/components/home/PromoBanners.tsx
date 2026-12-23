@@ -29,23 +29,37 @@ export function PromoBanners({
 
   if (!showFirst && !showSecond) return null;
 
+  const normalizedTitle = bridalPromo?.title?.trim().toLocaleLowerCase() ?? '';
   const isLegacyBridalCopy =
-    !bridalPromo?.title || bridalPromo.title.trim() === 'Bridal Collection';
+    !normalizedTitle ||
+    normalizedTitle === 'bridal collection' ||
+    normalizedTitle === 'style that speaks';
   const bridalTitle = isLegacyBridalCopy
     ? DEFAULT_BRIDAL_TITLE
     : bridalPromo.title;
+  const normalizedSubtitle = bridalPromo?.subtitle?.trim().toLocaleLowerCase() ?? '';
   const bridalSubtitle =
-    !bridalPromo?.subtitle || bridalPromo.subtitle.trim() === 'For Your Special Day'
+    !normalizedSubtitle ||
+    normalizedSubtitle === 'for your special day' ||
+    normalizedSubtitle === 'your style, your story'
       ? DEFAULT_BRIDAL_SUBTITLE
       : bridalPromo.subtitle;
+  const normalizedCtaLabel = bridalPromo?.ctaLabel?.trim().toLocaleLowerCase() ?? '';
   const bridalCtaLabel =
-    !bridalPromo?.ctaLabel || bridalPromo.ctaLabel.trim() === 'Explore Now'
+    !normalizedCtaLabel ||
+    normalizedCtaLabel === 'explore now' ||
+    normalizedCtaLabel === 'shop now'
       ? DEFAULT_BRIDAL_CTA
       : bridalPromo.ctaLabel;
-  const bridalCtaHref = bridalPromo?.ctaLink || '/collections/bridal-atelier';
+  const normalizedCtaLink = bridalPromo?.ctaLink?.trim() ?? '';
+  const bridalCtaHref =
+    !normalizedCtaLink || normalizedCtaLink === '/shop'
+      ? '/collections/bridal-atelier'
+      : normalizedCtaLink;
 
   const bridalImage =
-    bridalPromo?.image || '/images/hero/occasion-edit-bride.png';
+    (isLegacyBridalCopy ? '' : bridalPromo?.image) ||
+    '/images/hero/occasion-edit-bride.png';
 
   return (
     <section
