@@ -1,6 +1,0 @@
-{
-  "name": "Luxeora Jewellery",
-  "description": "Contemporary Pakistani fine jewellery house crafting 22k heritage gold, polki sets, and everyday heirlooms.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

@@ -1,114 +1,196 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# starry Jewellery
 
-# Run and deploy your AI Studio app
+## Overview
 
-This contains everything you need to run your app locally.
+starry Jewellery is a jewellery e-commerce storefront and administration application built with Next.js. It provides product and collection browsing, customer accounts, cart and wishlist state, checkout and order tracking, customer reviews, promotional campaigns, and protected content-management tools.
 
-View your app in AI Studio: https://ai.studio/apps/c5951790-81b3-49ad-867d-9422ae6e8680
+**Live demo:** [https://starry-jewellery.vercel.app](https://starry-jewellery.vercel.app)
 
-## Run Locally
+## Key Features
 
-**Prerequisites:**  Node.js
+- Product, category, collection, shop, featured-product, sale, and bridal browsing
+- Product details with purity and size options
+- Persistent shopping cart and authenticated wishlist
+- Customer registration, sign-in, profile, order history, and order tracking
+- Checkout with coupon validation and Cash on Delivery, Card Payment, or Bank Transfer records
+- Approved customer reviews and review submission
+- Search-engine metadata, canonical URLs, `robots.txt`, and dynamic sitemap generation
+- Protected administrator area for products, inventory, categories, collections, customers, orders, reviews, FAQs, media, banners, campaigns, menu settings, and homepage content
+- MongoDB persistence and Cloudinary image uploads
+- Seed and migration scripts for catalog, menu, bridal content, Shaadi Season content, and image data
 
+## Tech Stack
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+| Technology | Version in `package.json` | Purpose |
+|---|---|---|
+| Next.js | `^16.5.0` | Application framework, App Router, APIs, and rendering |
+| React | `^19.0.1` | UI components |
+| React DOM | `^19.0.1` | React rendering |
+| TypeScript | `^7.0.2` | Static typing |
+| Tailwind CSS | `^4.3.3` | Utility-first styling |
+| `@tailwindcss/postcss` | `^4.3.5` | Tailwind PostCSS integration |
+| PostCSS | `^8.5.34` | CSS processing |
+| Mongoose | `^9.13.1` | MongoDB models and connection |
+| Cloudinary | `^2.11.0` | Media library and image uploads |
+| `jose` | `^6.2.19` | JWT session tokens |
+| `bcryptjs` | `^3.0.3` | Password hashing |
+| React Hook Form | `^7.92.0` | Form state |
+| Zod | `^4.6.7` | Schema validation |
+| `@hookform/resolvers` | `^7.0.10` | React Hook Form and Zod integration |
+| Lucide React | `^0.546.0` | Icons |
+| `dotenv` | `^17.2.3` | Script environment loading |
+| `tsx` | `^4.21.0` | TypeScript script execution |
 
-## Admin setup
+## Prerequisites
 
-Both commands connect to the database selected by `MONGODB_URI`. Provisioning also requires
-`ADMIN_EMAIL`; password reset asks for the existing admin email in the terminal. Password entry is
-hidden, confirmed twice, strength-checked, and never passed as a command-line argument.
+- Node.js 20.9 or later with npm
+- A MongoDB database
+- Cloudinary credentials if image upload and media-library features are required
 
-Create or provision the store administrator:
+## Installation
+
+1. Clone the repository and enter the project directory:
+
+   ```bash
+   git clone https://github.com/shanibayasin/starry-jewellery.git
+   cd starry-jewellery
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+3. Create a local environment file:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+   Configure the required variables as described below. Do not commit `.env.local` or any secret values.
+
+4. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+5. Open [http://localhost:3000](http://localhost:3000).
+
+## Environment Variables
+
+Configure these variables through `.env.local` for local development or through the hosting provider for deployment.
+
+| Variable | Purpose |
+|---|---|
+| `MONGODB_URI` | MongoDB connection string. The application connects to the `starry_jewellery` database. |
+| `NEXTAUTH_SECRET` | Secret used to sign and verify application session JWTs. The code requires at least 32 characters. |
+| `CLOUDINARY_CLOUD_NAME` | Primary Cloudinary cloud name used for uploads and image validation. |
+| `CLOUDINARY_ALLOWED_CLOUD_NAMES` | Optional comma-separated additional Cloudinary cloud names accepted by image validation. |
+| `CLOUDINARY_API_KEY` | Cloudinary API key used for authenticated media operations. |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret used for authenticated media operations. |
+| `NEXT_PUBLIC_SITE_URL` | Public canonical site origin used for metadata, canonical URLs, and sitemap entries. |
+| `VERCEL_PROJECT_PRODUCTION_URL` | Vercel-provided production origin fallback used by SEO configuration. |
+| `ADMIN_EMAIL` | Administrator email used by `npm run admin:provision`. |
+| `NODE_ENV` | Environment mode used to set secure cookie behavior; normally managed automatically by Next.js or the host. |
+
+Never copy secret values into source files or documentation.
+
+### Administrator Setup
+
+Provision or update the oldest existing administrator account:
 
 ```bash
 npm run admin:provision
 ```
 
-If an administrator already exists, this updates the oldest admin account. Reset an existing
-administrator’s password instead with:
+The command requires `ADMIN_EMAIL` and `MONGODB_URI`. It prompts for the password interactively and never passes the password as a command-line argument.
+
+Reset an existing administrator password:
 
 ```bash
 npm run admin:reset-password
 ```
 
-For the live Vercel database, first link this working directory to the correct store project:
+Both administrator scripts use `MONGODB_URI` and increment `authVersion` after a password or account update, invalidating existing sessions.
 
-```bash
-vercel link
-vercel env run -e production -- npm run admin:provision
-vercel env run -e production -- npm run admin:reset-password
+## Available Scripts
+
+| Script | Command | Purpose |
+|---|---|---|
+| Development | `npm run dev` | Start Next.js on `0.0.0.0:3000` |
+| Build | `npm run build` | Create a production build |
+| Start | `npm run start` | Start the production server |
+| Type check | `npm run lint` | Run `tsc --noEmit` |
+| Clean | `npm run clean` | Remove `.next` and `dist` directories |
+| Provision admin | `npm run admin:provision` | Create or update the administrator account |
+| Reset admin password | `npm run admin:reset-password` | Interactively reset an administrator password |
+| Seed menu | `npm run menu:seed` | Seed default menu/footer content |
+| Seed Shaadi Season | `npm run shaadi-season:seed` | Seed Shaadi Season homepage content |
+| Seed bridal collections | `npm run bridal:seed` | Seed bridal collection content |
+| Seed bridal styles | `npm run bridal:styles:seed` | Seed bridal styles |
+| Seed gender categories | `npm run categories:seed-gender` | Seed gender-based categories |
+| Seed categories | `npm run categories:seed` | Seed catalog categories |
+| Clean categories | `npm run categories:cleanup` | Remove or clean unused category data |
+| Migrate Starry data | `npm run starry:data:migrate` | Run the approved MongoDB migration; add `-- --apply` to write changes |
+| Migrate new-arrival expiry | `npm run new-arrivals:migrate` | Migrate new-arrival expiry data |
+| Audit images | `npm run audit:images` | Audit image references and Cloudinary configuration |
+| Migrate product image clouds | `npm run products:images:migrate-clouds` | Migrate product image Cloudinary references |
+| Upload photos | `npm run photos:upload` | Run the photo upload utility |
+
+## Project Structure
+
+```text
+src/
+  app/
+    api/                 Route handlers for authentication, catalog, orders, reviews, uploads, and admin APIs
+    admin/               Protected administrator pages
+    account/             Customer account and order views
+    cart/                Shopping cart page
+    checkout/            Checkout flow
+    collections/         Collection and bridal collection pages
+    product/             Product detail pages
+    category/            Category listing pages
+    shop/                Main shop page
+    track-order/         Authenticated order tracking
+    ...                  Supporting storefront, policy, FAQ, help, and blog routes
+  components/            Shared layout, storefront, product, cart, FAQ, help, and admin UI
+  context/               Store, administrator, and storefront CMS providers
+  data/                  Catalog fallbacks and static configuration
+  lib/                   Database, authentication, validation, Cloudinary, SEO, and catalog helpers
+  models/                Mongoose schemas
+  services/              Database-backed catalog and CMS services
+  types/                 Shared TypeScript types
+scripts/                 Seeding, migration, provisioning, auditing, and upload utilities
+public/                  Static images, logos, and assets
+photos/                  Source photo research and update utilities
 ```
 
-`vercel env run` supplies Production environment variables without writing them to `.env.local`.
-Confirm the project link before running either command. Provisioning needs `ADMIN_EMAIL` and both
-commands need `MONGODB_URI` configured in Vercel Production.
-Updating or resetting an administrator increments `authVersion`, invalidating their existing sessions.
+The main Mongoose models are `AdminUploadRateLimit`, `Category`, `Collection`, `Coupon`, `FaqContent`, `HeroSlide`, `HomepageCategorySettings`, `HomepagePromoBanners`, `MenuLink`, `MenuSettings`, `Order`, `Product`, `Review`, `SaleCampaign`, `ShaadiSeasonCard`, `ShaadiSeasonSettings`, `User`, and `Wishlist`.
 
-## Starry Jewellery data migration
+## Deployment on Vercel
 
-The approved migration from MongoDB `test` to `starry_jewellery` is available as
-`npm run starry:data:migrate`. It reads `MONGODB_URI` from `.env.local` or the environment. The
-default invocation is a read-only dry run; review its collection counts and image-reference totals
-before applying:
+1. Push the repository to GitHub or import the repository directly in Vercel.
+2. Set the Framework Preset to Next.js.
+3. Add the required environment variables in **Project Settings → Environment Variables**.
+4. Configure `MONGODB_URI`, `NEXTAUTH_SECRET`, and the Cloudinary variables if image upload is enabled.
+5. Set `NEXT_PUBLIC_SITE_URL` to the canonical production origin.
+6. Deploy from the Vercel dashboard or with the Vercel CLI:
 
-```bash
-npm run starry:data:migrate
-npm run starry:data:migrate -- --apply
-```
+   ```bash
+   vercel
+   vercel --prod
+   ```
 
-The migration preserves raw documents and `_id` values, skips identical existing documents, and
-aborts on source-count changes, target conflicts, or unique-index conflicts. The source database is
-read only, and document writes to the target occur in a transaction. Legacy orders omit
-`orderNumber`, so the migration replaces the target order-number index with a partial unique index
-that still enforces uniqueness for string order numbers; new orders continue to require that field.
-The approved scope excludes unrelated project records and the identified performance-test product.
+Vercel may provide `VERCEL_PROJECT_PRODUCTION_URL` automatically. The application falls back to the live demo origin if neither canonical URL variable is configured.
 
-## FAQ and Help Center
+## Credits
 
-The public Help Center is available at `/help`; the searchable FAQs are at `/faq`. Authorized
-administrators can manage FAQ categories, questions, answers, links, visibility, and ordering at
-`/admin/faqs`. Changes are saved to the MongoDB `FaqContent` document through the protected admin
-API. When no FAQ document exists, the public pages use the built-in starter content. If MongoDB is
-temporarily unreachable, public FAQs show starter content with a warning; the admin API continues
-to report the database error and does not claim that changes were saved.
+- Project repository: [shanibayasin/starry-jewellery](https://github.com/shanibayasin/starry-jewellery)
+- Designed and developed by WordbitX (https://wordbitx.com/)
+- UI and application assets include the package dependencies and local/public assets stored in this repository.
 
-FAQ answers flag unverified business policies for configuration. Before publishing, an administrator
-should replace those notes only with confirmed store details. The Contact page reads the contact
-email, phone, and address from **Admin → Settings → General**; replace the demo defaults with
-verified contact information. Shipping windows, delivery zones/rates, return windows, and
-custom-item terms are explicitly marked as awaiting confirmation on `/shipping-returns` and should
-be updated in that page when the store has approved its policies.
+## License
 
-## Footer menu defaults
-
-The storefront uses saved footer links when any exist in `MenuLink`. If none exist, it displays
-the built-in footer links. To save those links to MongoDB, run `npm run menu:seed`; the script
-skips seeding when any footer links already exist. Existing saved links can be changed in
-**Admin → Menu Management**.
-
-## Featured products
-
-Administrators can feature active women’s jewelry from **Admin → Products**. The featured flag is
-stored independently from the legacy product-ranking flag. Public featured listings use
-`GET /api/products?isFeatured=true`; results are restricted to active products in active women’s
-jewelry categories. The homepage shows up to eight products, and the complete collection is
-available at `/featured-products`.
-
-## Shaadi Season homepage section
-
-Administrators can manage the **Shaadi Season** homepage section at `/admin/shaadi-season`.
-Section settings and wedding function cards are stored in MongoDB; only enabled sections and
-active cards are returned to the homepage. Card images can be uploaded through the existing
-Cloudinary-backed image upload when Cloudinary credentials are configured, or provided as an
-image URL. Uploads accept JPEG, PNG, WebP, or AVIF files up to 5 MB.
-
-To insert the six starter wedding-function cards (only when no cards exist) and the bridal
-call-to-action card (when missing), run `npm run shaadi-season:seed`. The starter cards use existing
-local jewelry images and can be edited from the Shaadi Season admin page.
+All rights reserved.
