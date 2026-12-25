@@ -38,8 +38,8 @@ function FooterLinkGroup({
   const pathname = usePathname();
   const disablePrefetch = pathname === '/';
   return (
-    <section className="border-b border-[#D8D0BE] lg:border-0">
-      <h2 className="hidden font-sans text-[15px] font-semibold text-[#29251F] lg:mb-5 lg:block">
+    <section className="border-b border-white/30 lg:border-0">
+      <h2 className="hidden font-sans text-[15px] font-semibold text-white lg:mb-5 lg:block">
         {title}
       </h2>
       <button
@@ -47,21 +47,21 @@ function FooterLinkGroup({
         aria-expanded={expanded}
         aria-controls={`footer-links-${id}`}
         onClick={onToggle}
-        className="flex min-h-[58px] w-full items-center justify-between text-left font-sans text-[16px] font-semibold text-[#29251F] lg:hidden"
+        className="flex min-h-[58px] w-full items-center justify-between text-left font-sans text-[16px] font-semibold text-white lg:hidden"
       >
         <span>{title}</span>
         {expanded ? <Minus className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
       </button>
       <ul
         id={`footer-links-${id}`}
-        className={`${expanded ? 'block' : 'hidden'} space-y-3 pb-5 text-[14px] text-[#625D55] lg:block lg:space-y-4 lg:pb-0`}
+        className={`${expanded ? 'block' : 'hidden'} space-y-3 pb-5 text-[14px] text-white/90 lg:block lg:space-y-4 lg:pb-0`}
       >
         {links.map((link) => (
           <li key={`${link.label}-${link.href}`}>
             <Link
               href={link.href}
               prefetch={disablePrefetch ? false : undefined}
-              className="transition-colors hover:text-[#8A5E19]"
+              className="transition-colors hover:text-white/70"
             >
               {link.label}
             </Link>
@@ -176,10 +176,10 @@ export function Footer() {
   };
 
   return (
-    <footer className="border-t border-[#E8DFC9] bg-[#FDF7E8] text-[#29251F]">
+    <footer className="border-t border-white/20 bg-[#650E19] text-white">
       <div className="mx-auto max-w-[1380px] px-4 pb-20 pt-9 sm:px-6 lg:px-8 lg:pb-6 lg:pt-12">
         <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-[1.2fr_repeat(3,minmax(0,1fr))] lg:gap-x-10">
-          <div className="flex flex-col items-center border-b border-[#D8D0BE] pb-8 text-center lg:items-start lg:border-0 lg:pb-0 lg:text-left">
+          <div className="flex flex-col items-center border-b border-white/30 pb-8 text-center lg:items-start lg:border-0 lg:pb-0 lg:text-left">
             <Link
               href="/"
               prefetch={disablePrefetch ? false : undefined}
@@ -197,7 +197,7 @@ export function Footer() {
                 className="h-auto w-[205px] object-contain sm:w-[225px]"
               />
             </Link>
-            <p className="mt-4 max-w-[22rem] text-sm leading-relaxed text-[#6D675D]">
+            <p className="mt-4 max-w-[22rem] text-sm leading-relaxed text-white/80">
               {homepageConfig.footerTagline ||
                 'Discover timeless elegance with Starry Jewellery. Explore beautifully crafted jewellery designed to make every moment special. Shine with confidence, celebrate your style.'}
             </p>
@@ -227,27 +227,27 @@ export function Footer() {
           ))}
         </div>
 
-        <section className="mt-6 border-y border-[#D8D0BE]">
+        <section className="mt-6 border-y border-white/30">
           <button
             type="button"
             aria-expanded={cityLinksOpen}
             aria-controls="footer-city-links"
             onClick={() => setCityLinksOpen((open) => !open)}
-            className="flex min-h-[58px] w-full items-center justify-between text-left font-sans text-[16px] font-semibold text-[#29251F]"
+            className="flex min-h-[58px] w-full items-center justify-between text-left font-sans text-[16px] font-semibold text-white"
           >
             <span>Shop jewellery by city</span>
             {cityLinksOpen ? <Minus className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
           </button>
           <div
             id="footer-city-links"
-            className={`${cityLinksOpen ? 'block' : 'hidden'} pb-5 text-sm text-[#625D55]`}
+            className={`${cityLinksOpen ? 'block' : 'hidden'} pb-5 text-sm text-white/90`}
           >
             <p className="mb-3">Delivery is available across these regions:</p>
             <div className="flex flex-wrap gap-2">
               {shippingZones.map((zone) => (
                 <span
                   key={zone.name}
-                  className="rounded-full border border-[#D8D0BE] px-3 py-1.5"
+                  className="rounded-full border border-white/40 px-3 py-1.5"
                 >
                   {zone.name}
                 </span>
@@ -256,7 +256,7 @@ export function Footer() {
           </div>
         </section>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pt-5 text-[13px] text-[#777166]">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pt-5 text-[13px] text-white/75">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p>
               © {new Date().getFullYear()} {settings.general.storeName || 'starry'}.{' '}
@@ -294,14 +294,14 @@ export function Footer() {
             )}
           </div>
         </div>
-        <div className="mt-5 flex flex-col items-center gap-1 text-center text-[12px] leading-relaxed text-[#777166] sm:text-[13px]">
+        <div className="mt-5 flex flex-col items-center gap-1 text-center text-[12px] leading-relaxed text-white/75 sm:text-[13px]">
           <p>Designed &amp; Developed by</p>
           <a
             href="https://wordbitx.com/"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="WordbitX (opens in a new tab)"
-            className="inline-flex items-center gap-1 font-medium text-[#A17C3A] transition-colors hover:text-[#70451F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A17C3A]"
+            className="inline-flex items-center gap-1 font-medium text-white transition-colors hover:text-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             WordbitX <span aria-hidden="true">↗</span>
           </a>

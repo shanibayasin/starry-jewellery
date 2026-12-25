@@ -18,21 +18,6 @@ import { useStore } from '@/context/StoreContext';
 import { useStorefrontCms } from '@/context/StorefrontCmsContext';
 import { LuxuryImage } from '@/components/ui/LuxuryImage';
 import type { Product } from '@/types/store';
-import type { SaleCampaign } from '@/types/saleCampaign';
-
-type HeaderCampaign = Pick<
-  SaleCampaign,
-  'title' | 'discountText' | 'buttonText' | 'buttonLink' | 'endsAt'
->;
-
-const FALLBACK_SALE_END_AT = Date.parse('2026-12-31T23:59:00+05:00');
-const FALLBACK_SALE_CAMPAIGN: HeaderCampaign = {
-  title: '12.12 Sale',
-  discountText: 'upto 24% Off',
-  buttonText: 'Shop Now',
-  buttonLink: '/sale',
-  endsAt: new Date(FALLBACK_SALE_END_AT).toISOString(),
-};
 
 const FALLBACK_MENU_LINKS = [
   { id: 'home', label: 'Home', href: '/' },
@@ -46,97 +31,6 @@ const FALLBACK_MENU_LINKS = [
   { id: 'sale', label: 'Sale', href: '/sale' },
 ];
 
-function SplitFlapDigit({ digit }: { digit: string }) {
-  const [displayDigit, setDisplayDigit] = useState(digit);
-  const [prevDigit, setPrevDigit] = useState(digit);
-  const [flipId, setFlipId] = useState(0);
-  const [isFlipping, setIsFlipping] = useState(false);
-  const latestRef = useRef(digit);
-
-  useEffect(() => {
-    if (digit !== latestRef.current) {
-      setPrevDigit(latestRef.current);
-      latestRef.current = digit;
-      setDisplayDigit(digit);
-      setFlipId((id) => id + 1);
-      setIsFlipping(true);
-    }
-  }, [digit]);
-
-  useEffect(() => {
-    if (!isFlipping) return;
-    const timeout = window.setTimeout(() => {
-      setPrevDigit(latestRef.current);
-      setIsFlipping(false);
-    }, 560);
-    return () => window.clearTimeout(timeout);
-  }, [isFlipping, flipId]);
-
-  const cardSize =
-    'w-[14px] sm:w-[21px] h-[20px] sm:h-[28px] text-[10px] sm:text-[16px] font-bold text-[#111111] tabular-nums leading-none';
-
-  return (
-    <div
-      className={`flip-card-3d relative select-none overflow-hidden rounded-[5px] bg-white shadow-[0_2px_5px_rgba(0,0,0,0.48)] ring-1 ring-black/10 ${cardSize}`}
-    >
-      <div className="absolute inset-x-0 top-0 h-1/2 overflow-hidden bg-gradient-to-b from-white to-[#F7F7F7]">
-        <div className="flex h-[200%] w-full items-center justify-center">{displayDigit}</div>
-      </div>
-      <div className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden bg-gradient-to-b from-[#F5F5F5] to-[#E8E8E8]">
-        <div className="-translate-y-1/2 flex h-[200%] w-full items-center justify-center">
-          {isFlipping ? prevDigit : displayDigit}
-        </div>
-      </div>
-      {isFlipping && (
-        <div key={flipId}>
-          <div className="flip-flap-top absolute inset-x-0 top-0 z-20 h-1/2 overflow-hidden bg-gradient-to-b from-white to-[#F4F4F4]">
-            <div className="flex h-[200%] w-full items-center justify-center">{prevDigit}</div>
-            <div className="flip-flap-top-shade pointer-events-none absolute inset-0 bg-black" />
-          </div>
-          <div className="flip-flap-bottom absolute inset-x-0 bottom-0 z-30 h-1/2 overflow-hidden bg-gradient-to-b from-[#F5F5F5] to-[#E9E9E9]">
-            <div className="-translate-y-1/2 flex h-[200%] w-full items-center justify-center">
-              {displayDigit}
-            </div>
-            <div className="flip-flap-bottom-shade pointer-events-none absolute inset-0 bg-gradient-to-b from-black/80 via-black/45 to-black/15" />
-          </div>
-        </div>
-      )}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 z-40 h-px -translate-y-px bg-[#9E9E9E]/65 shadow-[0_1px_0_rgba(255,255,255,0.65)]"
-      />
-    </div>
-  );
-}
-
-function FlipUnit({ label, value }: { label: string; value: number }) {
-  const digits = String(value).padStart(2, '0');
-
-  return (
-    <div className="flex flex-col items-center leading-none">
-      <span className="mb-1 hidden text-[8px] font-medium tracking-normal text-white/90 sm:block sm:text-[9px]">
-        {label}
-      </span>
-      <div className="flex items-center gap-px">
-        {digits.split('').map((digit, index) => (
-          <SplitFlapDigit key={index} digit={digit} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function FlipColon() {
-  return (
-    <div
-      aria-hidden="true"
-      className="flex select-none flex-col items-center justify-center gap-[4px] px-0 pt-[9px] sm:px-px sm:pt-[12px]"
-    >
-      <span className="h-[2.5px] w-[2.5px] rounded-full bg-white/90 sm:h-[3px] sm:w-[3px]" />
-      <span className="h-[2.5px] w-[2.5px] rounded-full bg-white/90 sm:h-[3px] sm:w-[3px]" />
-    </div>
-  );
-}
 
 export function Header() {
   const router = useRouter();
@@ -146,7 +40,6 @@ export function Header() {
     hydrated,
     activeStoreCategories,
     publishedProducts,
-    homepageConfig,
     menuData,
     menuDataError,
   } = useStorefrontCms();
@@ -158,10 +51,6 @@ export function Header() {
   const [quickResults, setQuickResults] = useState<Product[]>([]);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState('PKR');
-  const [saleCampaign, setSaleCampaign] = useState<HeaderCampaign | null>(
-    FALLBACK_SALE_CAMPAIGN
-  );
-  const [remainingSaleSeconds, setRemainingSaleSeconds] = useState<number | null>(null);
 
   const searchBarRef = useRef<HTMLDivElement>(null);
 
@@ -175,65 +64,6 @@ export function Header() {
     : homeCategories;
   const menuLinks = FALLBACK_MENU_LINKS;
   const isHomePage = pathname === '/';
-  const saleMessageClassName =
-    'whitespace-nowrap text-[12px] font-medium leading-none sm:text-sm lg:text-[18px]';
-
-  useEffect(() => {
-    if (!homepageConfig.announcementBarEnabled) {
-      setSaleCampaign(null);
-      return;
-    }
-    const controller = new AbortController();
-
-    const loadSaleCampaign = async () => {
-      try {
-        const response = await fetch('/api/sale-campaign', {
-          cache: 'no-store',
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          throw new Error(`Sale campaign request failed with status ${response.status}.`);
-        }
-
-        const campaign = (await response.json()) as SaleCampaign | null;
-        if (campaign) {
-          if (!Number.isFinite(Date.parse(campaign.endsAt))) {
-            throw new Error('The active sale campaign has an invalid end date.');
-          }
-        }
-        setSaleCampaign(campaign ?? FALLBACK_SALE_CAMPAIGN);
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        console.error('Failed to load the active sale campaign for the header.', error);
-        setSaleCampaign(FALLBACK_SALE_CAMPAIGN);
-      }
-    };
-
-    void loadSaleCampaign();
-    return () => controller.abort();
-  }, [homepageConfig.announcementBarEnabled]);
-
-  useEffect(() => {
-    if (!saleCampaign) {
-      setRemainingSaleSeconds(null);
-      return;
-    }
-    const saleEndAt = Date.parse(saleCampaign.endsAt);
-
-    const getRemainingSeconds = () =>
-      Math.max(0, Math.ceil((saleEndAt - Date.now()) / 1000));
-    const initialRemainingSeconds = getRemainingSeconds();
-    setRemainingSaleSeconds(initialRemainingSeconds);
-    if (initialRemainingSeconds === 0) return;
-
-    const interval = window.setInterval(() => {
-      const nextRemainingSeconds = getRemainingSeconds();
-      setRemainingSaleSeconds(nextRemainingSeconds);
-      if (nextRemainingSeconds === 0) window.clearInterval(interval);
-    }, 1000);
-
-    return () => window.clearInterval(interval);
-  }, [saleCampaign]);
 
   useEffect(() => {
     if (!currencyOpen) return;
@@ -325,63 +155,22 @@ export function Header() {
     <header
       className="relative z-50 w-full bg-white"
     >
-      {homepageConfig.announcementBarEnabled && saleCampaign && remainingSaleSeconds !== 0 && (
-        <section
-          role="region"
-          aria-label={`${saleCampaign.title} promotion`}
-          className="flex min-h-[48px] items-center justify-center bg-[#D32F2F] px-3 py-1 text-white sm:min-h-[60px] lg:min-h-[69px]"
-        >
-              <div className="flex w-full max-w-[1380px] flex-wrap items-center justify-center gap-x-1 gap-y-1 sm:gap-x-4 lg:gap-x-5">
-            <span className={saleMessageClassName}>
-              {saleCampaign.title}
-            </span>
-            {remainingSaleSeconds !== null && (
-              <div
-                role="timer"
-                aria-label={`${Math.floor(remainingSaleSeconds / 3600)} hours, ${Math.floor((remainingSaleSeconds % 3600) / 60)} minutes, ${remainingSaleSeconds % 60} seconds remaining`}
-                className="flex shrink-0 items-end gap-0 sm:gap-1"
-              >
-                <FlipUnit label="Hours" value={Math.floor(remainingSaleSeconds / 3600)} />
-                <FlipColon />
-                <FlipUnit
-                  label="Minutes"
-                  value={Math.floor((remainingSaleSeconds % 3600) / 60)}
-                />
-                <FlipColon />
-                <FlipUnit label="Seconds" value={remainingSaleSeconds % 60} />
-              </div>
-            )}
-            <span className={saleMessageClassName}>
-              {saleCampaign.discountText}
-            </span>
-            <Link
-              href={saleCampaign.buttonLink}
-              prefetch={false}
-              className="inline-flex h-7 items-center justify-center rounded-[4px] bg-white px-3 text-[11px] font-medium text-[#D32F2F] transition-colors hover:bg-[#F1EAE0] sm:min-w-[96px] sm:px-3 sm:text-xs lg:h-[34px] lg:px-5 lg:text-sm"
-            >
-              {saleCampaign.buttonText}
-            </Link>
-          </div>
-        </section>
-      )}
-
-
       {(
       <div className="bg-white py-0 lg:px-5">
-        <div className="grid min-h-[50px] grid-cols-[auto_minmax(0,1fr)_auto] items-center bg-[#F4EDDF] px-3 text-[9px] text-[#292521] sm:min-h-[48px] sm:grid-cols-[1fr_auto_1fr] sm:px-8 sm:text-[11px] lg:min-h-[44px] lg:grid-cols-[1fr_auto_1fr] lg:gap-5 lg:px-[4.5%] lg:text-[12px]">
+        <div className="grid min-h-[50px] grid-cols-[auto_minmax(0,1fr)_auto] items-center bg-[#650E19] px-3 text-[9px] text-white sm:min-h-[48px] sm:grid-cols-[1fr_auto_1fr] sm:px-8 sm:text-[11px] lg:min-h-[44px] lg:grid-cols-[1fr_auto_1fr] lg:gap-5 lg:px-[4.5%] lg:text-[12px]">
           <div className="col-start-2 row-start-1 flex min-w-0 flex-col items-center gap-0 text-center sm:col-start-1 sm:flex-row sm:gap-7 sm:text-left lg:gap-5">
             <Link
               href="/shipping-returns"
               prefetch={isHomePage ? false : undefined}
-              className="whitespace-nowrap transition-colors hover:text-[#C6A15B]"
+              className="whitespace-nowrap transition-colors hover:text-white/70"
             >
               Delivery across Pakistan
             </Link>
-            <span aria-hidden="true" className="hidden h-4 w-px shrink-0 bg-[#D8B878] sm:block sm:h-6" />
+            <span aria-hidden="true" className="hidden h-4 w-px shrink-0 bg-white/40 sm:block sm:h-6" />
             <Link
               href="/shipping-returns"
               prefetch={isHomePage ? false : undefined}
-              className="whitespace-nowrap transition-colors hover:text-[#C6A15B]"
+              className="whitespace-nowrap transition-colors hover:text-white/70"
             >
               Worldwide shipping
             </Link>
@@ -393,10 +182,10 @@ export function Header() {
               onClick={() => setCurrencyOpen((open) => !open)}
               aria-expanded={currencyOpen}
               aria-haspopup="menu"
-              className="inline-flex h-full items-center gap-1 border-x border-[#E2D6C6] px-3 font-semibold text-[#292521] transition-colors hover:bg-[#EFE5D7] sm:px-6"
+              className="inline-flex h-full items-center gap-1 border-x border-white/30 px-3 font-semibold text-white transition-colors hover:bg-white/10 sm:px-6"
             >
               <span>{selectedCurrency}</span>
-              <ChevronDown className="h-3 w-3 text-[#8E6F36]" />
+              <ChevronDown className="h-3 w-3 text-white" />
             </button>
             {currencyOpen && (
               <div
@@ -431,9 +220,9 @@ export function Header() {
           <Link
             href="/contact"
             prefetch={isHomePage ? false : undefined}
-            className="col-start-3 row-start-1 inline-flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap font-semibold text-[#292521] underline decoration-[#C6A15B] underline-offset-4 transition-colors hover:text-[#C6A15B]"
+            className="col-start-3 row-start-1 inline-flex shrink-0 items-center justify-self-end gap-1 whitespace-nowrap font-semibold text-white underline decoration-white/70 underline-offset-4 transition-colors hover:text-white/70"
           >
-            <MapPin className="h-3 w-3 text-[#8E6F36] sm:hidden" />
+            <MapPin className="h-3 w-3 text-white sm:hidden" />
             <span className="sm:hidden">Store Locations</span>
             <span className="hidden sm:inline">Store locations</span>
             <ChevronDown className="h-3 w-3 sm:hidden" />
