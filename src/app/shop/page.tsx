@@ -3,7 +3,17 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowDownUp, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, X } from 'lucide-react';
+import {
+  ArrowDownUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Columns2,
+  Columns3,
+  Columns4,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { formatPkr, getDiscountPercent } from '@/data/catalog';
 import { JEWELLERY_TYPE_OPTIONS } from '@/data/jewelleryTypes';
 import { matchesStorefrontGenderFilter } from '@/lib/catalogRules';
@@ -50,7 +60,7 @@ function getSortKey(value: string, filter: string): SortKey {
   ) {
     return value;
   }
-  return filter === 'new' ? 'featured' : 'best-selling';
+  return 'featured';
 }
 
 function ShopContent() {
@@ -90,6 +100,7 @@ function ShopContent() {
   const [page, setPage] = useState(1);
   const [showAllCats, setShowAllCats] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [gridColumns, setGridColumns] = useState<2 | 3 | 4>(4);
 
   useEffect(() => {
     setQuery(urlQuery);
@@ -231,6 +242,12 @@ function ShopContent() {
   }, [categories, catalogProducts, selectedGender]);
 
   const displayedCategories = showAllCats ? categories : categories.slice(0, 7);
+  const productGridColumnsClass =
+    gridColumns === 2
+      ? 'lg:grid-cols-2'
+      : gridColumns === 3
+        ? 'lg:grid-cols-3'
+        : 'lg:grid-cols-4';
 
   const activeFilterCount =
     Number(Boolean(query.trim())) +
@@ -286,9 +303,10 @@ function ShopContent() {
     if (selectedGender === 'women') return "Women's Jewellery";
     return 'All Jewellery';
   }, [selectedCategory, categories, newArrivalsOnly, discountFilter, urlSort, selectedGender]);
+  const catalogHeading = pageHeading === 'All Jewellery' ? 'all products' : pageHeading;
 
   return (
-    <div className={`${newArrivalsOnly ? 'bg-[#FAF7EF]' : 'bg-[#FFF8F1]'} min-h-screen`}>
+    <div className={`${newArrivalsOnly ? 'bg-[#FAF7EF]' : 'bg-white'} min-h-screen`}>
       {newArrivalsOnly ? (
         <section className="bg-transparent">
           <div className="mx-auto max-w-[1200px] px-4 pb-4 pt-3 text-center sm:px-6 sm:pb-5 sm:pt-4 lg:px-8 lg:pb-1 lg:pt-5">
@@ -336,42 +354,90 @@ function ShopContent() {
           </div>
         </section>
       ) : (
-        <div className="bg-[#FDF3E7] border-b border-[#EAD8C6] py-6 sm:py-8">
-          <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1.5">
-              <nav aria-label="Breadcrumb" className="text-xs text-[#7A5B4C] flex items-center gap-2">
-                <Link href="/" className="hover:text-[#3B2117]">Home</Link>
-                <span aria-hidden="true">/</span>
-                <span className="text-[#3B2117] font-semibold">All Jewellery</span>
-              </nav>
-              <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#3B2117]">
-                {pageHeading}{' '}
-                <span className="text-[#8C6D5D] font-normal text-xl sm:text-2xl tabular-nums">
-                  ({total})
-                </span>
-              </h1>
-            </div>
-            <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-[#8C6D5D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                id="shop-search"
-                type="search"
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Search products..."
-                className="w-full h-10 pl-10 pr-4 text-sm bg-[#FFFDF9] border border-[#E2CDB8] rounded-full text-[#3B2117] placeholder:text-[#8E7161] focus:border-[#5A2E1B] focus:outline-none"
-              />
+        <section className="bg-white">
+          <div className="mx-auto max-w-[1920px] px-4 pb-10 pt-8 sm:px-8 sm:pt-10 lg:px-[60px] lg:pb-[84px] lg:pt-12">
+            <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-[#716B64]">
+              <Link href="/" className="hover:text-[#292521]">Home</Link>
+              <span aria-hidden="true">/</span>
+              <span className="font-medium text-[#292521]">{catalogHeading}</span>
+            </nav>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8E6F36]">
+              THE STARRY COLLECTION
+            </p>
+            <h1 className="mt-5 font-sans text-4xl font-medium leading-none tracking-[-0.055em] text-[#292521] sm:text-5xl lg:text-[48px]">
+              {catalogHeading}
+            </h1>
+            <div className="mt-7 flex flex-wrap gap-3 sm:gap-3.5">
+              {[
+                { id: 'new-arrivals', label: 'New arrivals' },
+                { id: 'best-sellers', label: 'Best sellers' },
+                { id: 'earrings', label: 'Earrings' },
+                { id: 'necklace-sets', label: 'Necklace sets' },
+                { id: 'bangles', label: 'Bangles' },
+                { id: 'bridal', label: 'Bridal' },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setSelectedGender('all');
+                    setSelectedPricePreset('all');
+                    setAvailability('all');
+                    setSelectedProductType('all');
+                    setDiscountFilter('all');
+                    setPage(1);
+
+                    if (item.id === 'new-arrivals') {
+                      setNewArrivalsOnly(true);
+                      setSelectedCategory('all');
+                      setSortBy('featured');
+                      router.replace('/shop?filter=new');
+                    } else if (item.id === 'best-sellers') {
+                      setNewArrivalsOnly(false);
+                      setSelectedCategory('all');
+                      setSortBy('best-selling');
+                      router.replace('/shop?sort=best-selling');
+                    } else if (item.id === 'bridal') {
+                      setNewArrivalsOnly(false);
+                      setSelectedCategory('all');
+                      setSortBy('featured');
+                      router.push('/collections/bridal');
+                    } else {
+                      const categorySlug =
+                        item.id === 'necklace-sets' ? 'jewelry-sets' : item.id;
+                      const match =
+                        categories.find((category) => category.slug === categorySlug) ??
+                        categories.find((category) => {
+                          const normalizedName = category.name.toLowerCase();
+                          return item.id === 'necklace-sets'
+                            ? ['jewellery sets', 'jewelry sets'].includes(normalizedName) ||
+                                (normalizedName.includes('necklace') &&
+                                  normalizedName.includes('set'))
+                            : `${category.slug} ${normalizedName}`.includes(
+                                item.id.split('-')[0].replace(/s$/, '')
+                              );
+                        });
+                      const selectedSlug = match?.slug ?? categorySlug;
+                      setNewArrivalsOnly(false);
+                      setSelectedCategory(selectedSlug);
+                      setSortBy('featured');
+                      router.replace(`/shop?category=${encodeURIComponent(selectedSlug)}`);
+                    }
+                  }}
+                  className="inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-[#E5DED3] bg-[#FFFEFA] px-5 text-sm text-[#292521] transition-colors hover:border-[#C6A15B] hover:text-[#8E6F36] sm:min-h-[66px] sm:px-7 sm:text-base"
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
           </div>
-        </div>
+        </section>
       )}
 
       <div className={newArrivalsOnly
         ? 'mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-8'
-        : 'mx-auto max-w-[1380px] px-4 py-8 sm:px-6 lg:px-8 lg:py-10'}>
+        : 'mx-auto max-w-[1920px] px-4 pb-12 sm:px-6 lg:px-8'}>
         {catalogError && (
           <p
             role="alert"
@@ -381,58 +447,91 @@ function ShopContent() {
           </p>
         )}
 
-        {!newArrivalsOnly && (
-        <nav aria-label="Jewellery types" className="mb-7 flex gap-2 overflow-x-auto pb-2">
-          {JEWELLERY_TYPE_OPTIONS.map((type) => (
-            <button
-              key={type.slug}
-              type="button"
-              onClick={() => {
-                setSelectedCategory(type.slug);
-                setPage(1);
-              }}
-              aria-pressed={selectedCategory === type.slug}
-              className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold transition-colors ${
-                selectedCategory === type.slug
-                  ? 'border-[#5A2E1B] bg-[#5A2E1B] text-[#FFF8F1]'
-                  : 'border-[#EAD8C6] bg-[#FFFDF9] text-[#5A3E31] hover:border-[#5A2E1B]'
-              }`}
-            >
-              {type.label}
-            </button>
-          ))}
-        </nav>
-        )}
-
-        {/* Mobile Filter Trigger */}
-        {!newArrivalsOnly && (
-        <div className="lg:hidden mb-5 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => setMobileFiltersOpen((v) => !v)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#FFFDF9] border border-[#EAD8C6] rounded-xl text-xs font-semibold text-[#3B2117] cursor-pointer"
-          >
-            <SlidersHorizontal className="w-4 h-4 text-[#5A2E1B]" />
-            {mobileFiltersOpen ? 'Hide Filters' : 'Filters'}
-            {activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
-          </button>
-          {activeFilterCount > 0 && (
-            <button
-              type="button"
-              onClick={clearAll}
-              className="text-xs font-semibold text-[#5A2E1B] hover:underline cursor-pointer"
-            >
-              Clear All
-            </button>
-          )}
-        </div>
-        )}
-
         <div className={`grid grid-cols-1 gap-7 items-start ${newArrivalsOnly ? '' : 'lg:grid-cols-12'}`}>
+          <div
+            className={`${newArrivalsOnly ? 'lg:col-span-full' : 'lg:col-span-12'} flex min-h-[58px] flex-nowrap items-center gap-x-4 border-y border-[#DED7C9] bg-white px-3 sm:gap-x-6 sm:px-5`}
+          >
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen((open) => !open)}
+              aria-expanded={mobileFiltersOpen}
+              aria-controls={newArrivalsOnly ? 'new-arrival-filters' : 'shop-mobile-filters'}
+              className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-[#292521] transition-colors hover:text-[#8E6F36]"
+            >
+              <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={2} />
+              Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+            </button>
+            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+              <ArrowDownUp
+                className="h-4 w-4 shrink-0 text-[#292521]"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <span className="text-sm font-semibold text-[#292521]">Sort</span>
+              <select
+                id="sort-select"
+                value={sortBy}
+                onChange={(event) => {
+                  setSortBy(event.target.value as SortKey);
+                  setPage(1);
+                }}
+                aria-label="Sort products"
+                className="h-9 cursor-pointer border-0 bg-transparent px-0 text-sm font-medium text-[#292521] focus:outline-none sm:px-1"
+              >
+                <option value="featured">Featured</option>
+                <option value="best-selling">Best selling</option>
+                <option value="newest">Newest</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </select>
+            </div>
+            <span className="ml-auto shrink-0 text-xs tabular-nums text-[#6F5A50] sm:mr-3">
+              {total} Results
+            </span>
+            <div role="group" aria-label="Product layout" className="hidden items-center gap-1 sm:flex">
+              {[
+                { columns: 2 as const, Icon: Columns2 },
+                { columns: 3 as const, Icon: Columns3 },
+                { columns: 4 as const, Icon: Columns4 },
+              ].map(({ columns, Icon }) => (
+                <button
+                  key={columns}
+                  type="button"
+                  onClick={() => setGridColumns(columns)}
+                  aria-label={`Show ${columns} columns`}
+                  aria-pressed={gridColumns === columns}
+                  className={`inline-flex h-9 w-9 items-center justify-center transition-colors ${
+                    gridColumns === columns
+                      ? 'text-[#292521]'
+                      : 'text-[#C9C7C3] hover:text-[#716B64]'
+                  }`}
+                >
+                  <Icon className="h-5 w-5" strokeWidth={2} />
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Left Filter Sidebar matching reference UI */}
           {!newArrivalsOnly && (
-          <aside className={`lg:col-span-3 ${mobileFiltersOpen ? 'block' : 'hidden lg:block'}`}>
+          <aside
+            id="shop-mobile-filters"
+            className={`lg:col-span-3 ${mobileFiltersOpen ? 'block' : 'hidden'}`}
+          >
             <div className="bg-[#FFFDF9] border border-[#EAD8C6] rounded-2xl p-6 space-y-6 shadow-[0_8px_24px_-14px_rgba(59,33,23,0.14)]">
+              <label className="block text-xs font-semibold text-[#3B2117]">
+                Search products
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search jewellery..."
+                  className="mt-1.5 h-10 w-full rounded-xl border border-[#EAD8C6] bg-white px-3 text-sm font-normal text-[#3B2117] placeholder:text-[#8C6D5D]"
+                />
+              </label>
               {/* Categories List */}
               <div className="space-y-3">
                 <label className="block text-xs font-semibold text-[#3B2117]">
@@ -617,82 +716,9 @@ function ShopContent() {
           )}
 
           {/* Right Product Grid Area */}
-          <div className={`${newArrivalsOnly ? '' : 'lg:col-span-9'} ${newArrivalsOnly ? '' : 'space-y-6'}`}>
-            {/* Top Bar: All Products (N) + Sort by: Popular */}
-            <div
-              className={
-                newArrivalsOnly
-                  ? 'flex min-h-[46px] flex-nowrap items-center gap-x-4 border-y border-[#DED7C9] bg-[#FFFEFA] px-3 sm:min-h-[46px] sm:gap-x-6 sm:px-5'
-                  : 'flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#EAD8C6]'
-              }
-            >
-              {newArrivalsOnly ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileFiltersOpen((current) => !current);
-                  }}
-                  aria-expanded={mobileFiltersOpen}
-                  aria-controls="new-arrival-filters"
-                  className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-[#171513]"
-                >
-                  <SlidersHorizontal className="h-[18px] w-[18px]" strokeWidth={2} />
-                  Filter{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
-                </button>
-              ) : (
-                <p className="text-sm text-[#7A5B4C] tabular-nums">
-                  Showing <span className="font-bold text-[#3B2117]">{products.length}</span> of{' '}
-                  <span className="font-semibold text-[#3B2117]">{total}</span> pieces
-                </p>
-              )}
-
-              <div
-                className={
-                  newArrivalsOnly
-                    ? 'flex min-w-0 items-center gap-1.5 sm:gap-2.5'
-                    : 'flex items-center gap-2.5'
-                }
-              >
-                {newArrivalsOnly ? (
-                  <>
-                    <ArrowDownUp className="h-4 w-4 shrink-0 text-[#171513]" strokeWidth={2} aria-hidden="true" />
-                    <span className="text-sm font-semibold text-[#171513]">Sort</span>
-                  </>
-                ) : (
-                  <label htmlFor="sort-select" className="text-xs font-medium text-[#7A5B4C]">
-                    Sort by:
-                  </label>
-                )}
-                <select
-                  id="sort-select"
-                  value={sortBy}
-                  onChange={(e) => {
-                    setSortBy(e.target.value as SortKey);
-                    setPage(1);
-                  }}
-                  className={`${newArrivalsOnly
-                    ? 'h-8 w-[88px] text-xs sm:w-auto'
-                    : 'h-9 text-xs sm:text-sm'
-                  } font-medium text-[#3B2117] focus:outline-none cursor-pointer ${
-                    newArrivalsOnly
-                      ? 'border-0 bg-transparent px-0 sm:px-1'
-                      : 'px-3.5 bg-[#FFFDF9] border border-[#EAD8C6] rounded-xl focus:border-[#5A2E1B]'
-                  }`}
-                >
-                  <option value="best-selling">Popular</option>
-                  <option value="featured">Featured</option>
-                  <option value="newest">Newest</option>
-                  <option value="price-asc">Price: Low to High</option>
-                  <option value="price-desc">Price: High to Low</option>
-                </select>
-              </div>
-              {newArrivalsOnly && (
-                <span className="ml-auto shrink-0 text-xs text-[#6F5A50] tabular-nums">
-                  {total} Results
-                </span>
-              )}
-            </div>
-
+          <div
+            className={`${newArrivalsOnly ? '' : mobileFiltersOpen ? 'lg:col-span-9' : 'lg:col-span-12'} ${newArrivalsOnly ? '' : 'space-y-6'}`}
+          >
             {newArrivalsOnly && (
               <div
                 id="new-arrival-filters"
@@ -895,7 +921,7 @@ function ShopContent() {
             )}
 
             {loading ? (
-              <div className={`grid grid-cols-2 gap-5 sm:gap-6 ${newArrivalsOnly ? 'mt-4 lg:mt-5 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10' : 'lg:grid-cols-3'}`}>
+              <div className={`grid grid-cols-2 gap-5 sm:gap-6 ${newArrivalsOnly ? 'mt-4 lg:mt-5 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10' : productGridColumnsClass}`}>
                 {Array.from({ length: 6 }).map((_, idx) => (
                   <div
                     key={idx}
@@ -923,7 +949,7 @@ function ShopContent() {
               </div>
             ) : (
               <>
-                <div className={`grid grid-cols-2 gap-5 sm:gap-6 ${newArrivalsOnly ? 'mt-4 lg:mt-5 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10' : 'lg:grid-cols-3'}`}>
+                <div className={`grid grid-cols-2 gap-5 sm:gap-6 ${newArrivalsOnly ? 'mt-4 lg:mt-5 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10' : productGridColumnsClass}`}>
                   {products.map((product, index) => (
                     <ProductCard
                       key={product.id}
